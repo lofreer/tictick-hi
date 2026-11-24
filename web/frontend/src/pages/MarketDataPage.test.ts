@@ -60,9 +60,16 @@ describe("MarketDataPage", () => {
       const realtimeLabel = i18n.global.t("research.startRealtime");
       const deleteLabel = i18n.global.t("research.deleteTask");
       expect(wrapper.find(`button[aria-label="${deleteLabel}"]`).exists()).toBe(true);
+      tasks.mockResolvedValueOnce([{ ...task, syncEnabled: true, realtimeEnabled: true }]);
       await wrapper.get(`button[aria-label="${realtimeLabel}"]`).trigger("click");
       await flushPromises();
       expect(realtime).toHaveBeenCalledWith("pending-1m", true);
+      const stopSyncLabel = i18n.global.t("research.stopSync");
+      const stopRealtimeLabel = i18n.global.t("research.stopRealtime");
+      const stopSyncIcon = wrapper.get(`button[aria-label="${stopSyncLabel}"] svg`);
+      const stopRealtimeIcon = wrapper.get(`button[aria-label="${stopRealtimeLabel}"] svg`);
+      expect(stopSyncIcon.html()).not.toBe(stopRealtimeIcon.html());
+
       const details = wrapper.get("a.market-data-detail[href*='BTC-USDT']");
       expect(details.attributes("aria-label")).toBe(i18n.global.t("marketData.details"));
       expect(details.find("svg").exists()).toBe(true);

@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { Eye, Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
+import { Eye, Radio, RadioOff, RefreshCw, RefreshCwOff, RotateCcw, Trash2 } from "@lucide/vue";
 import { NButton, NDataTable, NDatePicker, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
 import { computed, h, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -214,10 +214,10 @@ function rowActions(row: DatasetRow) {
     details,
     failed
       ? rowButton(RotateCcw, "common.retry", () => retryTask(task), inactive)
-      : rowButton(task.syncEnabled ? Square : RefreshCw,
+      : rowButton(task.syncEnabled ? RefreshCwOff : RefreshCw,
           task.syncEnabled ? "research.stopSync" : "research.startSync",
           () => toggleSync(task), inactive && !task.syncEnabled),
-    rowButton(task.realtimeEnabled ? Square : Radio,
+    rowButton(task.realtimeEnabled ? RadioOff : Radio,
       task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
       () => toggleRealtime(task), inactive && !task.realtimeEnabled),
     rowButton(Trash2, "research.deleteTask", () => deleteTask(task)),
