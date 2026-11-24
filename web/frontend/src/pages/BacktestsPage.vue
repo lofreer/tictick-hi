@@ -27,10 +27,10 @@
       <EmptyState v-else-if="tasks.length === 0" :title="t('backtests.noBacktests')" />
       <EmptyState v-else-if="filteredTasks.length === 0" :title="t('backtests.noBacktestsForFilter')" />
       <div v-else class="backtests-table-wrap">
-        <table class="backtests-table">
+        <table class="backtests-table table-pin-left table-pin-left--auto">
           <thead>
             <tr>
-              <th>{{ t("backtests.name") }}</th>
+              <th class="pin-primary">{{ t("backtests.name") }}</th>
               <th>{{ t("backtests.market") }}</th>
               <th>{{ t("backtests.timeRange") }}</th>
               <th>{{ t("strategy.strategy") }}</th>
@@ -42,7 +42,7 @@
           </thead>
           <tbody>
             <tr v-for="task in filteredTasks" :key="task.id">
-              <td>
+              <td class="pin-primary pinned-task">
                 <RouterLink class="backtests-table__name" :to="{ name: 'backtests-detail', params: { id: task.id } }">
                   {{ task.name }}
                 </RouterLink>

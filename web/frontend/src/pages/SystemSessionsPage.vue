@@ -69,11 +69,11 @@
       <ErrorState v-else-if="error" :title="error" retryable @retry="loadSessions" />
       <EmptyState v-else-if="sessions.length === 0" :title="t('system.noSessions')" />
       <div v-else class="system-table-wrap">
-        <table class="system-table">
+        <table class="system-table table-pin-left sessions-table">
           <thead>
             <tr>
-              <th>{{ t("system.sessionId") }}</th>
-              <th>{{ t("system.status") }}</th>
+              <th class="pin-primary">{{ t("system.sessionId") }}</th>
+              <th class="pin-secondary">{{ t("system.status") }}</th>
               <th>{{ t("system.remoteAddr") }}</th>
               <th>{{ t("system.userAgent") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
@@ -83,8 +83,8 @@
           </thead>
           <tbody>
             <tr v-for="session in visibleSessions" :key="session.id">
-              <td><span class="session-id">{{ session.id }}</span></td>
-              <td>
+              <td class="pin-primary"><span class="session-id" :title="session.id">{{ session.id }}</span></td>
+              <td class="pin-secondary">
                 <NTag :type="session.current ? 'success' : 'default'" size="small">
                   {{ session.current ? t("system.currentSession") : t("system.activeSession") }}
                 </NTag>
@@ -288,6 +288,12 @@ function errorMessage(loadError: unknown, fallback: string) {
   margin-top: 4px;
 }
 
+@media (max-width: 700px) {
+  .sessions-table {
+    --pin-primary-width: 150px;
+  }
+}
+
 .sessions-pagination {
   display: flex;
   flex-wrap: wrap;
@@ -306,8 +312,9 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .system-table {
   width: 100%;
-  min-width: 960px;
-  border-collapse: collapse;
+  --pin-primary-width: 190px;
+  --pin-secondary-width: 110px;
+  min-width: 1080px;
 }
 
 .system-table th,
@@ -325,16 +332,38 @@ function errorMessage(loadError: unknown, fallback: string) {
   font-weight: 720;
 }
 
+.sessions-table th:nth-child(3) {
+  width: 150px;
+}
+
+.sessions-table th:nth-child(5),
+.sessions-table th:nth-child(6) {
+  width: 180px;
+}
+
+.sessions-table th:nth-child(7) {
+  width: 96px;
+}
+
+.sessions-table td:nth-child(3) {
+  white-space: normal;
+}
+
 .system-table tbody tr:last-child td {
   border-bottom: 0;
 }
 
 .session-id {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace);
   color: var(--tt-muted);
 }
 
 .session-remote-addr {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace);
 }
 
@@ -347,7 +376,7 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .session-user-agent {
   display: inline-block;
-  max-width: 280px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   vertical-align: bottom;

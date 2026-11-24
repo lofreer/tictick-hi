@@ -27,10 +27,10 @@
       <EmptyState v-else-if="tasks.length === 0" :title="t('trading.noTasks')" />
       <EmptyState v-else-if="filteredTasks.length === 0" :title="t('trading.noTasksForFilter')" />
       <div v-else class="trading-table-wrap">
-        <table class="trading-table">
+        <table class="trading-table table-pin-left table-pin-left--auto">
           <thead>
             <tr>
-              <th>{{ t("trading.name") }}</th>
+              <th class="pin-primary">{{ t("trading.name") }}</th>
               <th>{{ t("trading.type") }}</th>
               <th>{{ t("trading.market") }}</th>
               <th>{{ t("trading.accountId") }}</th>
@@ -43,7 +43,7 @@
           </thead>
           <tbody>
             <tr v-for="task in filteredTasks" :key="task.id">
-              <td>
+              <td class="pin-primary pinned-task">
                 <RouterLink class="trading-table__name" :to="{ name: 'trading-detail', params: { id: task.id } }">
                   {{ task.name }}
                 </RouterLink>

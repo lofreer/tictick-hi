@@ -7,6 +7,7 @@ import { router } from "@/router";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
 import "@/styles/workspace.css";
+import "@/styles/sticky-columns.css";
 
 const app = createApp(App);
 

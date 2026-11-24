@@ -123,6 +123,7 @@ const symbol = ref("");
 const series = ref<MarketCandleSeries[]>([]);
 const loading = ref(true);
 const loadFailed = ref(false);
+const compactTable = ref(window.innerWidth <= 700);
 
 const exchangeNames: Record<string, string> = { binance: "Binance", okx: "OKX" };
 const syncExchangeOptions = Object.entries(exchangeNames).map(([value, label]) => ({ value, label }));
@@ -161,10 +162,25 @@ const dateTime = computed(() => new Intl.DateTimeFormat(locale.value, {
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 }));
 const numbers = computed(() => new Intl.NumberFormat(locale.value));
+const identityColumns = computed<DataTableColumns<DatasetRow>>(() => {
+  const exchangeColumn = {
+    title: t("research.exchange"), key: "exchange", width: 110,
+    render: (row: DatasetRow) => exchangeNames[row.exchange] ?? row.exchange,
+  };
+  const symbolColumn = {
+    title: t("research.symbol"), key: "symbol", width: 125,
+    fixed: "left" as const, ellipsis: { tooltip: true },
+  };
+  const intervalColumn = { title: t("research.interval"), key: "interval", width: 80 };
+  if (compactTable.value) return [symbolColumn, exchangeColumn, intervalColumn];
+  return [
+    { ...exchangeColumn, fixed: "left" },
+    symbolColumn,
+    { ...intervalColumn, fixed: "left" },
+  ];
+});
 const columns = computed<DataTableColumns<DatasetRow>>(() => [
-  { title: t("research.exchange"), key: "exchange", width: 110, render: (row) => exchangeNames[row.exchange] ?? row.exchange },
-  { title: t("research.symbol"), key: "symbol", width: 125 },
-  { title: t("research.interval"), key: "interval", width: 80 },
+  ...identityColumns.value,
   {
     title: t("marketData.coverage"), key: "coverage", minWidth: 290,
     render: (row) => row.inventory ? dateTime.value.formatRange(new Date(row.inventory.from), new Date(row.inventory.to)) : "—",
@@ -182,7 +198,7 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: (row) => row.inventory ? dateTime.value.format(new Date(row.inventory.updatedAt)) : "—",
   },
   {
-    title: t("research.actions"), key: "actions", width: 164, fixed: "right", titleAlign: "center",
+    title: t("research.actions"), key: "actions", width: 164, fixed: compactTable.value ? undefined : "right", titleAlign: "center",
     render: rowActions,
   },
 ]);
@@ -311,8 +327,13 @@ async function loadSeries() {
   }
 }
 
+function updateCompactTable() {
+  compactTable.value = window.innerWidth <= 700;
+}
+
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
+  window.addEventListener("resize", updateCompactTable);
   void loadSeries();
   refreshTimer = setInterval(() => {
     if (!loading.value && !tasksLoading.value && !createLoading.value &&
@@ -321,7 +342,10 @@ onMounted(() => {
     }
   }, 5000);
 });
-onUnmounted(() => clearInterval(refreshTimer));
+onUnmounted(() => {
+  window.removeEventListener("resize", updateCompactTable);
+  clearInterval(refreshTimer);
+});
 </script>
 
 <style scoped>

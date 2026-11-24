@@ -1,0 +1,88 @@
+/* Opt-in for tables with explicit widths on consecutive identifying columns. */
+.app-main .table-pin-left {
+  table-layout: fixed;
+}
+
+.app-main .table-pin-left--auto {
+  --pin-primary-width: 176px;
+  table-layout: auto;
+}
+
+.app-main .table-pin-left--auto .pinned-task {
+  max-width: var(--pin-primary-width);
+  white-space: normal;
+}
+
+.app-main .table-pin-left--auto .pinned-task a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.app-main .table-pin-left :is(th, td) {
+  box-sizing: border-box;
+}
+
+.app-main .table-pin-left .pin-primary {
+  position: sticky;
+  left: 0;
+  width: var(--pin-primary-width);
+}
+
+@media (min-width: 701px) {
+  .app-main .table-pin-left .pin-secondary {
+    position: sticky;
+    left: var(--pin-primary-width);
+  }
+}
+
+@media (min-width: 1051px) {
+  .app-main .table-pin-left .pin-tertiary {
+    position: sticky;
+    left: calc(var(--pin-primary-width) + var(--pin-secondary-width));
+  }
+}
+
+.app-main .table-pin-left .pin-secondary {
+  width: var(--pin-secondary-width);
+}
+
+.app-main .table-pin-left .pin-tertiary {
+  width: var(--pin-tertiary-width);
+}
+
+.app-main .table-pin-left td:is(.pin-primary, .pin-secondary, .pin-tertiary) {
+  z-index: 2;
+  background: var(--tt-surface);
+}
+
+.app-main .table-pin-left tbody tr:hover td:is(.pin-primary, .pin-secondary, .pin-tertiary) {
+  background: color-mix(in srgb, var(--tt-primary-soft) 30%, var(--tt-surface));
+}
+
+.app-main .table-pin-left th:is(.pin-primary, .pin-secondary, .pin-tertiary) {
+  z-index: 3;
+  background: var(--tt-surface-subtle);
+}
+
+/* The seam marks the edge of the pinned group as the other columns pass behind it. */
+@media (max-width: 700px) {
+  .app-main .table-pin-left .pin-primary {
+    box-shadow: 1px 0 var(--tt-line);
+  }
+}
+
+@media (min-width: 701px) {
+  .app-main .table-pin-left .pin-secondary {
+    box-shadow: 1px 0 var(--tt-line);
+  }
+}
+
+@media (min-width: 1051px) {
+  .app-main .table-pin-left--three .pin-secondary {
+    box-shadow: none;
+  }
+
+  .app-main .table-pin-left--three .pin-tertiary {
+    box-shadow: 1px 0 var(--tt-line);
+  }
+}

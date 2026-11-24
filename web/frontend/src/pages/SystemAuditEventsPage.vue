@@ -34,12 +34,12 @@
           </span>
         </NAlert>
         <div class="system-table-wrap">
-          <table class="system-table">
+          <table class="system-table table-pin-left table-pin-left--three audit-table">
             <thead>
               <tr>
-                <th>{{ t("system.auditTime") }}</th>
-                <th>{{ t("system.actor") }}</th>
-                <th>{{ t("system.action") }}</th>
+                <th class="pin-primary">{{ t("system.auditTime") }}</th>
+                <th class="pin-secondary">{{ t("system.actor") }}</th>
+                <th class="pin-tertiary">{{ t("system.action") }}</th>
                 <th>{{ t("system.resource") }}</th>
                 <th>{{ t("system.outcome") }}</th>
                 <th>{{ t("system.request") }}</th>
@@ -49,9 +49,9 @@
             </thead>
             <tbody>
               <tr v-for="event in events" :key="event.id">
-                <td>{{ formatDate(event.createdAt) }}</td>
-                <td>{{ event.actorUsername || "-" }}</td>
-                <td><span class="audit-code">{{ event.action }}</span></td>
+                <td class="pin-primary">{{ formatDate(event.createdAt) }}</td>
+                <td class="pin-secondary" :title="event.actorUsername">{{ event.actorUsername || "-" }}</td>
+                <td class="pin-tertiary" :title="event.action"><span class="audit-code">{{ event.action }}</span></td>
                 <td>
                   <span class="audit-code">{{ event.resourceType }}</span>
                   <span v-if="event.resourceId" class="audit-muted"> / {{ event.resourceId }}</span>
@@ -211,8 +211,10 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .system-table {
   width: 100%;
-  min-width: 1240px;
-  border-collapse: collapse;
+  --pin-primary-width: 184px;
+  --pin-secondary-width: 100px;
+  --pin-tertiary-width: 198px;
+  min-width: 1420px;
 }
 
 .system-table th,
@@ -228,6 +230,24 @@ function errorMessage(loadError: unknown, fallback: string) {
 .system-table th {
   color: var(--tt-muted);
   font-weight: 720;
+}
+
+.audit-table th:nth-child(5) {
+  width: 90px;
+}
+
+.audit-table th:nth-child(7) {
+  width: 158px;
+}
+
+.audit-table td:is(.pin-secondary, .pin-tertiary) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audit-table td:nth-child(n+4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .system-table tbody tr:last-child td {
