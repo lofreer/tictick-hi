@@ -9,6 +9,9 @@
       <span>C {{ readout.close }}</span>
       <span>V {{ readout.volume }}</span>
       <span>{{ readout.change }} / {{ readout.changePct }}</span>
+      <span v-for="indicator in indicatorReadout" :key="indicator.key" :style="{ color: indicator.color }">
+        {{ indicator.label }} {{ indicator.value === undefined ? "—" : formatChartPrice(indicator.value) }}
+      </span>
     </div>
     <div v-if="data.length === 0" class="trading-chart__empty">
       <EmptyState :title="emptyTitle" />
@@ -39,6 +42,8 @@ import { useThemeStore } from "@/stores/theme";
 import { appColors, chartAxisFontSize, chartMobileAxisFontSize, chartRightPriceScaleWidth, chartTheme } from "@/theme/tokens";
 import type { ChartCandle, ChartMarker } from "@/types/app";
 import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanvasGeometry } from "./chartCanvasGeometry";
+import { createChartIndicators } from "./chartIndicatorSeries";
+import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, type ChartReadout } from "./chartReadout";
 import { positiveFloor, readClientHeight, readClientWidth, readPixelSize } from "./chartSizing";
 import "./TradingViewChart.css";
@@ -47,6 +52,7 @@ const props = defineProps<{
   data: ChartCandle[];
   emptyTitle: string;
   markers?: ChartMarker[];
+  indicators?: ResearchIndicators;
 }>();
 
 const themeStore = useThemeStore();
@@ -54,6 +60,8 @@ const rootRef = ref<HTMLDivElement | null>(null);
 const containerRef = ref<HTMLDivElement | null>(null);
 const readout = ref<ChartReadout | null>(null);
 let chart: IChartApi | null = null;
+let indicatorSeries: ReturnType<typeof createChartIndicators> | null = null;
+const indicatorReadout = ref<ReturnType<ReturnType<typeof createChartIndicators>["at"]>>([]);
 let series: ISeriesApi<"Candlestick"> | null = null;
 let volumeSeries: ISeriesApi<"Histogram"> | null = null;
 let markerPlugin: ISeriesMarkersPluginApi<Time> | null = null;
@@ -76,7 +84,6 @@ const timeAxisEdgePaddingRatio = 0.025;
 const volumePriceScaleId = "volume";
 const volumeUpColor = "rgba(14, 203, 129, 0.28)";
 const volumeDownColor = "rgba(246, 70, 93, 0.28)";
-
 onMounted(() => {
   if (!rootRef.value || !containerRef.value) return;
 
@@ -110,6 +117,7 @@ onMounted(() => {
     base: 0,
   });
   configurePriceScales();
+  indicatorSeries = createChartIndicators(chart);
   markerPlugin = createSeriesMarkers(series, []);
 
   observedResizeHost = readResizeHost();
@@ -123,7 +131,6 @@ onMounted(() => {
   syncData();
   scheduleResize();
 });
-
 onBeforeUnmount(() => {
   if (resizeFrame > 0) {
     window.cancelAnimationFrame(resizeFrame);
@@ -136,6 +143,7 @@ onBeforeUnmount(() => {
   chart?.unsubscribeCrosshairMove(handleCrosshairMove);
   chart?.remove();
   chart = null;
+  indicatorSeries = null;
   series = null;
   volumeSeries = null;
   markerPlugin = null;
@@ -146,6 +154,10 @@ watch(
   () => syncData(),
   { deep: true },
 );
+
+watch(() => props.indicators, () => {
+  syncIndicators();
+}, { deep: true });
 
 watch(
   () => props.markers,
@@ -160,7 +172,6 @@ watch(
     configurePriceScales();
   },
 );
-
 function syncData() {
   const candleData: CandlestickData[] = props.data.map((item) => ({
     time: item.time as Time,
@@ -177,17 +188,21 @@ function syncData() {
 
   series?.setData(candleData);
   volumeSeries?.setData(volumeData);
-  updateLatestReadout();
+  syncIndicators();
   syncMarkers();
   fitChartContent(candleData.length);
 }
-
-function updateLatestReadout() {
-  readout.value = chartReadoutFromCandle(props.data.at(-1));
+function syncIndicators() {
+  indicatorSeries?.sync(props.data, props.indicators);
+  updateReadout(props.data.at(-1));
+}
+function handleCrosshairMove(param: MouseEventParams<Time>) {
+  updateReadout(chartCandleForTime(props.data, param.time) ?? props.data.at(-1));
 }
 
-function handleCrosshairMove(param: MouseEventParams<Time>) {
-  readout.value = chartReadoutFromCandle(chartCandleForTime(props.data, param.time) ?? props.data.at(-1));
+function updateReadout(candle?: ChartCandle) {
+  readout.value = chartReadoutFromCandle(candle);
+  indicatorReadout.value = indicatorSeries?.at(candle?.time) ?? [];
 }
 
 function configurePriceScales() {

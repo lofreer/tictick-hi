@@ -92,6 +92,7 @@ export type MarketCandleQuarantineResult = APIMarketCandleQuarantineResult;
 
 export type ChartCandle = {
   time: number;
+  isClosed?: boolean;
   open: number;
   high: number;
   low: number;

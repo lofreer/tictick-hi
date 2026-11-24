@@ -244,6 +244,7 @@ function toChartCandle(response: CandleResponse): ChartCandle | null {
 
   return {
     time: Math.floor(time / 1000),
+    ...(response.isClosed === false ? { isClosed: false } : {}),
     open,
     high,
     low,

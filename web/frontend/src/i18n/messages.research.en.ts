@@ -1,6 +1,9 @@
 export const enUSResearchMessages: Record<string, string> = {
     "research.exchange": "Exchange",
     "research.symbol": "Symbol",
+    "research.indicators": "Indicators",
+    "research.fastEMA": "Fast EMA",
+    "research.slowEMA": "Slow EMA",
     "research.interval": "Interval",
     "research.marketStatus": "Market status",
     "research.marketStatus.active": "Active",

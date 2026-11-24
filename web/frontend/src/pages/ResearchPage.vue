@@ -5,7 +5,25 @@
         <h1 class="page-title">{{ t("page.research.title") }}</h1>
         <p class="page-subtitle">{{ t("page.research.subtitle") }}</p>
       </div>
-      <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
+      <NSpace align="center" :size="10">
+        <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
+        <NPopover trigger="click" placement="bottom-end">
+          <template #trigger>
+            <NButton size="small">{{ t("research.indicators") }}</NButton>
+          </template>
+          <div class="research-indicator-settings">
+            <NCheckbox v-model:checked="showFastEMA">{{ t("research.fastEMA") }}</NCheckbox>
+            <NInputNumber v-model:value="fastEMA" :min="2" :max="200" :precision="0" size="small"
+              :disabled="!showFastEMA" :input-props="{ 'aria-label': t('research.fastEMA') }" />
+            <NCheckbox v-model:checked="showSlowEMA">{{ t("research.slowEMA") }}</NCheckbox>
+            <NInputNumber v-model:value="slowEMA" :min="2" :max="200" :precision="0" size="small"
+              :disabled="!showSlowEMA" :input-props="{ 'aria-label': t('research.slowEMA') }" />
+            <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
+            <NInputNumber v-model:value="rsiPeriod" :min="2" :max="200" :precision="0" size="small"
+              :disabled="!showRSI" :input-props="{ 'aria-label': 'RSI' }" />
+          </div>
+        </NPopover>
+      </NSpace>
     </header>
 
     <div class="research-workspace">
@@ -127,7 +145,7 @@
               @retry="loadCandles"
             />
             <LoadingState v-else-if="candlesLoading" />
-            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :empty-title="t('research.chartEmpty')" />
+            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :empty-title="t('research.chartEmpty')" />
           </div>
         </div>
       </section>
@@ -140,6 +158,10 @@
 import { RefreshCw } from "@lucide/vue";
 import {
   NButton,
+  NCheckbox,
+  NInputNumber,
+  NPopover,
+  NSpace,
   NSelect,
   NTag,
   NText,
@@ -196,6 +218,18 @@ const {
   tasks,
   viewTaskGaps,
 } = useResearchWorkspace();
+const showFastEMA = ref(true);
+const showSlowEMA = ref(true);
+const showRSI = ref(true);
+const fastEMA = ref<number | null>(20);
+const slowEMA = ref<number | null>(50);
+const rsiPeriod = ref<number | null>(14);
+const indicators = computed(() => ({
+  interval: interval.value,
+  fastEMA: showFastEMA.value ? fastEMA.value : null,
+  slowEMA: showSlowEMA.value ? slowEMA.value : null,
+  rsi: showRSI.value ? rsiPeriod.value : null,
+}));
 const { startRepairTaskPolling } = useResearchRepairTaskPolling(loadRepairTaskSnapshots);
 const exchangeOptions = computed<SelectOption[]>(() => [
   { label: "Binance", value: "binance" },
@@ -301,3 +335,12 @@ function formatWindowTime(value: string) {
   return value.replace("T", " ").replace(/(?:\.\d+)?Z$/, " UTC");
 }
 </script>
+
+<style scoped>
+.research-indicator-settings {
+  display: grid;
+  grid-template-columns: max-content 92px;
+  align-items: center;
+  gap: 8px 12px;
+}
+</style>
