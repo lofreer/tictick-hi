@@ -3,6 +3,7 @@ import type {
   Candle as CandleResponse,
   CandleResult as CandleResultResponse,
   DataSyncTask as DataSyncTaskResponse,
+  MarketCandleSeries,
 } from "@/types/api.generated";
 import type {
   CandleResult,
@@ -43,6 +44,9 @@ export type DataSyncInvalidIssueQuery = {
 };
 
 export const dataApi = {
+  listCandleSeries() {
+    return apiClient.get<MarketCandleSeries[]>("/market/candle-series");
+  },
   async listTasks() {
     const response = await apiClient.get<DataSyncTaskResponse[]>("/data/tasks");
     return response.map(normalizeTask);

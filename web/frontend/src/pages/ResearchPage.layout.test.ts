@@ -9,6 +9,7 @@ import windowControlsSource from "@/components/research/ResearchWindowControls.v
 import repairPollingRefreshSource from "@/composables/researchRepairPollingRefresh.ts?raw";
 import researchFiltersSource from "@/composables/researchTaskFilters.ts?raw";
 import researchWorkspaceSource from "@/composables/useResearchWorkspace.ts?raw";
+import dataSource from "./MarketDataPage.vue?raw";
 import source from "./ResearchPage.vue?raw";
 
 const pageStyles = readFileSync("src/pages/ResearchPage.css", "utf8");
@@ -18,8 +19,7 @@ const zhResearchMessages = readFileSync("src/i18n/messages.research.zh.ts", "utf
 const enResearchMessages = readFileSync("src/i18n/messages.research.en.ts", "utf8");
 
 describe("ResearchPage chart layout contract", () => {
-  it("keeps the chart in a fixed flex viewport below the sync list", () => {
-    const tasksStyle = cssBlock(pageStyles, ".research-tasks-panel");
+  it("keeps the chart in a fixed flex viewport without the sync list", () => {
     const panelStyle = cssBlock(pageStyles, ".research-chart-panel");
     const toolbarStyle = cssBlock(pageStyles, ".research-toolbar");
     const controlsStyle = cssBlock(pageStyles, ".research-source-controls");
@@ -30,15 +30,9 @@ describe("ResearchPage chart layout contract", () => {
     const frameViewportStyle = cssBlock(klineChartStyles, ".kline-chart-frame__viewport");
     const frameViewportChartStyle = cssBlock(klineChartStyles, ".kline-chart-frame__viewport .state-block,\n.kline-chart-frame__viewport .trading-chart");
 
+    expect(source).not.toContain("<DataSyncTaskTable");
     expect(pageStyles).toContain(".research-workspace");
     expect(pageStyles).toContain("overflow-x: clip;");
-    expect(tasksStyle).toContain("width: 100%;");
-    expect(tasksStyle).toContain("max-width: 100%;");
-    expect(tasksStyle).toContain("min-width: 0;");
-    expect(tasksStyle).toContain("max-height: clamp(176px, 21vh, 232px);");
-    expect(tasksStyle).toContain("overflow: auto;");
-    expect(tasksStyle).toContain("overscroll-behavior: contain;");
-    expect(tasksStyle).not.toContain("overflow: hidden;");
     expect(panelStyle).toContain("display: flex;");
     expect(panelStyle).toContain("flex-direction: column;");
     expect(panelStyle).toContain("width: 100%;");
@@ -187,10 +181,10 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).toContain('import MarketSymbolAutoComplete from "@/components/market/MarketSymbolAutoComplete.vue";');
     expect(source).toMatch(/<MarketSymbolAutoComplete[\s\S]*?v-model:value="symbol"[\s\S]*?:exchange="exchange"[\s\S]*?@synced="loadMarketInstrumentSyncStatuses"/);
     expect(source).toContain(':exchange="exchange"');
-    expect(source).toMatch(/<MarketSymbolAutoComplete[\s\S]*?v-model:value="createForm\.symbol"[\s\S]*?:exchange="createForm\.exchange"[\s\S]*?@synced="loadMarketInstrumentSyncStatuses"/);
-    expect(source).toContain(':exchange="createForm.exchange"');
+    expect(dataSource).toMatch(/<MarketSymbolAutoComplete[\s\S]*?v-model:value="createForm\.symbol"[\s\S]*?:exchange="createForm\.exchange"/);
+    expect(dataSource).toContain(':exchange="createForm.exchange"');
     expect(source).not.toContain('<NSelect v-model:value="symbol"');
-    expect(source).not.toContain('<NSelect v-model:value="createForm.symbol"');
+    expect(dataSource).not.toContain('<NSelect v-model:value="createForm.symbol"');
     expect(source).not.toContain(':options="symbolOptions" filterable tag');
   });
 
@@ -208,9 +202,8 @@ describe("ResearchPage chart layout contract", () => {
   });
 
   it("filters sync tasks from data health query context", () => {
-    expect(source).toContain('v-else-if="filteredTasks.length > 0"');
-    expect(source).toContain(':tasks="filteredTasks"');
-    expect(source).toContain('tasksEmptyTitle');
+    expect(dataSource).toContain("dataHealthFilterFromQuery(route.query.dataHealth)");
+    expect(dataSource).toContain("taskMatchesDataHealthFilter(task, health)");
     expect(researchWorkspaceSource).toContain("dataHealthFilterFromQuery(route.query.dataHealth)");
     expect(researchWorkspaceSource).toContain("taskMatchesDataHealthFilter");
     expect(researchWorkspaceSource).toContain("dataHealthQueryValue(dataHealthFilter.value)");
@@ -254,9 +247,9 @@ describe("ResearchPage chart layout contract", () => {
   });
 
   it("shows returned and total gap counts when gap details are limited", () => {
-    expect(source).toContain('import ResearchTaskGapDetailsModal from "@/components/research/ResearchTaskGapDetailsModal.vue";');
-    expect(source).toContain("<ResearchTaskGapDetailsModal");
-    expect(source).toContain('v-model:show="gapDetailsModalOpen"');
+    expect(dataSource).toContain('import ResearchTaskGapDetailsModal from "@/components/research/ResearchTaskGapDetailsModal.vue";');
+    expect(dataSource).toContain("<ResearchTaskGapDetailsModal");
+    expect(dataSource).toContain('v-model:show="gapDetailsModalOpen"');
     expect(gapDetailsModalSource).toContain("research.gapDetailsLimited");
     expect(gapDetailsModalSource).toContain("returned: details.returnedCount");
     expect(gapDetailsModalSource).toContain("total: details.totalCount");
@@ -264,11 +257,11 @@ describe("ResearchPage chart layout contract", () => {
   });
 
   it("keeps task gap repair results visible in the gap details modal", () => {
-    expect(source).toContain("taskGapRepairResult");
-    expect(source).toContain("taskGapRepairNotice");
-    expect(source).toContain('@repair="gapDetailsTask && repairTaskGapsAndPoll(gapDetailsTask)"');
-    expect(source).toContain(':tasks="tasks"');
-    expect(source).toContain("refreshGapDetailsTask: task");
+    expect(dataSource).toContain("taskGapRepairResult");
+    expect(dataSource).toContain("taskGapRepairNotice");
+    expect(dataSource).toContain('@repair="gapDetailsTask && repairTaskGapsAndPoll(gapDetailsTask)"');
+    expect(dataSource).toContain(':tasks="tasks"');
+    expect(dataSource).toContain("onSettled: refreshAfterRepair");
     expect(source).toContain('import { refreshAfterRepairPolling } from "@/composables/researchRepairPollingRefresh";');
     expect(repairPollingRefreshSource).toContain("export async function refreshAfterRepairPolling");
     expect(repairPollingRefreshSource).toContain("gapDetailsTask.value?.id === task.id");
@@ -287,11 +280,11 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).toContain('<MarketRepairResultTags :candle-result="candleResult" :result="chartGapRepairResult" :tasks="tasks" />');
   });
 
-  it("keeps task invalid issue details reachable from the research page", () => {
-    expect(source).toContain('import ResearchTaskInvalidIssueModal from "@/components/research/ResearchTaskInvalidIssueModal.vue";');
-    expect(source).toContain('@view-invalid="viewTaskInvalidIssues"');
-    expect(source).toContain("@repaired=\"startRepairPollingForResult\"");
-    expect(source).toContain("@quarantined=\"refreshAfterMarketCandleQuarantine\"");
+  it("keeps task invalid issue details reachable from the data page", () => {
+    expect(dataSource).toContain('import ResearchTaskInvalidIssueModal from "@/components/research/ResearchTaskInvalidIssueModal.vue";');
+    expect(dataSource).toContain('onViewInvalid:');
+    expect(dataSource).toContain("@repaired=\"startRepairPollingForResult\"");
+    expect(dataSource).toContain("@quarantined=\"refreshData\"");
     expect(invalidIssueModalSource).toContain("quarantined: [task: DataSyncTask]");
     expect(invalidIssueModalSource).toContain('emit("quarantined", currentTask)');
     expect(invalidIssueModalSource).toContain('import MarketRepairResultTags from "@/components/research/MarketRepairResultTags.vue";');
@@ -350,9 +343,9 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).toContain("onSettled: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
     expect(source).toContain("onExhausted: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
     expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
-    expect(source).toContain('@repair-gaps="repairTaskGapsAndPoll"');
-    expect(source).toContain("async function repairTaskGapsAndPoll(task: DataSyncTask)");
-    expect(source).toContain("startRepairPollingForResult(taskGapRepairResult.value, { immediate: false, refreshGapDetailsTask: task })");
+    expect(dataSource).toContain("onRepairGaps: repairTaskGapsAndPoll");
+    expect(dataSource).toContain("async function repairTaskGapsAndPoll(task: DataSyncTask)");
+    expect(dataSource).toContain("startRepairPollingForResult(taskGapRepairResult.value)");
   });
 });
 

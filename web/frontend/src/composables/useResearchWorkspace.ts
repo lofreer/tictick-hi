@@ -32,7 +32,7 @@ import { dataApi } from "@/services/api/data";
 import type { CandleResult, ChartCandle, DataSyncGapList, DataSyncGapRepairResult, DataSyncTask } from "@/types/app";
 import { coerceSymbolForExchange, isSymbolFormatForExchange, normalizeSymbolInput } from "@/utils/marketSymbols";
 
-export function useResearchWorkspace() {
+export function useResearchWorkspace({ dataOnly = false } = {}) {
   const route = useRoute();
   const router = useRouter();
   const dialog = useDialog();
@@ -98,6 +98,7 @@ export function useResearchWorkspace() {
   useMarketSymbolNormalization(exchange, symbol, createForm);
 
   watch([exchange, symbol, interval, candleWindowFrom, candleWindowTo, candleWindowCursor], (nextValues, previousValues) => {
+    if (dataOnly) return;
     const contextChanged =
       nextValues[0] !== previousValues[0] || nextValues[1] !== previousValues[1] || nextValues[2] !== previousValues[2];
     if (contextChanged && (candleWindowFrom.value || candleWindowTo.value || candleWindowCursor.value)) {
@@ -117,7 +118,13 @@ export function useResearchWorkspace() {
     void loadCandles();
   });
 
-  onMounted(() => void Promise.all([loadTasks(), loadCandles(), loadMarketInstrumentSyncStatuses()]));
+  onMounted(() => {
+    if (dataOnly) {
+      void loadTasks();
+    } else {
+      void Promise.all([loadTasks(), loadCandles(), loadMarketInstrumentSyncStatuses()]);
+    }
+  });
   async function loadTasks() {
     tasksLoading.value = true;
     tasksError.value = "";
@@ -166,7 +173,7 @@ export function useResearchWorkspace() {
   function openCreateTask() {
     createForm.exchange = exchange.value;
     createForm.symbol = coerceSymbolForExchange(createForm.exchange, symbol.value);
-    createForm.interval = interval.value;
+    createForm.interval = "1m";
     createForm.startTime = null;
     createForm.endTime = null;
     createModalOpen.value = true;

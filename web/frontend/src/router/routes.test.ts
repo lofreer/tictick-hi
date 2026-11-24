@@ -37,6 +37,7 @@ describe("routes", () => {
       expect.arrayContaining([
         "/login",
         "/overview",
+        "/data",
         "/research",
         "/backtests",
         "/backtests/new",

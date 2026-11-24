@@ -157,7 +157,7 @@ describe("useResearchWorkspace", () => {
         time: utcSeconds("2026-06-28T00:03:00Z"),
         position: "aboveBar",
         shape: "square",
-        color: "#e88700",
+        color: "#f0a32a",
         text: "缺 2 根",
         size: 1.1,
       },
@@ -483,6 +483,8 @@ describe("useResearchWorkspace", () => {
 
     workspace.openCreateTask();
     workspace.createForm.symbol = " solusdt ";
+    workspace.createForm.startTime = Date.parse("2026-01-01T03:54:21Z");
+    workspace.createForm.endTime = Date.parse("2026-01-02T03:54:25Z");
     await flushPromises();
 
     await workspace.createTask();
@@ -492,10 +494,11 @@ describe("useResearchWorkspace", () => {
     expect(dataApi.createTask).toHaveBeenCalledWith({
       exchange: "binance",
       symbol: "SOLUSDT",
-      interval: "5m",
-      startTime: undefined,
-      endTime: undefined,
+      interval: "1m",
+      startTime: "2026-01-01T03:54:00.000Z",
+      endTime: "2026-01-02T03:54:00.000Z",
     });
+    expect(dataApi.setSync).toHaveBeenCalledWith("dst_repair", true);
   });
 
   it("blocks data sync task creation when the normalized symbol is missing from the active catalog", async () => {

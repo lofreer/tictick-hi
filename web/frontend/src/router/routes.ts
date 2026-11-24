@@ -36,6 +36,11 @@ export const routes: RouteRecordRaw[] = [
         component: OverviewPage,
       },
       {
+        path: "data",
+        name: "data",
+        component: () => import("@/pages/MarketDataPage.vue"),
+      },
+      {
         path: "research",
         name: "research",
         component: ResearchPage,

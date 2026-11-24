@@ -5,42 +5,10 @@
         <h1 class="page-title">{{ t("page.research.title") }}</h1>
         <p class="page-subtitle">{{ t("page.research.subtitle") }}</p>
       </div>
-      <NButton type="primary" @click="openCreateTask">
-        <template #icon>
-          <Plus :size="17" />
-        </template>
-        {{ t("research.createTask") }}
-      </NButton>
+      <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
     </header>
 
     <div class="research-workspace">
-      <section class="surface research-tasks-panel">
-        <div class="research-section-header">
-          <h2>{{ t("research.syncTasks") }}</h2>
-        </div>
-        <LoadingState v-if="tasksLoading" />
-        <ErrorState
-          v-else-if="tasksError"
-          :title="tasksError"
-          retryable
-          @retry="loadTasks"
-        />
-        <DataSyncTaskTable
-          v-else-if="filteredTasks.length > 0"
-          :repairing-task-id="repairTaskGapsLoadingId"
-          :tasks="filteredTasks"
-          @view="selectTask"
-          @view-gaps="viewTaskGaps"
-          @view-invalid="viewTaskInvalidIssues"
-          @delete="deleteTask"
-          @repair-gaps="repairTaskGapsAndPoll"
-          @retry="retryTask"
-          @toggle-realtime="toggleRealtime"
-          @toggle-sync="toggleSync"
-        />
-        <EmptyState v-else :title="tasksEmptyTitle" />
-      </section>
-
       <section class="surface research-chart-panel">
         <div class="research-toolbar">
           <div class="research-toolbar-main">
@@ -165,90 +133,14 @@
       </section>
     </div>
 
-    <NModal
-      v-model:show="createModalOpen"
-      preset="card"
-      :title="t('research.createTaskTitle')"
-      class="research-modal"
-    >
-      <NForm>
-        <NFormItem :label="t('research.exchange')">
-          <NSelect v-model:value="createForm.exchange" :options="exchangeOptions" />
-        </NFormItem>
-        <NFormItem :label="t('research.symbol')">
-          <MarketSymbolAutoComplete
-            v-model:value="createForm.symbol"
-            :exchange="createForm.exchange"
-            @synced="loadMarketInstrumentSyncStatuses"
-          />
-        </NFormItem>
-        <NFormItem v-if="createMarketInstrumentSyncStatus || marketInstrumentSyncStatusError" :label="t('research.instrumentCatalog')">
-          <NTag
-            v-if="createMarketInstrumentSyncStatus"
-            :bordered="false"
-            :title="catalogStatusDetail(createMarketInstrumentSyncStatus)"
-            :type="catalogStatusTagType(createMarketInstrumentSyncStatus)"
-          >
-            {{ catalogStatusDetail(createMarketInstrumentSyncStatus) }}
-          </NTag>
-          <NTag v-else :bordered="false" type="warning" :title="marketInstrumentSyncStatusError">
-            {{ t("research.instrumentCatalogUnknown") }}
-          </NTag>
-        </NFormItem>
-        <NFormItem :label="t('research.interval')">
-          <NSelect v-model:value="createForm.interval" :options="intervalOptions" />
-        </NFormItem>
-        <NFormItem :label="t('research.startTime')">
-          <NDatePicker v-model:value="createForm.startTime" type="datetime" clearable />
-        </NFormItem>
-        <NFormItem :label="t('research.endTime')">
-          <NDatePicker v-model:value="createForm.endTime" type="datetime" clearable />
-        </NFormItem>
-      </NForm>
-      <template #footer>
-        <NSpace justify="end">
-          <NButton @click="createModalOpen = false">{{ t("common.cancel") }}</NButton>
-          <NButton
-            type="primary"
-            :loading="createLoading"
-            :disabled="!canCreateTask"
-            @click="createTask"
-          >
-            {{ t("common.create") }}
-          </NButton>
-        </NSpace>
-      </template>
-    </NModal>
-
-    <ResearchTaskGapDetailsModal
-      v-model:show="gapDetailsModalOpen"
-      :details="gapDetails"
-      :error="gapDetailsError"
-      :loading="gapDetailsLoading"
-      :repair-loading="repairTaskGapsLoadingId === gapDetailsTask?.id"
-      :repair-notice="taskGapRepairNotice"
-      :repair-notice-type="taskGapRepairNoticeType"
-      :repair-result="taskGapRepairResult"
-      :task="gapDetailsTask"
-      :tasks="tasks"
-      @repair="gapDetailsTask && repairTaskGapsAndPoll(gapDetailsTask)"
-      @retry="gapDetailsTask && viewTaskGaps(gapDetailsTask)"
-    />
-
-    <ResearchTaskInvalidIssueModal ref="invalidIssueModal" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshAfterMarketCandleQuarantine" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { Plus, RefreshCw } from "@lucide/vue";
+import { RefreshCw } from "@lucide/vue";
 import {
   NButton,
-  NDatePicker,
-  NForm,
-  NFormItem,
-  NModal,
   NSelect,
-  NSpace,
   NTag,
   NText,
   type SelectOption,
@@ -266,10 +158,7 @@ import ChartInvalidIssueRepairAction from "@/components/research/ChartInvalidIss
 import MarketCandleGapTag from "@/components/research/MarketCandleGapTag.vue";
 import MarketCandleInvalidIssueTag from "@/components/research/MarketCandleInvalidIssueTag.vue";
 import MarketRepairResultTags from "@/components/research/MarketRepairResultTags.vue";
-import ResearchTaskGapDetailsModal from "@/components/research/ResearchTaskGapDetailsModal.vue";
-import ResearchTaskInvalidIssueModal from "@/components/research/ResearchTaskInvalidIssueModal.vue";
 import ResearchWindowControls from "@/components/research/ResearchWindowControls.vue";
-import DataSyncTaskTable from "@/components/tables/DataSyncTaskTable.vue";
 import { refreshAfterRepairPolling } from "@/composables/researchRepairPollingRefresh";
 import { useResearchRepairTaskPolling } from "@/composables/useResearchRepairTaskPolling";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
@@ -280,10 +169,8 @@ import "./ResearchPage.css";
 import "./klineChartLayout.css";
 
 const { t, te } = useI18n();
-const invalidIssueModal = ref<InstanceType<typeof ResearchTaskInvalidIssueModal> | null>(null);
 const chartGapRepairResult = ref<DataSyncGapRepairResult | null>(null);
 const {
-  canCreateTask,
   canLoadNextCandles,
   canLoadPreviousCandles,
   canRepairGap,
@@ -292,19 +179,9 @@ const {
   candlesError,
   candlesLoading,
   chartMarkers,
-  createForm,
-  createLoading,
-  createModalOpen,
-  createMarketInstrumentSyncStatus,
-  createTask,
   currentMarketInstrumentSyncStatus,
-  deleteTask,
-  exchange, filteredTasks,
+  exchange,
   applyTimeRange,
-  gapDetails,
-  gapDetailsError,
-  gapDetailsLoading,
-  gapDetailsModalOpen,
   gapDetailsTask,
   interval,
   loadCandles,
@@ -312,23 +189,11 @@ const {
   loadNextCandles,
   loadPreviousCandles,
   loadRepairTaskSnapshots, loadTasks,
-  openCreateTask,
   repairFirstGap,
   repairGapLoading,
-  repairTaskGaps,
-  repairTaskGapsLoadingId,
-  retryTask,
-  selectTask,
   symbol,
   marketInstrumentSyncStatusError,
-  tasks, tasksEmptyTitle,
-  tasksError,
-  tasksLoading,
-  taskGapRepairNotice,
-  taskGapRepairNoticeType,
-  taskGapRepairResult,
-  toggleRealtime,
-  toggleSync,
+  tasks,
   viewTaskGaps,
 } = useResearchWorkspace();
 const { startRepairTaskPolling } = useResearchRepairTaskPolling(loadRepairTaskSnapshots);
@@ -339,16 +204,10 @@ const exchangeOptions = computed<SelectOption[]>(() => [
 
 const intervalOptions = computed<SelectOption[]>(() => marketIntervalOptions());
 
-function viewTaskInvalidIssues(task: DataSyncTask) { invalidIssueModal.value?.open(task); }
 
 async function repairFirstChartGap() {
   chartGapRepairResult.value = await repairFirstGap() ?? null;
   if (chartGapRepairResult.value) startRepairPollingForResult(chartGapRepairResult.value, { immediate: false });
-}
-
-async function repairTaskGapsAndPoll(task: DataSyncTask) {
-  await repairTaskGaps(task);
-  if (taskGapRepairResult.value) startRepairPollingForResult(taskGapRepairResult.value, { immediate: false, refreshGapDetailsTask: task });
 }
 
 async function refreshChartCandles() {

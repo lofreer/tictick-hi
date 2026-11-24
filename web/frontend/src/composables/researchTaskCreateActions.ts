@@ -1,7 +1,8 @@
-import { errorMessage, toISOString, type ResearchForm } from "@/composables/researchWorkspaceHelpers";
+import { errorMessage, type ResearchForm } from "@/composables/researchWorkspaceHelpers";
 import { dataApi } from "@/services/api/data";
 import type { CreateDataSyncTask } from "@/types/app";
 import { readMarketInstrumentCatalogStatus } from "@/utils/marketInstrumentCatalog";
+import type { FirstVersionMarketInterval } from "@/utils/marketIntervals";
 import { normalizeSymbolInput } from "@/utils/marketSymbols";
 
 type ResearchTaskCreateOptions = {
@@ -33,14 +34,39 @@ export async function createResearchDataSyncTask(options: ResearchTaskCreateOpti
     return;
   }
 
+  let task;
   try {
-    await dataApi.createTask(request);
-    options.closeCreateModal();
-    options.message.success(options.t("research.taskCreated"));
-    await options.loadTasks();
+    task = await dataApi.createTask(request);
   } catch (error) {
     options.message.error(errorMessage(error, options.t("research.taskCreateFailed")));
+    return;
   }
+
+  options.closeCreateModal();
+  try {
+    await dataApi.setSync(task.id, true);
+    options.message.success(options.t("research.taskSyncStarted"));
+  } catch {
+    options.message.error(options.t("research.taskSyncStartFailed"));
+  } finally {
+    await options.loadTasks();
+  }
+}
+
+const syncIntervalMinutes: Record<FirstVersionMarketInterval, number> = {
+  "1m": 1,
+  "5m": 5,
+  "15m": 15,
+  "1h": 60,
+  "4h": 240,
+  "1d": 1440,
+};
+
+function alignedISOString(value: number | null, interval: string) {
+  if (value === null) return undefined;
+  const intervalMs = syncIntervalMinutes[interval as FirstVersionMarketInterval] * 60_000;
+  const aligned = intervalMs ? Math.floor(value / intervalMs) * intervalMs : value;
+  return new Date(aligned).toISOString();
 }
 
 function createDataSyncTaskRequest(form: ResearchForm): CreateDataSyncTask {
@@ -48,7 +74,7 @@ function createDataSyncTaskRequest(form: ResearchForm): CreateDataSyncTask {
     exchange: form.exchange,
     symbol: normalizeSymbolInput(form.symbol),
     interval: form.interval,
-    startTime: toISOString(form.startTime),
-    endTime: toISOString(form.endTime),
+    startTime: alignedISOString(form.startTime, form.interval),
+    endTime: alignedISOString(form.endTime, form.interval),
   };
 }

@@ -14,6 +14,7 @@ const { t } = useI18n();
 
 const navItems = [
   { to: "/overview", labelKey: "nav.overview" },
+  { to: "/data", labelKey: "marketData.nav" },
   { to: "/research", labelKey: "nav.research" },
   { to: "/backtests", labelKey: "nav.backtests" },
   { to: "/trading", labelKey: "nav.trading" },

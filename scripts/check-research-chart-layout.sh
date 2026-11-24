@@ -85,21 +85,18 @@ require_block_not_contains() {
   fi
 }
 
-require_order "$RESEARCH_PAGE" 'class="surface research-tasks-panel"' 'class="surface research-chart-panel"'
 require_contains "$RESEARCH_PAGE" 'import "./klineChartLayout.css";'
 require_contains "$RESEARCH_PAGE" 'class="kline-chart-frame research-chart-body"'
 require_contains "$RESEARCH_PAGE" 'class="kline-chart-frame__viewport research-chart-viewport" data-chart-viewport="fixed"'
 require_contains "$RESEARCH_PAGE" ':show-sync-button="false"'
 require_not_contains "$RESEARCH_PAGE" 'class="surface chart-panel research-chart-panel"'
+require_not_contains "$RESEARCH_PAGE" "DataSyncTaskTable"
 
 require_contains "$RESEARCH_CSS" ".research-workspace"
 require_contains "$RESEARCH_CSS" "overflow-x: clip;"
-require_contains "$RESEARCH_CSS" ".research-tasks-panel"
 require_contains "$RESEARCH_CSS" "width: 100%;"
 require_contains "$RESEARCH_CSS" "max-width: 100%;"
 require_contains "$RESEARCH_CSS" "min-width: 0;"
-require_contains "$RESEARCH_CSS" "max-height: clamp(176px, 21vh, 232px);"
-require_contains "$RESEARCH_CSS" "overflow: auto;"
 require_contains "$RESEARCH_CSS" ".research-chart-panel"
 require_contains "$RESEARCH_CSS" "display: flex;"
 require_contains "$RESEARCH_CSS" "flex-direction: column;"

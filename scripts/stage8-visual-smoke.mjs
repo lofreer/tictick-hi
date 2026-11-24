@@ -37,6 +37,7 @@ const locales = ["zh-CN", "en-US"];
 
 const pages = [
   { label: "overview", path: "/overview", selector: ".overview-metrics" },
+  { label: "data", path: "/data", selector: ".market-data-panel" },
   { label: "research", path: "/research", selector: ".research-workspace", chart: true },
   { label: "backtests", path: "/backtests", selector: ".backtests-panel" },
   { label: "backtests-new", path: "/backtests/new", selector: ".task-form-grid" },

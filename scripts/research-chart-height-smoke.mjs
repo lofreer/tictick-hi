@@ -397,7 +397,6 @@ function sampleExpression() {
         docScrollHeight: document.documentElement.scrollHeight,
         scrollX: Math.round(window.scrollX),
         viewportHeight: innerHeight,
-        taskPanel: read('.research-tasks-panel'),
         panel: read('.research-chart-panel'),
         body,
         chart: read('.trading-chart'),
@@ -606,9 +605,6 @@ function assertChartLayout(label, sample) {
   if (sample.panel?.classList?.includes("chart-panel")) {
     throw new Error(`${label} research chart panel must not inherit the global chart-panel sizing contract`);
   }
-  if (sample.taskPanel?.overflowX === "hidden" || sample.taskPanel?.overflowY === "hidden") {
-    throw new Error(`${label} research task panel must expose scrollable overflow instead of clipping table columns`);
-  }
   if (sample.scrollX !== 0 || sample.docScrollWidth > sample.viewportWidth + 1 || sample.bodyScrollWidth > sample.viewportWidth + 1) {
     throw new Error(
       `${label} page overflowed horizontally and can clip the chart viewport: ${JSON.stringify({
@@ -616,7 +612,6 @@ function assertChartLayout(label, sample) {
         scrollX: sample.scrollX,
         docScrollWidth: sample.docScrollWidth,
         bodyScrollWidth: sample.bodyScrollWidth,
-        taskPanel: sample.taskPanel,
         panel: sample.panel,
       })}`,
     );
