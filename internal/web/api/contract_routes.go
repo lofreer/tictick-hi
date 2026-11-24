@@ -130,6 +130,9 @@ func addDataContractPaths(paths map[string]apiPathItem) {
 }
 
 func addMarketContractPaths(paths map[string]apiPathItem) {
+	addOperation(paths, "/api/market/candle-series", http.MethodGet, operation(
+		"market", "listMarketCandleSeries", "List persisted closed candle series", http.StatusOK, arraySchema(schemaRef("MarketCandleSeries")),
+	))
 	addOperation(paths, "/api/market/candle-gaps", http.MethodGet, operation(
 		"market", "scanMarketCandleGaps", "Scan persisted market candle gaps", http.StatusOK, schemaRef("MarketCandleGapScan"),
 		withParameters(

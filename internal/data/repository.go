@@ -20,6 +20,7 @@ type Repository interface {
 	SetRealtimeEnabled(ctx context.Context, id string, enabled bool) (DataSyncTask, error)
 	GetCandles(ctx context.Context, query CandleQuery) (CandleResult, error)
 	ListCandles(ctx context.Context, query CandleQuery) ([]Candle, error)
+	ListMarketCandleSeries(ctx context.Context) ([]MarketCandleSeries, error)
 	ScanMarketCandleGaps(ctx context.Context, query MarketCandleGapScanQuery) (MarketCandleGapScan, error)
 	ScanMarketCandleInvalidIssues(ctx context.Context, query MarketCandleInvalidIssueScanQuery) (MarketCandleInvalidIssueScan, error)
 	RepairMarketCandleGap(ctx context.Context, request RepairMarketCandleGapRequest) (DataSyncGapRepairResult, error)

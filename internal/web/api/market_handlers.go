@@ -14,6 +14,8 @@ const maxMarketInstrumentQueryLimit = 50
 
 func (server *Server) handleMarket(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
+	case "/api/market/candle-series":
+		server.listMarketCandleSeries(w, r)
 	case "/api/market/candle-gaps":
 		server.handleMarketCandleGaps(w, r)
 	case "/api/market/candle-invalid-issues":
@@ -35,6 +37,19 @@ func (server *Server) handleMarket(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeError(w, http.StatusNotFound, "market route not found")
 	}
+}
+
+func (server *Server) listMarketCandleSeries(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeMethodNotAllowed(w, http.MethodGet)
+		return
+	}
+	series, err := server.repository.ListMarketCandleSeries(r.Context())
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, series)
 }
 
 func (server *Server) handleMarketCandleGaps(w http.ResponseWriter, r *http.Request) {
