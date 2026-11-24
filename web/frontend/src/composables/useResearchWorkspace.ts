@@ -170,10 +170,10 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     }
   }
 
-  function openCreateTask() {
-    createForm.exchange = exchange.value;
-    createForm.symbol = coerceSymbolForExchange(createForm.exchange, symbol.value);
-    createForm.interval = "1m";
+  function openCreateTask(source?: Pick<DataSyncTask, "exchange" | "symbol" | "interval">) {
+    createForm.exchange = source?.exchange ?? exchange.value;
+    createForm.symbol = coerceSymbolForExchange(createForm.exchange, source?.symbol ?? symbol.value);
+    createForm.interval = source?.interval ?? "1m";
     createForm.startTime = null;
     createForm.endTime = null;
     createModalOpen.value = true;

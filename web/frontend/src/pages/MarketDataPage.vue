@@ -3,7 +3,7 @@
   <section class="page">
     <header class="page-header">
       <h1 class="page-title">{{ t("marketData.title") }}</h1>
-      <NButton type="primary" @click="openCreateTask">
+      <NButton type="primary" @click="openCreateTask()">
         {{ t("marketData.newSync") }}
       </NButton>
     </header>
@@ -37,7 +37,8 @@
         :row-key="seriesKey"
         :pagination="{ pageSize: 15 }"
         :bordered="false"
-        :scroll-x="1100"
+        :scroll-x="1180"
+        v-model:expanded-row-keys="expandedRows"
       />
     </section>
     <NModal
@@ -101,8 +102,8 @@
 </template>
 
 <script setup lang="ts">
-import { RefreshCw } from "@lucide/vue";
-import { NButton, NDataTable, NDatePicker, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
+import { ListChecks, Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
+import { NButton, NDataTable, NDatePicker, NDropdown, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
 import { computed, h, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -142,6 +143,7 @@ const router = useRouter();
 const route = useRoute();
 const { locale, t } = useI18n();
 const exchange = ref("");
+const expandedRows = ref<Array<string | number>>([]);
 const symbol = ref("");
 const series = ref<MarketCandleSeries[]>([]);
 const loading = ref(true);
@@ -219,13 +221,102 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: (row) => row.inventory ? dateTime.value.format(new Date(row.inventory.updatedAt)) : "—",
   },
   {
-    title: t("research.actions"), key: "actions", width: 100, fixed: "right",
-    render: (row) => h(RouterLink, {
-      class: "market-data-detail",
-      to: datasetResearchRoute(row),
-    }, () => t("marketData.details")),
+    title: t("research.actions"), key: "actions", width: 204, fixed: "right",
+    render: rowActions,
   },
 ]);
+
+function rowActions(row: DatasetRow) {
+  const details = h(RouterLink, {
+    class: "market-data-detail",
+    to: datasetResearchRoute(row),
+  }, () => t("marketData.details"));
+
+  const [task] = row.tasks;
+  if (!task) {
+    return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
+      details,
+      rowButton(RefreshCw, "research.startSync", () => openCreateTask(row)),
+    ]);
+  }
+
+  if (row.tasks.length > 1) {
+    return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
+      details,
+      taskActionMenu(row, RefreshCw, "marketData.historyAction", "history"),
+      taskActionMenu(row, Radio, "marketData.realtimeAction", "realtime"),
+      taskActionMenu(row, Trash2, "research.deleteTask", "delete"),
+      rowButton(ListChecks, "research.syncTasks", () => toggleTaskRows(row)),
+    ]);
+  }
+
+  const inactive = task.marketStatus !== "active";
+  const failed = task.status === "failed" && !task.syncEnabled;
+  return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
+    details,
+    failed
+      ? rowButton(RotateCcw, "common.retry", () => retryTask(task), inactive)
+      : rowButton(task.syncEnabled ? Square : RefreshCw,
+          task.syncEnabled ? "research.stopSync" : "research.startSync",
+          () => toggleSync(task), inactive && !task.syncEnabled),
+    rowButton(task.realtimeEnabled ? Square : Radio,
+      task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
+      () => toggleRealtime(task), inactive && !task.realtimeEnabled),
+    rowButton(Trash2, "research.deleteTask", () => deleteTask(task)),
+  ]);
+}
+
+function taskActionMenu(
+  row: DatasetRow,
+  icon: typeof RefreshCw,
+  label: string,
+  action: "history" | "realtime" | "delete",
+) {
+  const options = row.tasks.map((task) => {
+    const failed = task.status === "failed" && !task.syncEnabled;
+    const isRunning = action === "history" ? task.syncEnabled : task.realtimeEnabled;
+    const command = action === "history"
+      ? failed ? "common.retry" : isRunning ? "research.stopSync" : "research.startSync"
+      : action === "realtime"
+        ? isRunning ? "research.stopRealtime" : "research.startRealtime"
+        : "research.deleteTask";
+    const window = [task.startTime, task.endTime]
+      .map((time) => time ? dateTime.value.format(new Date(time)) : "—")
+      .join(" → ");
+    return {
+      key: task.id,
+      label: `${t(command)} · ${window} · ${task.id.slice(-6)}`,
+      disabled: action !== "delete" && !isRunning && task.marketStatus !== "active",
+      run: action === "history"
+        ? () => failed ? retryTask(task) : toggleSync(task)
+        : action === "realtime" ? () => toggleRealtime(task) : () => deleteTask(task),
+    };
+  });
+  return h(NDropdown, {
+    trigger: "click",
+    options,
+    onSelect: (key: string | number) => { void options.find((option) => option.key === key)?.run(); },
+  }, { default: () => rowButton(icon, label) });
+}
+
+function rowButton(icon: typeof RefreshCw, labelKey: string, onClick?: () => void, disabled = false) {
+  const label = t(labelKey);
+  return h(NButton, {
+    size: "small",
+    quaternary: true,
+    disabled,
+    title: disabled ? t("research.marketNotActiveAction") : label,
+    "aria-label": label,
+    onClick,
+  }, { icon: () => h(icon, { size: 16 }) });
+}
+
+function toggleTaskRows(row: DatasetRow) {
+  const key = seriesKey(row);
+  expandedRows.value = expandedRows.value.includes(key)
+    ? expandedRows.value.filter((item) => item !== key)
+    : [...expandedRows.value, key];
+}
 
 function searchableSymbol(value: string) {
   return value.replace(/[^a-z0-9]/gi, "").toUpperCase();

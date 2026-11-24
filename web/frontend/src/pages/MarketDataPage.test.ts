@@ -28,6 +28,7 @@ describe("MarketDataPage", () => {
       createdAt: "2026-11-24T04:05:00Z",
       updatedAt: "2026-11-24T04:05:00Z",
     }]);
+    const realtime = vi.spyOn(dataApi, "setRealtime").mockResolvedValue((await dataApi.listTasks())[0]);
     const candles = vi.spyOn(dataApi, "getCandles");
     const router = createRouter({
       history: createMemoryHistory(),
@@ -46,6 +47,12 @@ describe("MarketDataPage", () => {
       expect(wrapper.text()).toContain("42");
       expect(wrapper.text()).toContain("ETHUSDT");
       expect(candles).not.toHaveBeenCalled();
+      const realtimeLabel = i18n.global.t("research.startRealtime");
+      const deleteLabel = i18n.global.t("research.deleteTask");
+      expect(wrapper.find(`button[aria-label="${deleteLabel}"]`).exists()).toBe(true);
+      await wrapper.get(`button[aria-label="${realtimeLabel}"]`).trigger("click");
+      await flushPromises();
+      expect(realtime).toHaveBeenCalledWith("pending-1m", true);
       await wrapper.get("a.market-data-detail[href*='BTC-USDT']").trigger("click");
       await flushPromises();
       expect(router.currentRoute.value).toMatchObject({
@@ -56,6 +63,7 @@ describe("MarketDataPage", () => {
       wrapper.unmount();
       list.mockRestore();
       tasks.mockRestore();
+      realtime.mockRestore();
       candles.mockRestore();
     }
   });

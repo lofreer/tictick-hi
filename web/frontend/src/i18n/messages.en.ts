@@ -65,6 +65,8 @@ export const enUSMessages: Record<string, string> = {
     "marketData.refresh": "Refresh",
     "marketData.nav": "Data",
     "marketData.title": "K-line data",
+    "marketData.historyAction": "Historical sync",
+    "marketData.realtimeAction": "Realtime sync",
     "marketData.syncStatus": "Sync status",
     "marketData.newSync": "New sync",
     "marketData.allExchanges": "All exchanges",
