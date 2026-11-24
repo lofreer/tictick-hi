@@ -1,4 +1,5 @@
 import { errorMessage, type ResearchForm } from "@/composables/researchWorkspaceHelpers";
+import { ApiError } from "@/services/api/client";
 import { dataApi } from "@/services/api/data";
 import type { CreateDataSyncTask } from "@/types/app";
 import { readMarketInstrumentCatalogStatus } from "@/utils/marketInstrumentCatalog";
@@ -38,7 +39,9 @@ export async function createResearchDataSyncTask(options: ResearchTaskCreateOpti
   try {
     task = await dataApi.createTask(request);
   } catch (error) {
-    options.message.error(errorMessage(error, options.t("research.taskCreateFailed")));
+    options.message.error(error instanceof ApiError && error.status === 409
+      ? options.t("marketData.syncAlreadyExists")
+      : errorMessage(error, options.t("research.taskCreateFailed")));
     return;
   }
 

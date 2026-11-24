@@ -191,13 +191,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
       return;
     }
 
-    const symbol = normalizeSymbolInput(createForm.symbol);
-    if (dataOnly && tasks.value.some((task) => !task.repairSourceTaskId &&
-      task.exchange === createForm.exchange && task.symbol === symbol && task.interval === createForm.interval)) {
-      message.error(t("marketData.syncAlreadyExists"));
-      return;
-    }
-
     createLoading.value = true;
     try {
       await createResearchDataSyncTask({

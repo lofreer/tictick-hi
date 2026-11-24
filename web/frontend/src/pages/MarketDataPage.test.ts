@@ -54,6 +54,8 @@ describe("MarketDataPage", () => {
       expect(wrapper.text()).toContain("ETHUSDT");
       expect(wrapper.findAll("a.market-data-detail[href*=ETHUSDT]")).toHaveLength(1);
       expect(wrapper.find(".n-data-table-expand-trigger").exists()).toBe(false);
+      const tasksLabel = i18n.global.t("research.syncTasks");
+      expect(wrapper.find(`button[aria-label="${tasksLabel}"]`).exists()).toBe(false);
       expect(candles).not.toHaveBeenCalled();
       const realtimeLabel = i18n.global.t("research.startRealtime");
       const deleteLabel = i18n.global.t("research.deleteTask");

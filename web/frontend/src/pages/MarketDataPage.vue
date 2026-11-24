@@ -83,28 +83,12 @@
       </template>
     </NModal>
 
-    <ResearchTaskGapDetailsModal
-      v-model:show="gapDetailsModalOpen"
-      :details="gapDetails"
-      :error="gapDetailsError"
-      :loading="gapDetailsLoading"
-      :repair-loading="repairTaskGapsLoadingId === gapDetailsTask?.id"
-      :repair-notice="taskGapRepairNotice"
-      :repair-notice-type="taskGapRepairNoticeType"
-      :repair-result="taskGapRepairResult"
-      :task="gapDetailsTask"
-      :tasks="tasks"
-      @repair="gapDetailsTask && repairTaskGapsAndPoll(gapDetailsTask)"
-      @retry="gapDetailsTask && viewTaskGaps(gapDetailsTask)"
-    />
-
-    <ResearchTaskInvalidIssueModal ref="invalidIssueModal" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshData" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { ListChecks, Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
-import { NButton, NDataTable, NDatePicker, NDropdown, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
+import { Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
+import { NButton, NDataTable, NDatePicker, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
 import { computed, h, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -114,12 +98,9 @@ import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import MarketSymbolAutoComplete from "@/components/market/MarketSymbolAutoComplete.vue";
-import ResearchTaskGapDetailsModal from "@/components/research/ResearchTaskGapDetailsModal.vue";
-import ResearchTaskInvalidIssueModal from "@/components/research/ResearchTaskInvalidIssueModal.vue";
 import { dataHealthFilterFromQuery, taskMatchesDataHealthFilter } from "@/composables/researchTaskFilters";
-import { useResearchRepairTaskPolling } from "@/composables/useResearchRepairTaskPolling";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
-import type { DataSyncGapRepairResult, DataSyncTask } from "@/types/app";
+import type { DataSyncTask } from "@/types/app";
 import { marketIntervalOptions } from "@/utils/marketIntervals";
 import { dataApi } from "@/services/api/data";
 import type { MarketCandleSeries } from "@/types/api.generated";
@@ -131,13 +112,8 @@ type DatasetRow = Pick<MarketCandleSeries, "exchange" | "symbol" | "interval"> &
 
 const {
   canCreateTask, createForm, createLoading, createModalOpen, createTask, deleteTask,
-  gapDetails, gapDetailsError, gapDetailsLoading, gapDetailsModalOpen, gapDetailsTask,
-  loadRepairTaskSnapshots, loadTasks, openCreateTask, repairTaskGaps, repairTaskGapsLoadingId,
-  retryTask, tasks, tasksError, tasksLoading, taskGapRepairNotice, taskGapRepairNoticeType,
-  taskGapRepairResult, toggleRealtime, toggleSync, viewTaskGaps,
+  loadTasks, openCreateTask, retryTask, tasks, tasksError, tasksLoading, toggleRealtime, toggleSync,
 } = useResearchWorkspace({ dataOnly: true });
-const { startRepairTaskPolling } = useResearchRepairTaskPolling(loadRepairTaskSnapshots);
-const invalidIssueModal = ref<InstanceType<typeof ResearchTaskInvalidIssueModal> | null>(null);
 const intervalOptions = marketIntervalOptions();
 const router = useRouter();
 const route = useRoute();
@@ -206,7 +182,7 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: (row) => row.inventory ? dateTime.value.format(new Date(row.inventory.updatedAt)) : "—",
   },
   {
-    title: t("research.actions"), key: "actions", width: 204, fixed: "right",
+    title: t("research.actions"), key: "actions", width: 164, fixed: "right",
     render: rowActions,
   },
 ]);
@@ -238,7 +214,6 @@ function rowActions(row: DatasetRow) {
       task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
       () => toggleRealtime(task), inactive && !task.realtimeEnabled),
     rowButton(Trash2, "research.deleteTask", () => deleteTask(task)),
-    taskDetailsMenu(task),
   ]);
 }
 
@@ -252,20 +227,6 @@ function preferredTask(row: DatasetRow) {
     left.createdAt.localeCompare(right.createdAt) ||
     left.id.localeCompare(right.id),
   )[0];
-}
-
-function taskDetailsMenu(task: DataSyncTask) {
-  return h(NDropdown, {
-    trigger: "click",
-    options: [
-      { key: "gaps", label: t("research.gapDetailsTitle") },
-      { key: "invalid", label: t("research.invalidIssueDetailsTitle") },
-    ],
-    onSelect: (key: string) => {
-      if (key === "gaps") void viewTaskGaps(task);
-      if (key === "invalid") invalidIssueModal.value?.open(task);
-    },
-  }, { default: () => rowButton(ListChecks, "research.syncTasks") });
 }
 
 function rowButton(icon: typeof RefreshCw, labelKey: string, onClick?: () => void, disabled = false) {
@@ -294,25 +255,6 @@ function datasetResearchRoute(row: DatasetRow) {
 
 async function refreshData() {
   await Promise.all([loadSeries(), loadTasks()]);
-}
-
-function startRepairPollingForResult(result: DataSyncGapRepairResult) {
-  async function refreshAfterRepair() {
-    await refreshData();
-    if (gapDetailsTask.value) await viewTaskGaps(gapDetailsTask.value, { resetRepairResult: false });
-  }
-
-  startRepairTaskPolling({
-    repairTaskIds: result.createdTasks.map((task) => task.id),
-    snapshotTaskIds: result.sourceTaskId ? [result.sourceTaskId] : [],
-    onSettled: refreshAfterRepair,
-    onExhausted: refreshAfterRepair,
-  });
-}
-
-async function repairTaskGapsAndPoll(task: DataSyncTask) {
-  await repairTaskGaps(task);
-  if (taskGapRepairResult.value) startRepairPollingForResult(taskGapRepairResult.value);
 }
 
 async function loadSeries() {
