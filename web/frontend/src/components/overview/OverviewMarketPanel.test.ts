@@ -53,6 +53,6 @@ function candlesAt(close: number): CandleResult {
     issues: [],
     coverage: { requestedLimit: 320, returnedCandles: 1, limitedByBaseWindow: false },
     window: { count: 1 },
-    pagination: { hasMoreBefore: false, hasMoreAfter: false },
+    pagination: { hasPrevious: false, hasNext: false },
   };
 }
