@@ -1,5 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { NMessageProvider } from "naive-ui";
+import { NMessageProvider, NPagination } from "naive-ui";
 import { defineComponent, h } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,11 +74,16 @@ describe("SystemSessionsPage", () => {
     const wrapper = mount(Host, {
       global: {
         plugins: [i18n],
+        stubs: { teleport: true },
       },
     });
     await flushPromises();
 
-    const inputs = wrapper.findAll("input");
+    expect(wrapper.find(".password-form").exists()).toBe(false);
+    await wrapper.get(".open-password-dialog").trigger("click");
+    await flushPromises();
+
+    const inputs = wrapper.findAll(".password-form input");
     await inputs[0].setValue("secret123A");
     await inputs[1].setValue("secret456B");
     await inputs[2].setValue("secret456B");
@@ -90,5 +95,41 @@ describe("SystemSessionsPage", () => {
       newPassword: "secret456B",
     });
     expect(apiMocks.listSessions).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
+  it("keeps the current session first and returns to the previous page after revoking its last row", async () => {
+    const sessions = Array.from({ length: 11 }, (_, index) => ({
+      id: `session_${index}`,
+      current: index === 10,
+      createdAt: "2026-01-01T00:00:00Z",
+      expiresAt: "2026-01-02T00:00:00Z",
+    }));
+    apiMocks.listSessions
+      .mockResolvedValueOnce(sessions)
+      .mockResolvedValueOnce(sessions.filter((session) => session.id !== "session_9"));
+    apiMocks.revokeSession.mockResolvedValue(undefined);
+    const wrapper = mount(defineComponent({
+      render: () => h(NMessageProvider, null, { default: () => h(SystemSessionsPage) }),
+    }), { global: { plugins: [i18n] } });
+
+    try {
+      await flushPromises();
+      expect(wrapper.findAll("tbody tr")).toHaveLength(10);
+      expect(wrapper.get("tbody tr .session-id").text()).toBe("session_10");
+
+      wrapper.getComponent(NPagination).vm.$emit("update:page", 2);
+      await flushPromises();
+      expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+      expect(wrapper.get("tbody tr .session-id").text()).toBe("session_9");
+
+      await wrapper.get("tbody button").trigger("click");
+      await flushPromises();
+      expect(apiMocks.revokeSession).toHaveBeenCalledWith("session_9");
+      expect(wrapper.findAll("tbody tr")).toHaveLength(10);
+      expect(wrapper.findComponent(NPagination).exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
   });
 });

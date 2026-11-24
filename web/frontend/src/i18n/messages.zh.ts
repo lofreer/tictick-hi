@@ -156,6 +156,7 @@ export const zhCNMessages: Record<string, string> = {
     "system.operators": "操作台账号管理",
     "system.sessions": "登录会话",
     "system.auditEvents": "操作审计",
+    "system.sessionCount": "共 {count} 条会话",
     "system.activeSession": "有效",
     "system.health": "运维健康",
     "system.healthFocus.all": "全部",

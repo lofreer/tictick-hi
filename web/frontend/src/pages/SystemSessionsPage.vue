@@ -5,39 +5,64 @@
         <h1 class="page-title">{{ t("page.sessions.title") }}</h1>
         <p class="page-subtitle">{{ t("system.sessionsSubtitle") }}</p>
       </div>
-      <NButton secondary @click="loadSessions">
-        <template #icon><RefreshCw :size="17" /></template>
-        {{ t("common.retry") }}
-      </NButton>
+      <NSpace :size="8">
+        <NButton secondary :loading="loading" @click="loadSessions">
+          <template #icon><RefreshCw :size="16" /></template>
+          {{ t("marketData.refresh") }}
+        </NButton>
+        <NButton type="primary" class="open-password-dialog" @click="openPasswordDialog">
+          <template #icon><KeyRound :size="16" /></template>
+          {{ t("system.changePassword") }}
+        </NButton>
+      </NSpace>
     </header>
 
-    <section class="surface system-panel password-panel">
-      <div class="panel-heading">
-        <div>
-          <h2 class="section-title">{{ t("system.changePassword") }}</h2>
-          <p class="section-subtitle">{{ t("system.changePasswordSubtitle") }}</p>
-        </div>
-      </div>
+    <NModal
+      :show="passwordDialogOpen"
+      preset="card"
+      :title="t('system.changePassword')"
+      :closable="!changingPassword"
+      :mask-closable="!changingPassword"
+      :close-on-esc="!changingPassword"
+      class="password-dialog"
+      style="width: min(420px, calc(100vw - 32px))"
+      @update:show="setPasswordDialogOpen"
+    >
+      <p class="password-summary">{{ t("system.changePasswordSubtitle") }}</p>
       <NForm class="password-form" :show-feedback="false" @submit.prevent="changePassword">
-        <div class="password-grid">
-          <NFormItem :label="t('system.currentPassword')">
-            <NInput v-model:value="passwordForm.currentPassword" type="password" show-password-on="mousedown" />
-          </NFormItem>
-          <NFormItem :label="t('system.newPassword')">
-            <NInput v-model:value="passwordForm.newPassword" type="password" show-password-on="mousedown" />
-          </NFormItem>
-          <NFormItem :label="t('system.confirmNewPassword')">
-            <NInput v-model:value="passwordForm.confirmPassword" type="password" show-password-on="mousedown" />
-          </NFormItem>
-        </div>
+        <NFormItem :label="t('system.currentPassword')">
+          <NInput
+            v-model:value="passwordForm.currentPassword"
+            type="password"
+            show-password-on="mousedown"
+            :input-props="{ autocomplete: 'current-password', 'aria-label': t('system.currentPassword') }"
+          />
+        </NFormItem>
+        <NFormItem :label="t('system.newPassword')">
+          <NInput
+            v-model:value="passwordForm.newPassword"
+            type="password"
+            show-password-on="mousedown"
+            :input-props="{ autocomplete: 'new-password', 'aria-label': t('system.newPassword') }"
+          />
+        </NFormItem>
+        <NFormItem :label="t('system.confirmNewPassword')">
+          <NInput
+            v-model:value="passwordForm.confirmPassword"
+            type="password"
+            show-password-on="mousedown"
+            :input-props="{ autocomplete: 'new-password', 'aria-label': t('system.confirmNewPassword') }"
+          />
+        </NFormItem>
+        <p v-if="passwordError" class="password-error" role="alert">{{ passwordError }}</p>
         <div class="password-actions">
+          <NButton :disabled="changingPassword" @click="setPasswordDialogOpen(false)">{{ t("common.cancel") }}</NButton>
           <NButton type="primary" attr-type="submit" :loading="changingPassword">
-            <template #icon><KeyRound :size="16" /></template>
             {{ t("system.changePassword") }}
           </NButton>
         </div>
       </NForm>
-    </section>
+    </NModal>
 
     <section class="surface system-panel">
       <LoadingState v-if="loading" />
@@ -57,7 +82,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="session in sessions" :key="session.id">
+            <tr v-for="session in visibleSessions" :key="session.id">
               <td><span class="session-id">{{ session.id }}</span></td>
               <td>
                 <NTag :type="session.current ? 'success' : 'default'" size="small">
@@ -100,14 +125,18 @@
           </tbody>
         </table>
       </div>
+      <div v-if="!loading && !error && sessions.length > pageSize" class="sessions-pagination">
+        <span>{{ t("system.sessionCount", { count: sessions.length }) }}</span>
+        <NPagination v-model:page="page" :page-size="pageSize" :item-count="sessions.length" />
+      </div>
     </section>
   </section>
 </template>
 
 <script setup lang="ts">
 import { KeyRound, RefreshCw } from "@lucide/vue";
-import { NButton, NForm, NFormItem, NInput, NTag, useMessage } from "naive-ui";
-import { onMounted, reactive, ref } from "vue";
+import { NButton, NForm, NFormItem, NInput, NModal, NPagination, NSpace, NTag, useMessage } from "naive-ui";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -123,6 +152,15 @@ const loading = ref(false);
 const error = ref("");
 const revokingSessionId = ref("");
 const changingPassword = ref(false);
+const passwordDialogOpen = ref(false);
+const passwordError = ref("");
+const page = ref(1);
+const pageSize = 10;
+const visibleSessions = computed(() => {
+  const sorted = [...sessions.value].sort((left, right) => Number(right.current) - Number(left.current));
+  const first = (page.value - 1) * pageSize;
+  return sorted.slice(first, first + pageSize);
+});
 const passwordForm = reactive({ currentPassword: "", newPassword: "", confirmPassword: "" });
 
 onMounted(() => {
@@ -134,6 +172,7 @@ async function loadSessions() {
   error.value = "";
   try {
     sessions.value = await authApi.listSessions();
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(sessions.value.length / pageSize)));
   } catch (loadError) {
     sessions.value = [];
     error.value = errorMessage(loadError, t("system.sessionsLoadFailed"));
@@ -156,17 +195,30 @@ async function revokeSession(session: OperatorSession) {
   }
 }
 
+function openPasswordDialog() {
+  resetPasswordForm();
+  passwordDialogOpen.value = true;
+}
+
+function setPasswordDialogOpen(show: boolean) {
+  if (!show && changingPassword.value) return;
+  passwordDialogOpen.value = show;
+  if (!show) resetPasswordForm();
+}
+
 async function changePassword() {
+  if (changingPassword.value) return;
+  passwordError.value = "";
   if (
     passwordForm.currentPassword.trim() === "" ||
     passwordForm.newPassword.trim() === "" ||
     passwordForm.confirmPassword.trim() === ""
   ) {
-    message.error(t("system.passwordChangeRequired"));
+    passwordError.value = t("system.passwordChangeRequired");
     return;
   }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    message.error(t("system.passwordConfirmMismatch"));
+    passwordError.value = t("system.passwordConfirmMismatch");
     return;
   }
   changingPassword.value = true;
@@ -176,16 +228,18 @@ async function changePassword() {
       newPassword: passwordForm.newPassword,
     });
     resetPasswordForm();
+    passwordDialogOpen.value = false;
     message.success(t("system.passwordChanged"));
     await loadSessions();
   } catch (loadError) {
-    message.error(errorMessage(loadError, t("system.passwordChangeFailed")));
+    passwordError.value = errorMessage(loadError, t("system.passwordChangeFailed"));
   } finally {
     changingPassword.value = false;
   }
 }
 
 function resetPasswordForm() {
+  passwordError.value = "";
   passwordForm.currentPassword = "";
   passwordForm.newPassword = "";
   passwordForm.confirmPassword = "";
@@ -209,38 +263,41 @@ function errorMessage(loadError: unknown, fallback: string) {
   overflow: hidden;
 }
 
-.password-panel {
-  margin-bottom: 16px;
-}
-
-.panel-heading {
-  margin-bottom: 14px;
-}
-
-.section-title {
-  margin: 0;
-  color: var(--tt-ink);
-  font-size: 16px;
-  font-weight: 760;
-}
-
-.section-subtitle {
-  margin: 4px 0 0;
-  color: var(--tt-muted);
-  font-size: 13px;
+.password-summary {
+  margin: 0 0 16px;
+  color: var(--tt-text-soft);
+  font-size: var(--tt-font-sm);
   line-height: 1.5;
 }
 
-.password-grid {
+.password-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
+}
+
+.password-error {
+  margin: 0;
+  color: var(--tt-danger);
+  font-size: var(--tt-font-sm);
 }
 
 .password-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 2px;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sessions-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--tt-line-soft);
+  color: var(--tt-text-soft);
+  font-size: var(--tt-font-sm);
 }
 
 .system-table-wrap {

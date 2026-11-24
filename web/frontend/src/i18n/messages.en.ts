@@ -156,6 +156,7 @@ export const enUSMessages: Record<string, string> = {
     "system.operators": "Operators",
     "system.sessions": "Sessions",
     "system.auditEvents": "Audit Events",
+    "system.sessionCount": "{count} sessions",
     "system.activeSession": "Active",
     "system.health": "Health",
     "system.healthFocus.all": "All",
