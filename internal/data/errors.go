@@ -8,6 +8,8 @@ var ErrUnauthorized = errors.New("unauthorized")
 
 var ErrInvalidState = errors.New("invalid state")
 
+var ErrDataSyncTaskExists = errors.New("a sync task already exists for this exchange, symbol, and interval")
+
 type ErrorCode string
 
 const (

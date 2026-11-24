@@ -71,7 +71,7 @@ func addDataContractPaths(paths map[string]apiPathItem) {
 	))
 	addOperation(paths, "/api/data/tasks", http.MethodPost, operation(
 		"data", "createDataSyncTask", "Create a data sync task", http.StatusCreated, schemaRef("DataSyncTask"),
-		withCSRF(), withRequest(schemaRef("CreateDataSyncTask")), withErrors(http.StatusBadRequest),
+		withCSRF(), withRequest(schemaRef("CreateDataSyncTask")), withErrors(http.StatusBadRequest, http.StatusConflict),
 	))
 	addOperation(paths, "/api/data/tasks/{id}", http.MethodGet, operation(
 		"data", "getDataSyncTask", "Get a data sync task", http.StatusOK, schemaRef("DataSyncTask"),

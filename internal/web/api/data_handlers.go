@@ -117,6 +117,10 @@ func (server *Server) handleTaskCollection(w http.ResponseWriter, r *http.Reques
 		request.RequestID = RequestIDFromContext(r.Context())
 		request.TraceParent = TraceParentFromContext(r.Context())
 		task, err := server.repository.CreateDataSyncTask(r.Context(), request)
+		if errors.Is(err, data.ErrDataSyncTaskExists) {
+			writeAPIError(w, http.StatusConflict, apiErrorConflict, err.Error())
+			return
+		}
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return

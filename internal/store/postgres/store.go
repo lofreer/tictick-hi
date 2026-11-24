@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/lofreer/tictick-hi/internal/core"
 	"github.com/lofreer/tictick-hi/internal/data"
 	"github.com/lofreer/tictick-hi/internal/secretbox"
 )
@@ -150,33 +149,6 @@ func (store *Store) ListDataSyncTasks(ctx context.Context) ([]data.DataSyncTask,
 
 func (store *Store) GetDataSyncTask(ctx context.Context, id string) (data.DataSyncTask, error) {
 	return getDataSyncTask(ctx, store.pool, id)
-}
-
-func (store *Store) CreateDataSyncTask(
-	ctx context.Context,
-	task data.CreateDataSyncTask,
-) (data.DataSyncTask, error) {
-	if err := data.ValidateDataSyncTaskWindow(task.Interval, task.StartTime, task.EndTime); err != nil {
-		return data.DataSyncTask{}, err
-	}
-
-	id, err := core.NewPrefixedID("dst")
-	if err != nil {
-		return data.DataSyncTask{}, err
-	}
-
-	row := store.pool.QueryRow(ctx, `
-		INSERT INTO data_sync_tasks (id, exchange, symbol, interval, start_time, end_time, request_id, traceparent)
-		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''))
-		RETURNING `+dataSyncTaskReturningColumns(),
-		id, task.Exchange, task.Symbol, task.Interval, task.StartTime, task.EndTime, task.RequestID, task.TraceParent,
-	)
-
-	created, err := scanDataSyncTaskRow(row)
-	if err != nil {
-		return data.DataSyncTask{}, fmt.Errorf("create data sync task: %w", err)
-	}
-	return created, nil
 }
 
 func (store *Store) DeleteDataSyncTask(ctx context.Context, id string) error {
