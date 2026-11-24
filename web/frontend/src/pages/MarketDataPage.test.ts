@@ -63,7 +63,10 @@ describe("MarketDataPage", () => {
       await wrapper.get(`button[aria-label="${realtimeLabel}"]`).trigger("click");
       await flushPromises();
       expect(realtime).toHaveBeenCalledWith("pending-1m", true);
-      await wrapper.get("a.market-data-detail[href*='BTC-USDT']").trigger("click");
+      const details = wrapper.get("a.market-data-detail[href*='BTC-USDT']");
+      expect(details.attributes("aria-label")).toBe(i18n.global.t("marketData.details"));
+      expect(details.find("svg").exists()).toBe(true);
+      await details.trigger("click");
       await flushPromises();
       expect(router.currentRoute.value).toMatchObject({
         name: "research",

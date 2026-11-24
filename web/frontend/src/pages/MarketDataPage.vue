@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
+import { Eye, Radio, RefreshCw, RotateCcw, Square, Trash2 } from "@lucide/vue";
 import { NButton, NDataTable, NDatePicker, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
 import { computed, h, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -188,10 +188,17 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
 ]);
 
 function rowActions(row: DatasetRow) {
+  const label = t("marketData.details");
   const details = h(RouterLink, {
-    class: "market-data-detail",
+    custom: true,
     to: datasetResearchRoute(row),
-  }, () => t("marketData.details"));
+  }, {
+    default: ({ href, navigate }: { href: string; navigate: (event: MouseEvent) => void }) =>
+      h(NButton, {
+        tag: "a", href, onClick: navigate, size: "small", quaternary: true,
+        class: "market-data-detail", title: label, "aria-label": label,
+      }, { icon: () => h(Eye, { size: 16 }) }),
+  });
 
   const task = preferredTask(row);
   if (!task) {
@@ -320,13 +327,6 @@ onUnmounted(() => clearInterval(refreshTimer));
 .market-data-timezone {
   justify-self: end;
   font-size: 12px;
-}
-
-.market-data-panel :deep(.market-data-detail) {
-  white-space: nowrap;
-  color: var(--tt-primary-strong);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 @media (max-width: 600px) {
