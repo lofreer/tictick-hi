@@ -4,13 +4,14 @@
       <rect class="brand-mark__box" width="32" height="32" rx="7" />
       <path
         d="M6.5 19.5l6 5.3L26 8"
+        transform="translate(1.6 1.6) scale(.9)"
         stroke="#ffd54f"
         stroke-width="3.5"
         stroke-linecap="round"
         stroke-linejoin="round"
       />
     </svg>
-    <span class="brand-mark__text">Tic<span class="brand-mark__accent">t</span>ick-Hi</span>
+    <span class="brand-mark__text">Tict<span class="brand-mark__accent">i</span>ck-Hi</span>
   </RouterLink>
 </template>
 
@@ -26,7 +27,8 @@ import { RouterLink } from "vue-router";
 }
 
 .brand-mark__text .brand-mark__accent {
-  color: var(--tt-primary-strong);
-  font-weight: 840;
+  background: linear-gradient(to bottom, #f0b51b 0 31%, currentColor 31%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 </style>
