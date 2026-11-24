@@ -74,10 +74,10 @@ describe("ResearchPage chart layout contract", () => {
     expect(toolbarStyle).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(toolbarStyle).toContain("padding: 9px 12px;");
     expect(toolbarStyle).toContain("overflow: hidden;");
-    expect(controlsStyle).toContain("display: grid;");
-    expect(controlsStyle).toContain("grid-template-columns: 96px 96px 28px 52px max-content;");
+    expect(controlsStyle).toContain("display: flex;");
+    expect(controlsStyle).toContain("flex-wrap: wrap;");
     expect(controlsStyle).toContain("width: max-content;");
-    expect(controlsStyle).toContain("overflow-x: auto;");
+    expect(controlsStyle).not.toContain("overflow-x: auto;");
     expect(statusStyle).toContain("overflow: auto;");
     expect(source.indexOf('class="research-toolbar-status"')).toBeLessThan(source.indexOf('class="research-toolbar"'));
     expect(source).toContain('class="research-data-details"');
@@ -110,7 +110,7 @@ describe("ResearchPage chart layout contract", () => {
   });
 
   it("keeps a readable chart viewport when the app header stacks on narrow desktop widths", () => {
-    expect(pageStyles).toContain("@media (min-width: 761px) and (max-width: 980px)");
+    expect(pageStyles).toContain("@media (max-width: 760px)");
     expect(klineChartStyles).toContain("--kline-chart-plot-height: clamp(680px, 72dvh, 820px);");
     expect(klineChartStyles).toContain("--kline-chart-plot-height: 700px;");
     expect(klineChartStyles).toContain("--kline-chart-plot-height: 580px;");
@@ -120,13 +120,10 @@ describe("ResearchPage chart layout contract", () => {
     expect(klineChartStyles).toContain("--kline-chart-padding-right: 2px;");
     expect(pageStyles).not.toContain("--kline-chart-plot-height: 700px;");
     expect(pageStyles).not.toContain("--kline-chart-padding-left: 12px;");
-    expect(pageStyles).toContain("grid-template-columns: 96px 96px 28px 52px max-content;");
-    expect(pageStyles).toContain("width: 96px;");
-    expect(pageStyles).toContain("grid-template-columns: 92px 96px 28px 50px max-content;");
-    expect(pageStyles).toContain("grid-template-columns: 88px 92px 28px 50px max-content;");
     expect(pageStyles).toContain("width: 100%;");
+    expect(pageStyles).toContain("width: clamp(144px, calc(var(--research-symbol-length) * 1ch + 48px), 290px);");
+    expect(pageStyles).toContain("flex-basis: 100%;");
     expect(pageStyles).toContain("width: min(440px, calc(100vw - 48px));");
-    expect(pageStyles).toContain("overflow-x: auto;");
   });
 
   it("lets the chart renderer fill the external viewport without gutter shrinkage", () => {

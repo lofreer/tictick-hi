@@ -48,15 +48,13 @@
 }
 
 .research-source-controls {
-  display: grid;
-  grid-template-columns: 96px 96px 28px 52px max-content;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: max-content;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .research-toolbar-status {
@@ -129,126 +127,55 @@
   isolation: isolate;
 }
 
-.research-select {
-  min-width: 0;
-}
-
 .research-select--exchange {
-  width: 96px;
-}
-
-.research-symbol-input {
-  width: 96px;
-  max-width: 96px;
-  flex: 0 0 96px;
-  min-width: 0;
+  flex: 0 0 112px;
+  width: 112px;
 }
 
 .research-source-controls > .research-symbol-input.market-symbol-autocomplete {
-  width: 96px;
-  max-width: 96px;
+  flex: 0 0 auto;
+  width: clamp(144px, calc(var(--research-symbol-length) * 1ch + 48px), 290px);
+  max-width: 100%;
 }
 
 .research-refresh-button {
+  flex: 0 0 28px;
   width: 28px;
-  min-width: 28px;
 }
 
 .research-select--compact {
-  width: 52px;
-}
-
-.research-source-controls .market-symbol-autocomplete {
-  gap: 4px;
-}
-
-.research-source-controls .n-base-selection,
-.research-source-controls .n-input {
-  --n-height: 28px;
+  flex: 0 0 72px;
+  width: 72px;
 }
 
 .research-source-controls .market-symbol-autocomplete__input {
   width: 100%;
-  min-width: 0;
 }
-
-.research-source-controls .n-base-selection-label,
-.research-source-controls .n-input-wrapper {
-  min-height: 28px;
-}
-
-
 
 @media (max-width: 760px) {
   .research-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
     padding: 8px 10px 10px;
   }
 
-  .research-toolbar-main {
-    width: 100%;
-  }
-
   .research-source-controls {
-    display: grid;
-    grid-template-columns: 88px 92px 28px 50px max-content;
-    flex-wrap: nowrap;
-    align-items: center;
-    overflow-x: auto;
+    gap: 6px;
   }
 
   .research-select--exchange {
-    width: 88px;
-  }
-
-  .research-select--compact {
-    width: 50px;
-  }
-
-  .research-symbol-input {
-    width: 92px;
-    max-width: 92px;
     flex-basis: 92px;
-  }
-
-  .research-source-controls > .research-symbol-input.market-symbol-autocomplete {
-    width: 92px;
-    max-width: 92px;
-  }
-}
-
-@media (min-width: 761px) and (max-width: 980px) {
-  .research-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    padding: 7px 12px;
-  }
-
-  .research-toolbar-main {
-    width: 100%;
-  }
-
-  .research-source-controls {
-    grid-template-columns: 92px 96px 28px 50px max-content;
-  }
-
-  .research-select--exchange {
     width: 92px;
   }
 
-  .research-symbol-input {
-    width: 96px;
-    max-width: 96px;
-    flex-basis: 96px;
-  }
-
   .research-source-controls > .research-symbol-input.market-symbol-autocomplete {
-    width: 96px;
-    max-width: 96px;
+    width: clamp(120px, calc(var(--research-symbol-length) * 1ch + 48px), 290px);
   }
 
   .research-select--compact {
-    width: 50px;
+    flex-basis: 64px;
+    width: 64px;
+  }
+
+  .research-window-controls {
+    flex-basis: 100%;
   }
 }

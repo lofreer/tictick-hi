@@ -110,6 +110,7 @@
               <MarketSymbolAutoComplete
                 v-model:value="symbol"
                 class="research-symbol-input"
+                :style="{ '--research-symbol-length': symbol.length }"
                 :exchange="exchange"
                 :show-sync-button="false"
                 size="small"

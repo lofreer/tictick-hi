@@ -12,8 +12,8 @@ const username = process.env.SMOKE_USERNAME ?? process.env.BOOTSTRAP_OPERATOR_US
 const password = process.env.SMOKE_PASSWORD ?? process.env.BOOTSTRAP_OPERATOR_PASSWORD ?? "tictick-local-ops-2026";
 const settleMs = parsePositiveInt(process.env.SMOKE_SETTLE_MS, 1200);
 const widthTolerance = parsePositiveInt(process.env.SMOKE_WIDTH_TOLERANCE, 2);
-const maxToolbarSymbolWidth = parsePositiveInt(process.env.SMOKE_MAX_SYMBOL_WIDTH, 100);
-const maxToolbarControlsWidth = parsePositiveInt(process.env.SMOKE_MAX_TOOLBAR_CONTROLS_WIDTH, 500);
+const maxToolbarSymbolWidth = parsePositiveInt(process.env.SMOKE_MAX_SYMBOL_WIDTH, 290);
+const maxToolbarControlsWidth = parsePositiveInt(process.env.SMOKE_MAX_TOOLBAR_CONTROLS_WIDTH, 745);
 const maxResearchToolbarHeight = parsePositiveInt(process.env.SMOKE_MAX_RESEARCH_TOOLBAR_HEIGHT, 72);
 const maxRightPriceAxisWidth = parsePositiveInt(process.env.SMOKE_MAX_RIGHT_PRICE_AXIS_WIDTH, 72);
 const minAxisLabelInkHeight = parsePositiveInt(process.env.SMOKE_MIN_AXIS_LABEL_INK_HEIGHT, 8);
@@ -290,6 +290,9 @@ function visualSampleExpression(pageConfig) {
       toolbarControls: read('.research-source-controls'),
       researchToolbar: read('.research-toolbar'),
       toolbarSymbol: read('.research-symbol-input'),
+      toolbarSymbolValue: read('.research-symbol-input input'),
+      toolbarIntervalValue: read('.research-select--compact .n-base-selection-input__content'),
+      toolbarWindowControls: read('.research-window-controls'),
       chartBody: read('.research-chart-body'),
       chartViewport: read(detailSelectors ? detailSelectors.chartViewport : '.research-chart-viewport'),
       chartInlineStartGutter: cssPixel(detailSelectors ? detailSelectors.chartPanel : '.research-chart-body', 'padding-left'),
@@ -553,6 +556,19 @@ function assertResearchChartSmoke(label, sample, viewport) {
   assertVisibleNode(label, "toolbarControls", sample.toolbarControls);
   assertVisibleNode(label, "researchToolbar", sample.researchToolbar);
   assertVisibleNode(label, "toolbarSymbol", sample.toolbarSymbol);
+  for (const [name, value] of [
+    ["symbol value", sample.toolbarSymbolValue],
+    ["interval value", sample.toolbarIntervalValue],
+  ]) {
+    assertVisibleNode(label, name, value);
+    if (value.scrollWidth > value.clientWidth + widthTolerance) {
+      throw new Error(`${label} chart toolbar clips its ${name}: ${JSON.stringify(value)}`);
+    }
+  }
+  assertVisibleNode(label, "time range controls", sample.toolbarWindowControls);
+  if (sample.toolbarWindowControls.right > sample.toolbarControls.right + widthTolerance) {
+    throw new Error(`${label} chart toolbar clips its time range controls`);
+  }
   if (viewport.width > 760 && sample.researchToolbar.rectHeight > maxResearchToolbarHeight) {
     throw new Error(
       `${label} research chart toolbar is too tall: ${JSON.stringify({
