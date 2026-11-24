@@ -19,7 +19,7 @@ export const chartRightPriceScaleWidth = {
   mobile: 54,
 };
 
-export const themeOverrides: GlobalThemeOverrides = {
+const baseThemeOverrides: GlobalThemeOverrides = {
   common: {
     primaryColor: appColors.gold,
     primaryColorHover: "#f0b90b",
@@ -51,6 +51,39 @@ export const themeOverrides: GlobalThemeOverrides = {
     borderRadius: "6px",
   },
 };
+
+export function themeOverrides(mode: ThemeMode): GlobalThemeOverrides {
+  const dark = mode === "dark";
+  const surface = dark ? "#1e2329" : "#ffffff";
+  const subtle = dark ? "#13161a" : "#f0f1f3";
+  const line = dark ? "#2b3139" : "#e6e8ec";
+  const tableHover = dark ? "#2b2620" : "#fef6d8";
+
+  return {
+    ...baseThemeOverrides,
+    common: {
+      ...baseThemeOverrides.common,
+      bodyColor: surface,
+      baseColor: surface,
+      cardColor: surface,
+      modalColor: surface,
+      popoverColor: dark ? "#2b3139" : "#ffffff",
+      borderColor: line,
+      dividerColor: dark ? "#1e2329" : "#f0f1f3",
+      inputColor: dark ? "#252a31" : "#fafbfc",
+      tableColor: surface,
+      tableColorHover: tableHover,
+      tableHeaderColor: subtle,
+      actionColor: dark ? "#5e6673" : "#929aa5",
+      placeholderColor: dark ? "#3e4652" : "#c4c8cf",
+    },
+    DataTable: {
+      ...baseThemeOverrides.DataTable,
+      thColor: subtle,
+      tdColorHover: tableHover,
+    },
+  };
+}
 
 export function applyThemeAttribute(mode: ThemeMode) {
   document.documentElement.dataset.theme = mode;

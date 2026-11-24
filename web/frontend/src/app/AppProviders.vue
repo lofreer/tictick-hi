@@ -1,7 +1,7 @@
 <template>
   <NConfigProvider
     :theme="naiveTheme"
-    :theme-overrides="themeOverrides"
+    :theme-overrides="naiveThemeOverrides"
     :locale="naiveLocale"
     :date-locale="naiveDateLocale"
   >
@@ -42,6 +42,7 @@ watchEffect(() => {
   locale.value = localeStore.locale;
 });
 
+const naiveThemeOverrides = computed(() => themeOverrides(themeStore.mode));
 const naiveTheme = computed(() => (themeStore.mode === "dark" ? darkTheme : null));
 const naiveLocale = computed(() => (localeStore.locale === "zh-CN" ? zhCN : enUS));
 const naiveDateLocale = computed(() => (localeStore.locale === "zh-CN" ? dateZhCN : dateEnUS));
