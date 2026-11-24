@@ -139,7 +139,15 @@ func (server *Server) handleTaskCommand(w http.ResponseWriter, r *http.Request, 
 
 	switch command {
 	case taskCommand{id: command.id, category: "sync", action: "start"}:
-		task, err = server.repository.SetSyncEnabled(r.Context(), command.id, true)
+		switch r.URL.Query().Get("through") {
+		case "now":
+			task, err = server.repository.StartDataSyncThroughNow(r.Context(), command.id)
+		case "":
+			task, err = server.repository.SetSyncEnabled(r.Context(), command.id, true)
+		default:
+			writeError(w, http.StatusBadRequest, "through must be now")
+			return
+		}
 	case taskCommand{id: command.id, category: "sync", action: "stop"}:
 		task, err = server.repository.SetSyncEnabled(r.Context(), command.id, false)
 	case taskCommand{id: command.id, category: "realtime", action: "start"}:

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"time"
 
@@ -306,6 +307,9 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) erro
 		return err
 	}
 	closedCandles := data.ClosedCandles(candles)
+	closedCandles = slices.DeleteFunc(closedCandles, func(candle data.Candle) bool {
+		return !candle.OpenTime.Before(window.to)
+	})
 	if err := data.ValidateCandleSeriesForTarget(closedCandles, task.Exchange, task.Symbol, task.Interval); err != nil {
 		return fmt.Errorf("validate fetched candles: %w", err)
 	}
@@ -319,7 +323,7 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) erro
 		WorkerID:     runner.config.WorkerID,
 		Candles:      closedCandles,
 		LastOpenTime: cursorOpenTime,
-		Completed:    runner.isCompleted(task, duration, cursorOpenTime, len(candles) == 0, len(closedCandles) > 0),
+		Completed:    runner.isCompleted(task, duration, window.to, cursorOpenTime, len(candles) == 0),
 	})
 }
 
@@ -365,12 +369,12 @@ type syncWindow struct {
 
 func (runner *Runner) syncWindow(task data.DataSyncTask, interval time.Duration) syncWindow {
 	now := runner.now()
-	to := now
-	if task.EndTime != nil && task.EndTime.Before(to) {
+	to := now.Truncate(interval)
+	if !task.RealtimeEnabled && task.EndTime != nil && task.EndTime.Before(to) {
 		to = *task.EndTime
 	}
 
-	from := to.Add(-runner.config.DefaultLookback)
+	from := to.Add(-runner.config.DefaultLookback).Truncate(interval)
 	if task.StartTime != nil {
 		from = *task.StartTime
 	}
@@ -387,21 +391,21 @@ func (runner *Runner) syncWindow(task data.DataSyncTask, interval time.Duration)
 func (runner *Runner) isCompleted(
 	task data.DataSyncTask,
 	interval time.Duration,
+	windowEnd time.Time,
 	cursorOpenTime *time.Time,
 	emptyBatch bool,
-	hasClosedCandles bool,
 ) bool {
 	if task.RealtimeEnabled {
 		return false
 	}
-	if task.EndTime == nil {
-		return emptyBatch || cursorOpenTime != nil || hasClosedCandles
-	}
 	if cursorOpenTime == nil {
 		return emptyBatch
 	}
-	nextOpen := cursorOpenTime.Add(interval)
-	return !nextOpen.Before(task.EndTime.UTC())
+	target := windowEnd
+	if task.EndTime != nil {
+		target = task.EndTime.UTC()
+	}
+	return !cursorOpenTime.Add(interval).Before(target)
 }
 
 func isAlreadySyncedThroughEnd(task data.DataSyncTask, interval time.Duration) bool {

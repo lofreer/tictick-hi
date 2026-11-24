@@ -115,7 +115,11 @@ func addDataContractPaths(paths map[string]apiPathItem) {
 	))
 	addOperation(paths, "/api/data/tasks/{id}/sync/{action}", http.MethodPost, operation(
 		"data", "setDataSyncEnabled", "Start or stop historical data sync", http.StatusOK, schemaRef("DataSyncTask"),
-		withCSRF(), withParameters(pathParam("id", "Data sync task id"), enumPathParam("action", "Sync action", "start", "stop")),
+		withCSRF(), withParameters(
+			pathParam("id", "Data sync task id"),
+			enumPathParam("action", "Sync action", "start", "stop"),
+			queryParam("through", false, "For start, update the target to the latest closed candle at command time.", map[string]any{"type": "string", "enum": []string{"now"}}),
+		),
 		withErrors(http.StatusBadRequest, http.StatusNotFound, http.StatusConflict),
 	))
 	addOperation(paths, "/api/data/tasks/{id}/realtime/{action}", http.MethodPost, operation(

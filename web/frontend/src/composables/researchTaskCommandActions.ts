@@ -28,7 +28,7 @@ export async function toggleResearchSyncTask(options: TaskCommandOptions) {
     return;
   }
   await runTaskCommand(options, async () => {
-    await dataApi.setSync(options.task.id, !options.task.syncEnabled);
+    await dataApi.setSync(options.task.id, !options.task.syncEnabled, !options.task.syncEnabled);
   });
 }
 

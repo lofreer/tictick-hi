@@ -110,9 +110,10 @@ export const dataApi = {
     return normalizeGapRepairResult(response);
   },
 
-  async setSync(id: string, enabled: boolean) {
+  async setSync(id: string, enabled: boolean, throughNow = false) {
     const action = enabled ? "start" : "stop";
-    const response = await apiClient.post<DataSyncTaskResponse>(`/data/tasks/${id}/sync/${action}`);
+    const query = enabled && throughNow ? "?through=now" : "";
+    const response = await apiClient.post<DataSyncTaskResponse>(`/data/tasks/${id}/sync/${action}${query}`);
     return normalizeTask(response);
   },
 

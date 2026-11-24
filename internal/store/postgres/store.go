@@ -263,7 +263,11 @@ func (store *Store) SetSyncEnabled(
 	if !enabled {
 		status = data.TaskStatusPaused
 	}
-	return store.updateTaskFlag(ctx, id, "sync_enabled", enabled, status)
+	return store.updateTaskFlag(ctx, id, "sync_enabled", enabled, status, false)
+}
+
+func (store *Store) StartDataSyncThroughNow(ctx context.Context, id string) (data.DataSyncTask, error) {
+	return store.updateTaskFlag(ctx, id, "sync_enabled", true, data.TaskStatusPending, true)
 }
 
 func (store *Store) SetRealtimeEnabled(
@@ -275,7 +279,7 @@ func (store *Store) SetRealtimeEnabled(
 	if !enabled {
 		status = data.TaskStatusPaused
 	}
-	return store.updateTaskFlag(ctx, id, "realtime_enabled", enabled, status)
+	return store.updateTaskFlag(ctx, id, "realtime_enabled", enabled, status, false)
 }
 
 func (store *Store) ListCandles(ctx context.Context, query data.CandleQuery) ([]data.Candle, error) {
@@ -368,20 +372,40 @@ func (store *Store) updateTaskFlag(
 	column string,
 	enabled bool,
 	status data.TaskStatus,
+	throughNow bool,
 ) (data.DataSyncTask, error) {
+	otherFlag := "realtime_enabled"
+	if column == "realtime_enabled" {
+		otherFlag = "sync_enabled"
+	}
 	row := store.pool.QueryRow(ctx, fmt.Sprintf(`
 		UPDATE data_sync_tasks
-		   SET %s = $2,
-		       status = $3,
+		   SET %[1]s = $2,
+		       %[2]s = CASE WHEN $2::boolean THEN false ELSE %[2]s END,
+		       status = CASE WHEN NOT $2::boolean AND %[2]s THEN $5 ELSE $3 END,
+		       end_time = CASE
+		           WHEN $2::boolean AND $8::boolean AND ($9::boolean OR end_time IS NULL)
+		           THEN GREATEST(start_time, date_bin(
+		               CASE interval
+		                 WHEN '1m' THEN INTERVAL '1 minute'
+		                 WHEN '5m' THEN INTERVAL '5 minutes'
+		                 WHEN '15m' THEN INTERVAL '15 minutes'
+		                 WHEN '1h' THEN INTERVAL '1 hour'
+		                 WHEN '4h' THEN INTERVAL '4 hours'
+		                 WHEN '1d' THEN INTERVAL '1 day'
+		               END, now(), TIMESTAMPTZ '1970-01-01 00:00:00+00'))
+		           ELSE end_time
+		       END,
 		       market_pause_sync_enabled = false,
 		       market_pause_realtime_enabled = false,
-		       %s,
+		       %[3]s,
 		       next_attempt_at = CASE WHEN $2::boolean THEN NULL ELSE next_attempt_at END,
-		       finished_at = CASE WHEN $2::boolean THEN NULL ELSE now() END,
+		       finished_at = CASE WHEN $2::boolean OR %[2]s THEN NULL ELSE now() END,
 		       last_error = CASE WHEN $2::boolean THEN NULL ELSE last_error END,
 		       updated_at = now()
 		 WHERE id = $1
 		   AND deleted_at IS NULL
+		   AND (NOT $2::boolean OR NOT $8::boolean OR NOT realtime_enabled)
 		   AND (
 		     status = $3
 		     OR ($3 IN ($4, $5, $6) AND status IN ($4, $5, $6))
@@ -399,7 +423,8 @@ func (store *Store) updateTaskFlag(
 		   )
 		RETURNING `+dataSyncTaskReturningColumns(),
 		column,
-		clearLeaseCaseAssignments(dataSyncTaskLease, "NOT $2::boolean")),
+		otherFlag,
+		clearLeaseCaseAssignments(dataSyncTaskLease, "true")),
 		id,
 		enabled,
 		status,
@@ -407,6 +432,8 @@ func (store *Store) updateTaskFlag(
 		data.TaskStatusRunning,
 		data.TaskStatusPaused,
 		data.TaskStatusSucceeded,
+		column == "sync_enabled",
+		throughNow,
 	)
 
 	task, err := scanDataSyncTaskRow(row)

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"time"
 
 	"github.com/lofreer/tictick-hi/internal/data"
 )
@@ -30,6 +31,18 @@ func (repository *fakeRepository) SetSyncEnabled(
 	})
 }
 
+func (repository *fakeRepository) StartDataSyncThroughNow(ctx context.Context, id string) (data.DataSyncTask, error) {
+	if _, err := repository.SetSyncEnabled(ctx, id, true); err != nil {
+		return data.DataSyncTask{}, err
+	}
+	return repository.updateTask(ctx, id, func(task *data.DataSyncTask) {
+		if interval, err := data.IntervalDuration(task.Interval); err == nil {
+			endTime := time.Now().UTC().Truncate(interval)
+			task.EndTime = &endTime
+		}
+	})
+}
+
 func (repository *fakeRepository) SetRealtimeEnabled(
 	ctx context.Context,
 	id string,
@@ -44,6 +57,7 @@ func (repository *fakeRepository) SetRealtimeEnabled(
 		delete(repository.catalogPausedTasks, task.ID)
 		task.RealtimeEnabled = enabled
 		if enabled {
+			task.SyncEnabled = false
 			task.LastError = ""
 		}
 		task.Status = data.TaskStatusRunning

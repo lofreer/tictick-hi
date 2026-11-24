@@ -51,7 +51,7 @@ func (store *Store) ClaimDataSyncTask(
 			           WHEN realtime_enabled = true THEN 2
 			           ELSE 3
 			         END,
-			         created_at ASC`,
+			         CASE WHEN realtime_enabled THEN updated_at ELSE created_at END ASC`,
 			args: []any{
 				data.TaskStatusPending,
 				data.TaskStatusRunning,

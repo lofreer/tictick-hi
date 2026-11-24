@@ -216,7 +216,8 @@ function rowActions(row: DatasetRow) {
       ? rowButton(RotateCcw, "common.retry", () => retryTask(task), inactive)
       : rowButton(task.syncEnabled ? RefreshCwOff : RefreshCw,
           task.syncEnabled ? "research.stopSync" : "research.startSync",
-          () => toggleSync(task), inactive && !task.syncEnabled),
+          () => toggleSync(task), !task.syncEnabled && (inactive || task.realtimeEnabled),
+          task.realtimeEnabled ? "research.stopRealtime" : undefined),
     rowButton(task.realtimeEnabled ? RadioOff : Radio,
       task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
       () => toggleRealtime(task), inactive && !task.realtimeEnabled),
@@ -236,13 +237,19 @@ function preferredTask(row: DatasetRow) {
   )[0];
 }
 
-function rowButton(icon: typeof RefreshCw, labelKey: string, onClick?: () => void, disabled = false) {
+function rowButton(
+  icon: typeof RefreshCw,
+  labelKey: string,
+  onClick?: () => void,
+  disabled = false,
+  disabledReason = "research.marketNotActiveAction",
+) {
   const label = t(labelKey);
   return h(NButton, {
     size: "small",
     quaternary: true,
     disabled,
-    title: disabled ? t("research.marketNotActiveAction") : label,
+    title: disabled ? t(disabledReason) : label,
     "aria-label": label,
     onClick,
   }, { icon: () => h(icon, { size: 16 }) });
