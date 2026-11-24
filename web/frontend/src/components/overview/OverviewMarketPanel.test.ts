@@ -1,0 +1,58 @@
+import { flushPromises, shallowMount } from "@vue/test-utils";
+import { NSelect } from "naive-ui";
+import { describe, expect, it, vi } from "vitest";
+
+import TradingViewChart from "@/components/chart/TradingViewChart.vue";
+import { i18n } from "@/i18n";
+import { dataApi } from "@/services/api/data";
+import type { CandleResult } from "@/types/app";
+import OverviewMarketPanel from "./OverviewMarketPanel.vue";
+
+describe("OverviewMarketPanel", () => {
+  it("keeps the newly selected chart when an older candle request finishes last", async () => {
+    const stored = { interval: "1m", count: 1, from: "2026-11-24T04:00:00Z", to: "2026-11-24T04:01:00Z", updatedAt: "2026-11-24T04:01:00Z" };
+    const list = vi.spyOn(dataApi, "listCandleSeries").mockResolvedValue([
+      { ...stored, exchange: "binance", symbol: "BTCUSDT" },
+      { ...stored, exchange: "okx", symbol: "ETH-USDT" },
+    ]);
+    let finishFirst!: (result: CandleResult) => void;
+    const first = new Promise<CandleResult>((resolve) => { finishFirst = resolve; });
+    const get = vi.spyOn(dataApi, "getCandles")
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(candlesAt(3000));
+    const wrapper = shallowMount(OverviewMarketPanel, {
+      props: { refreshKey: 0 },
+      global: { plugins: [i18n], stubs: { RouterLink: true } },
+    });
+
+    try {
+      await flushPromises();
+      expect(get).toHaveBeenCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval: "1m", limit: 320 });
+
+      wrapper.getComponent(NSelect).vm.$emit("update:value", "okx:ETH-USDT:1m");
+      await flushPromises();
+      finishFirst(candlesAt(90000));
+      await flushPromises();
+
+      expect(wrapper.getComponent(TradingViewChart).props("data")).toEqual(candlesAt(3000).candles);
+    } finally {
+      wrapper.unmount();
+      get.mockRestore();
+      list.mockRestore();
+    }
+  });
+});
+
+function candlesAt(close: number): CandleResult {
+  return {
+    candles: [{ time: 1795492800, open: close, high: close, low: close, close, volume: 1 }],
+    source: "native",
+    requestedInterval: "1m",
+    health: "ok",
+    gaps: [],
+    issues: [],
+    coverage: { requestedLimit: 320, returnedCandles: 1, limitedByBaseWindow: false },
+    window: { count: 1 },
+    pagination: { hasMoreBefore: false, hasMoreAfter: false },
+  };
+}
