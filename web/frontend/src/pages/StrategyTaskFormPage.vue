@@ -5,13 +5,21 @@
         <h1 class="page-title">{{ t(titleKey) }}</h1>
         <p class="page-subtitle">{{ t(subtitleKey) }}</p>
       </div>
-      <NButton type="primary" :loading="submitLoading" :disabled="!canSubmit" @click="submit">
-        <template #icon>
-          <FlaskConical v-if="isBacktest" :size="17" />
-          <Play v-else :size="17" />
-        </template>
-        {{ t(ctaKey) }}
-      </NButton>
+      <NSpace :size="8">
+        <NButton @click="router.push({ name: isBacktest ? 'backtests' : 'trading' })">
+          <template #icon>
+            <ArrowLeft :size="17" />
+          </template>
+          {{ t(isBacktest ? "backtests.backToList" : "trading.backToList") }}
+        </NButton>
+        <NButton type="primary" :loading="submitLoading" :disabled="!canSubmit" @click="submit">
+          <template #icon>
+            <FlaskConical v-if="isBacktest" :size="17" />
+            <Play v-else :size="17" />
+          </template>
+          {{ t(ctaKey) }}
+        </NButton>
+      </NSpace>
     </header>
 
     <div class="task-form-grid">
@@ -157,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { FlaskConical, Play } from "@lucide/vue";
+import { ArrowLeft, FlaskConical, Play } from "@lucide/vue";
 import {
   NButton,
   NDatePicker,
@@ -166,12 +174,14 @@ import {
   NInput,
   NInputNumber,
   NSelect,
+  NSpace,
   NTag,
   NText,
   type SelectOption,
 } from "naive-ui";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -188,6 +198,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const router = useRouter();
 const {
   canSubmit,
   error,
