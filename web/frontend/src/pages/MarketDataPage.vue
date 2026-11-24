@@ -182,7 +182,7 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: (row) => row.inventory ? dateTime.value.format(new Date(row.inventory.updatedAt)) : "—",
   },
   {
-    title: t("research.actions"), key: "actions", width: 164, fixed: "right",
+    title: t("research.actions"), key: "actions", width: 164, fixed: "right", titleAlign: "center",
     render: rowActions,
   },
 ]);
