@@ -180,6 +180,7 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   }
 
   async function createTask() {
+    if (createLoading.value) return;
     if (!canCreateTask.value) {
       const validationMessage = !createForm.exchange || !createForm.symbol || !createForm.interval
         ? "research.requiredFields"
@@ -187,6 +188,13 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
           ? "research.invalidSyncWindow"
           : "research.invalidSymbolFormat";
       message.error(t(validationMessage));
+      return;
+    }
+
+    const symbol = normalizeSymbolInput(createForm.symbol);
+    if (dataOnly && tasks.value.some((task) => !task.repairSourceTaskId &&
+      task.exchange === createForm.exchange && task.symbol === symbol && task.interval === createForm.interval)) {
+      message.error(t("marketData.syncAlreadyExists"));
       return;
     }
 

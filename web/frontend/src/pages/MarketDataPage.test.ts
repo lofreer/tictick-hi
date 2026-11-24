@@ -8,13 +8,14 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { i18n } from "@/i18n";
 import MarketDataPage from "@/pages/MarketDataPage.vue";
 import { dataApi } from "@/services/api/data";
+import type { DataSyncTask } from "@/types/app";
 
 describe("MarketDataPage", () => {
-  it("opens research with the selected stored series and only fetches inventory on the list", async () => {
+  it("deduplicates task windows by market and interval and links to the selected series", async () => {
     const dataset = { exchange: "okx", symbol: "BTC-USDT", interval: "4h", count: 42,
       from: "2026-11-17T04:00:00Z", to: "2026-11-24T04:00:00Z", updatedAt: "2026-11-24T04:05:00Z" };
     const list = vi.spyOn(dataApi, "listCandleSeries").mockResolvedValueOnce([dataset]);
-    const tasks = vi.spyOn(dataApi, "listTasks").mockResolvedValue([{
+    const task: DataSyncTask = {
       id: "pending-1m",
       exchange: "binance",
       symbol: "ETHUSDT",
@@ -27,8 +28,13 @@ describe("MarketDataPage", () => {
       syncEnabled: false,
       createdAt: "2026-11-24T04:05:00Z",
       updatedAt: "2026-11-24T04:05:00Z",
-    }]);
-    const realtime = vi.spyOn(dataApi, "setRealtime").mockResolvedValue((await dataApi.listTasks())[0]);
+      latestSyncedAt: "2026-11-24T04:04:00Z",
+    };
+    const tasks = vi.spyOn(dataApi, "listTasks").mockResolvedValue([
+      { ...task, id: "duplicate-1m", startTime: "2026-11-24T03:00:00Z", latestSyncedAt: undefined },
+      task,
+    ]);
+    const realtime = vi.spyOn(dataApi, "setRealtime").mockResolvedValue(task);
     const candles = vi.spyOn(dataApi, "getCandles");
     const router = createRouter({
       history: createMemoryHistory(),
@@ -46,6 +52,8 @@ describe("MarketDataPage", () => {
       expect(wrapper.text()).toContain("BTC-USDT");
       expect(wrapper.text()).toContain("42");
       expect(wrapper.text()).toContain("ETHUSDT");
+      expect(wrapper.findAll("a.market-data-detail[href*=ETHUSDT]")).toHaveLength(1);
+      expect(wrapper.find(".n-data-table-expand-trigger").exists()).toBe(false);
       expect(candles).not.toHaveBeenCalled();
       const realtimeLabel = i18n.global.t("research.startRealtime");
       const deleteLabel = i18n.global.t("research.deleteTask");

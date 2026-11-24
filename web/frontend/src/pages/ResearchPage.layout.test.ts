@@ -282,7 +282,7 @@ describe("ResearchPage chart layout contract", () => {
 
   it("keeps task invalid issue details reachable from the data page", () => {
     expect(dataSource).toContain('import ResearchTaskInvalidIssueModal from "@/components/research/ResearchTaskInvalidIssueModal.vue";');
-    expect(dataSource).toContain('onViewInvalid:');
+    expect(dataSource).toContain('invalidIssueModal.value?.open(task)');
     expect(dataSource).toContain("@repaired=\"startRepairPollingForResult\"");
     expect(dataSource).toContain("@quarantined=\"refreshData\"");
     expect(invalidIssueModalSource).toContain("quarantined: [task: DataSyncTask]");
@@ -343,7 +343,7 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).toContain("onSettled: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
     expect(source).toContain("onExhausted: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
     expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
-    expect(dataSource).toContain("onRepairGaps: repairTaskGapsAndPoll");
+    expect(dataSource).toContain("repairTaskGapsAndPoll(gapDetailsTask)");
     expect(dataSource).toContain("async function repairTaskGapsAndPoll(task: DataSyncTask)");
     expect(dataSource).toContain("startRepairPollingForResult(taskGapRepairResult.value)");
   });
