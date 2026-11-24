@@ -28,3 +28,8 @@ const navItems = [
 ];
 </script>
 
+<style scoped>
+.top-nav__link.router-link-active::after {
+  background: #f5bd23;
+}
+</style>
