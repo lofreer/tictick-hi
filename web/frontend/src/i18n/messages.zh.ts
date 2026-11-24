@@ -1,5 +1,5 @@
 export const zhCNMessages: Record<string, string> = {
-    "app.name": "tictick-hi",
+    "app.name": "Tictick-Hi",
     "app.tagline": "多交易所交易工作台",
     "auth.account": "操作员",
     "auth.login": "登录",

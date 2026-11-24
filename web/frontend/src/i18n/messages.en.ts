@@ -1,5 +1,5 @@
 export const enUSMessages: Record<string, string> = {
-    "app.name": "tictick-hi",
+    "app.name": "Tictick-Hi",
     "app.tagline": "Multi-exchange trading workspace",
     "auth.account": "Operator",
     "auth.login": "Log in",
