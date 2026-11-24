@@ -277,6 +277,9 @@ func normalizeSymbol(symbol string) string {
 }
 
 func okxInterval(interval string) string {
+	if interval == "1d" {
+		return "1Dutc"
+	}
 	if strings.HasSuffix(interval, "h") || strings.HasSuffix(interval, "d") {
 		return strings.ToUpper(interval)
 	}
