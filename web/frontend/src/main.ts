@@ -6,6 +6,7 @@ import { i18n } from "@/i18n";
 import { router } from "@/router";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
+import "@/styles/workspace.css";
 
 const app = createApp(App);
 

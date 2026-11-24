@@ -1,0 +1,59 @@
+.app-main .page {
+  min-width: 0;
+  gap: clamp(14px, 1.6vw, 22px);
+}
+
+.app-main .page-header {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-block: 4px 2px;
+}
+
+.app-main .page-title {
+  font-size: clamp(23px, 2vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.app-main .page-subtitle {
+  color: var(--tt-text-soft);
+  font-size: var(--tt-font-sm);
+}
+
+.app-main .surface {
+  border-color: var(--tt-line);
+  border-radius: 11px;
+  box-shadow: var(--tt-shadow-xs);
+}
+
+.app-main :is(.market-data-panel, .backtests-panel, .trading-panel) .n-data-table-th {
+  background-color: var(--tt-surface-raised);
+  white-space: nowrap;
+}
+
+.app-main :is(.market-data-panel, .backtests-panel, .trading-panel) .n-data-table-th,
+.app-main :is(.market-data-panel, .backtests-panel, .trading-panel) .n-data-table-td {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-main .task-section-title {
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 600px) {
+  .app-main .page-header {
+    align-items: flex-start;
+  }
+
+  .app-main .page-header > div:first-child {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-main .overview-metric,
+  .app-main .overview-metric__icon {
+    transition: none;
+  }
+}
