@@ -69,6 +69,7 @@ describe("MarketDataPage", () => {
       const stopSyncIcon = wrapper.get(`button[aria-label="${stopSyncLabel}"] svg`);
       const stopRealtimeIcon = wrapper.get(`button[aria-label="${stopRealtimeLabel}"] svg`);
       expect(stopSyncIcon.html()).not.toBe(stopRealtimeIcon.html());
+      expect(wrapper.text()).toContain(i18n.global.t("research.dataHealth.syncing"));
 
       const details = wrapper.get("a.market-data-detail[href*='BTC-USDT']");
       expect(details.attributes("aria-label")).toBe(i18n.global.t("marketData.details"));

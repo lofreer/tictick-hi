@@ -46,12 +46,11 @@ func (store *Store) ClaimDataSyncTask(
 				        AND instrument.status = 'active'
 				   )`,
 			orderBy: `CASE
-			           WHEN status = 'pending' THEN 0
-			           WHEN sync_enabled = true THEN 1
-			           WHEN realtime_enabled = true THEN 2
-			           ELSE 3
+			           WHEN repair_source_task_id IS NOT NULL AND status = 'pending' THEN 0
+			           WHEN started_at IS NULL AND status = 'pending' THEN 1
+			           ELSE 2
 			         END,
-			         CASE WHEN realtime_enabled THEN updated_at ELSE created_at END ASC`,
+			         updated_at ASC, created_at ASC`,
 			args: []any{
 				data.TaskStatusPending,
 				data.TaskStatusRunning,

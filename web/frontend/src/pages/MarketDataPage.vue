@@ -174,7 +174,7 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     title: t("marketData.syncStatus"), key: "status", minWidth: 120,
     render: (row) => {
       const task = preferredTask(row);
-      return task ? h(StatusBadge, { status: task.status }) : "—";
+      return task ? renderSyncStatus(task) : "—";
     },
   },
   {
@@ -186,6 +186,34 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: rowActions,
   },
 ]);
+
+function renderSyncStatus(task: DataSyncTask) {
+  if (task.syncEnabled || task.realtimeEnabled) {
+    if (task.dataHealth === "retrying") {
+      const retryAt = [task.nextAttemptAt, task.exchangeBackoffUntil].filter(Boolean).sort().at(-1);
+      const title = retryAt ? t("marketData.syncRetryAt", { time: dateTime.value.format(new Date(retryAt)) }) : "";
+      return h(NTag, { bordered: false, size: "small", type: "warning", title }, () => t("research.dataHealth.retrying"));
+    }
+    if (task.status === "pending" && !task.startedAt && !task.latestSyncedAt) {
+      return h(NTag, { bordered: false, size: "small" }, () => t("marketData.syncQueued"));
+    }
+    if (task.status === "running" || task.status === "pending") {
+      const label = task.realtimeEnabled && isFollowingLatest(task)
+        ? "marketData.syncLive"
+        : "research.dataHealth.syncing";
+      return h(NTag, { bordered: false, size: "small", type: "info" }, () => t(label));
+    }
+  }
+  return h(StatusBadge, { status: task.status });
+}
+
+function isFollowingLatest(task: DataSyncTask) {
+  if (!task.latestSyncedAt) return false;
+  const unitMilliseconds: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000 };
+  const step = Number(task.interval.slice(0, -1)) * unitMilliseconds[task.interval.slice(-1)];
+  const currentOpen = Math.floor(Date.now() / step) * step;
+  return Date.parse(task.latestSyncedAt) + step >= currentOpen;
+}
 
 function rowActions(row: DatasetRow) {
   const label = t("marketData.details");
@@ -229,9 +257,9 @@ function preferredTask(row: DatasetRow) {
   const regularTasks = row.tasks.filter((task) => !task.repairSourceTaskId);
   const candidates = regularTasks.length ? regularTasks : row.tasks;
   return [...candidates].sort((left, right) =>
-    Number(right.status === "running") - Number(left.status === "running") ||
     Number(right.realtimeEnabled) - Number(left.realtimeEnabled) ||
     (right.latestSyncedAt ?? "").localeCompare(left.latestSyncedAt ?? "") ||
+    Number(right.status === "running") - Number(left.status === "running") ||
     left.createdAt.localeCompare(right.createdAt) ||
     left.id.localeCompare(right.id),
   )[0];

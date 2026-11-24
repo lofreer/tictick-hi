@@ -19,15 +19,16 @@ func TestRunnerCatchesUpUntilSnapshotOrKeepsFollowing(t *testing.T) {
 		realtime  bool
 		fetched   []data.Candle
 		completed bool
+		progress  bool
 		saved     int
 	}{
-		{"partial history continues", false, []data.Candle{syncTestCandle(start)}, false, 1},
+		{"partial history continues", false, []data.Candle{syncTestCandle(start)}, false, true, 1},
 		{"history stops at snapshot", false, []data.Candle{
 			syncTestCandle(end.Add(-time.Minute)), syncTestCandle(end),
-		}, true, 1},
+		}, true, false, 1},
 		{"realtime reads past old snapshot", true, []data.Candle{
 			syncTestCandle(end), syncTestCandle(end.Add(time.Minute)),
-		}, false, 2},
+		}, false, false, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var cursor *time.Time
@@ -49,8 +50,12 @@ func TestRunnerCatchesUpUntilSnapshotOrKeepsFollowing(t *testing.T) {
 			}), Config{WorkerID: "test"})
 			runner.now = func() time.Time { return now }
 
-			if err := runner.RunOnce(context.Background()); err != nil {
+			progress, err := runner.runOnce(context.Background())
+			if err != nil {
 				t.Fatal(err)
+			}
+			if progress != tc.progress {
+				t.Fatalf("continue draining = %v, want %v", progress, tc.progress)
 			}
 			if repository.saved.Completed != tc.completed || len(repository.saved.Candles) != tc.saved {
 				t.Fatalf("saved result = %#v, want completed %v and %d candles", repository.saved, tc.completed, tc.saved)

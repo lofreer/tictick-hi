@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"sort"
 	"time"
@@ -12,7 +11,6 @@ import (
 	"github.com/lofreer/tictick-hi/internal/data"
 	"github.com/lofreer/tictick-hi/internal/exchange"
 	"github.com/lofreer/tictick-hi/internal/workerlease"
-	"github.com/lofreer/tictick-hi/internal/workerlog"
 )
 
 type Runner struct {
@@ -104,130 +102,6 @@ func NewRunner(repository data.SyncRepository, registry exchange.Registry, confi
 	}
 }
 
-func (runner *Runner) Run(ctx context.Context) error {
-	ticker := time.NewTicker(runner.config.PollInterval)
-	defer ticker.Stop()
-
-	for {
-		if err := runner.RunOnce(ctx); err != nil {
-			if workerlease.IsShutdown(ctx, err) {
-				return nil
-			}
-			return err
-		}
-
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
-	}
-}
-
-func (runner *Runner) RunOnce(ctx context.Context) error {
-	task, ok, err := runner.repository.ClaimDataSyncTask(ctx, runner.config.WorkerID, runner.config.LeaseTTL)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return nil
-	}
-
-	if err := runner.syncTaskWithHeartbeat(ctx, task); err != nil {
-		if workerlease.IsShutdown(ctx, err) {
-			releaseCtx, cancel := workerlease.ReleaseContext(ctx)
-			defer cancel()
-			if releaseErr := runner.releaseDataSyncTaskOnShutdown(releaseCtx, task); releaseErr != nil {
-				return releaseErr
-			}
-			return nil
-		}
-		if errors.Is(err, errDataSyncExchangeFetchLockHeld) {
-			releaseCtx, cancel := workerlease.ReleaseContext(ctx)
-			defer cancel()
-			if recordErr := runner.recordDataSyncExchangeFetchLockSkipped(releaseCtx, task.Exchange); recordErr != nil {
-				slog.Error(
-					"record data sync exchange fetch lock skip failed",
-					workerlog.TaskTraceAttrs(
-						task.ID,
-						task.RequestID,
-						task.TraceParent,
-						"exchange",
-						task.Exchange,
-						"error",
-						recordErr,
-					)...,
-				)
-			}
-			if releaseErr := runner.releaseDataSyncTaskAfterExchangeFetchLockSkip(releaseCtx, task); releaseErr != nil {
-				return releaseErr
-			}
-			slog.Info(
-				"data sync task released; exchange fetch lock held",
-				workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "exchange", task.Exchange)...,
-			)
-			return nil
-		}
-		var lockErr dataSyncExchangeFetchLockError
-		if errors.As(err, &lockErr) {
-			releaseCtx, cancel := workerlease.ReleaseContext(ctx)
-			defer cancel()
-			if releaseErr := runner.releaseDataSyncTaskAfterExchangeFetchLockError(releaseCtx, task); releaseErr != nil {
-				return releaseErr
-			}
-			return lockErr
-		}
-		if isDataSyncLeaseRace(err) {
-			slog.Info(
-				"data sync task no longer owned by worker",
-				workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "error", err)...,
-			)
-			return nil
-		}
-		if exchange.IsTemporaryError(err) {
-			nextAttemptAt := runner.nextAttemptAt(task, err)
-			slog.Warn(
-				"data sync task will retry after temporary market data error",
-				workerlog.TaskTraceAttrs(
-					task.ID,
-					task.RequestID,
-					task.TraceParent,
-					"next_attempt_at",
-					nextAttemptAt,
-					"error",
-					err,
-				)...,
-			)
-			if retryErr := runner.repository.RecordDataSyncRetry(ctx, task.ID, runner.config.WorkerID, err, &nextAttemptAt); retryErr != nil {
-				if isDataSyncLeaseRace(retryErr) {
-					slog.Info(
-						"data sync task no longer owned before retry was recorded",
-						workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "error", retryErr)...,
-					)
-					return nil
-				}
-				return fmt.Errorf("record data sync retry: %w", retryErr)
-			}
-			return nil
-		}
-		slog.Error(
-			"data sync task failed",
-			workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "error", err)...,
-		)
-		if markErr := runner.repository.MarkDataSyncFailed(ctx, task.ID, runner.config.WorkerID, err); markErr != nil {
-			if isDataSyncLeaseRace(markErr) {
-				slog.Info(
-					"data sync task no longer owned before failure was recorded",
-					workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "error", markErr)...,
-				)
-				return nil
-			}
-			return fmt.Errorf("mark data sync failed: %w", markErr)
-		}
-	}
-	return nil
-}
-
 func (runner *Runner) recordDataSyncExchangeFetchLockSkipped(ctx context.Context, exchange string) error {
 	if runner.lockRepository == nil {
 		return nil
@@ -235,8 +109,8 @@ func (runner *Runner) recordDataSyncExchangeFetchLockSkipped(ctx context.Context
 	return runner.lockRepository.RecordDataSyncExchangeFetchLockSkipped(ctx, exchange, runner.now())
 }
 
-func (runner *Runner) syncTaskWithHeartbeat(ctx context.Context, task data.DataSyncTask) (err error) {
-	return workerlease.RunWithHeartbeat(
+func (runner *Runner) syncTaskWithHeartbeat(ctx context.Context, task data.DataSyncTask) (progress bool, err error) {
+	err = workerlease.RunWithHeartbeat(
 		ctx,
 		runner.config.HeartbeatInterval,
 		func(heartbeatCtx context.Context) error {
@@ -248,19 +122,22 @@ func (runner *Runner) syncTaskWithHeartbeat(ctx context.Context, task data.DataS
 			)
 		},
 		func(runCtx context.Context) error {
-			return runner.syncTask(runCtx, task)
+			var syncErr error
+			progress, syncErr = runner.syncTask(runCtx, task)
+			return syncErr
 		},
 	)
+	return progress, err
 }
 
-func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) error {
+func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (bool, error) {
 	duration, err := data.IntervalDuration(task.Interval)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	if isAlreadySyncedThroughEnd(task, duration) {
-		return runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
+		return false, runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
 			TaskID:    task.ID,
 			WorkerID:  runner.config.WorkerID,
 			Completed: true,
@@ -269,12 +146,12 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) erro
 
 	client, err := runner.registry.Client(task.Exchange)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	window := runner.syncWindow(task, duration)
 	if !window.from.Before(window.to) {
-		return runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
+		return false, runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
 			TaskID:    task.ID,
 			WorkerID:  runner.config.WorkerID,
 			Completed: !task.RealtimeEnabled,
@@ -282,14 +159,14 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) erro
 	}
 
 	if runner.lockRepository == nil {
-		return dataSyncExchangeFetchLockError{err: errors.New("sync repository does not support exchange fetch locks")}
+		return false, dataSyncExchangeFetchLockError{err: errors.New("sync repository does not support exchange fetch locks")}
 	}
 	unlock, locked, err := runner.lockRepository.TryLockDataSyncExchangeFetch(ctx, task.Exchange)
 	if err != nil {
-		return dataSyncExchangeFetchLockError{err: err}
+		return false, dataSyncExchangeFetchLockError{err: err}
 	}
 	if !locked {
-		return errDataSyncExchangeFetchLockHeld
+		return false, errDataSyncExchangeFetchLockHeld
 	}
 
 	candles, err := runner.fetchCandles(ctx, task, client, exchange.CandleRequest{
@@ -301,30 +178,32 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) erro
 		Limit:    runner.config.BatchLimit,
 	})
 	if unlockErr := unlockDataSyncExchangeFetch(unlock); unlockErr != nil {
-		return dataSyncExchangeFetchLockError{err: unlockErr}
+		return false, dataSyncExchangeFetchLockError{err: unlockErr}
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	closedCandles := data.ClosedCandles(candles)
 	closedCandles = slices.DeleteFunc(closedCandles, func(candle data.Candle) bool {
 		return !candle.OpenTime.Before(window.to)
 	})
 	if err := data.ValidateCandleSeriesForTarget(closedCandles, task.Exchange, task.Symbol, task.Interval); err != nil {
-		return fmt.Errorf("validate fetched candles: %w", err)
+		return false, fmt.Errorf("validate fetched candles: %w", err)
 	}
 
 	cursorOpenTime := nextCursorOpenTime(task, duration, closedCandles)
 	if err := runner.repository.HeartbeatDataSyncTask(ctx, task.ID, runner.config.WorkerID, runner.config.LeaseTTL); err != nil {
-		return err
+		return false, err
 	}
-	return runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
+	err = runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
 		TaskID:       task.ID,
 		WorkerID:     runner.config.WorkerID,
 		Candles:      closedCandles,
 		LastOpenTime: cursorOpenTime,
 		Completed:    runner.isCompleted(task, duration, window.to, cursorOpenTime, len(candles) == 0),
 	})
+	progress := cursorOpenTime != nil && cursorOpenTime.Add(duration).Before(window.to)
+	return progress && err == nil, err
 }
 
 func unlockDataSyncExchangeFetch(unlock func(context.Context) error) error {
