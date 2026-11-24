@@ -71,17 +71,16 @@ describe("ResearchPage chart layout contract", () => {
     expect(frameViewportChartStyle).toContain("max-block-size: 100%;");
     expect(frameViewportChartStyle).toContain("width: 100%;");
     expect(toolbarStyle).toContain("display: grid;");
-    expect(toolbarStyle).toContain("grid-template-columns: max-content minmax(0, 1fr);");
+    expect(toolbarStyle).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(toolbarStyle).toContain("padding: 9px 12px;");
     expect(toolbarStyle).toContain("overflow: hidden;");
     expect(controlsStyle).toContain("display: grid;");
     expect(controlsStyle).toContain("grid-template-columns: 96px 96px 28px 52px max-content;");
     expect(controlsStyle).toContain("width: max-content;");
     expect(controlsStyle).toContain("overflow-x: auto;");
-    expect(statusStyle).toContain("justify-content: flex-start;");
-    expect(statusStyle).toContain("flex-wrap: nowrap;");
-    expect(statusStyle).toContain("overflow-x: auto;");
-    expect(statusStyle).toContain("overflow-y: hidden;");
+    expect(statusStyle).toContain("overflow: auto;");
+    expect(source.indexOf('class="research-toolbar-status"')).toBeLessThan(source.indexOf('class="research-toolbar"'));
+    expect(source).toContain('class="research-data-details"');
     expect(pageStyles).toContain(".research-toolbar-main");
     expect(pageStyles).toContain(".research-current-source");
     expect(pageStyles).toContain(".research-meta .n-tag__content");
@@ -126,7 +125,7 @@ describe("ResearchPage chart layout contract", () => {
     expect(pageStyles).toContain("grid-template-columns: 92px 96px 28px 50px max-content;");
     expect(pageStyles).toContain("grid-template-columns: 88px 92px 28px 50px max-content;");
     expect(pageStyles).toContain("width: 100%;");
-    expect(pageStyles).toContain("max-width: min(220px, 24vw);");
+    expect(pageStyles).toContain("width: min(440px, calc(100vw - 48px));");
     expect(pageStyles).toContain("overflow-x: auto;");
   });
 

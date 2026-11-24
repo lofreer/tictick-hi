@@ -23,58 +23,15 @@
               :disabled="!showRSI" :input-props="{ 'aria-label': 'RSI' }" />
           </div>
         </NPopover>
-      </NSpace>
-    </header>
-
-    <div class="research-workspace">
-      <section class="surface research-chart-panel">
-        <div class="research-toolbar">
-          <div class="research-toolbar-main">
-            <div class="research-source-controls">
-              <NSelect
-                v-model:value="exchange"
-                class="research-select research-select--exchange"
-                :options="exchangeOptions"
-                size="small"
-              />
-              <MarketSymbolAutoComplete
-                v-model:value="symbol"
-                class="research-symbol-input"
-                :exchange="exchange"
-                :show-sync-button="false"
-                size="small"
-                @synced="loadMarketInstrumentSyncStatuses"
-              />
-              <NButton
-                class="research-refresh-button"
-                circle
-                secondary
-                size="small"
-                :aria-label="t('research.refreshChart')"
-                :loading="candlesLoading"
-                :title="t('research.refreshChart')"
-                @click="refreshChartCandles"
-              >
-                <template #icon>
-                  <RefreshCw :size="15" />
-                </template>
-              </NButton>
-              <NSelect
-                v-model:value="interval"
-                class="research-select research-select--compact"
-                :options="intervalOptions"
-                size="small"
-              />
-              <ResearchWindowControls
-                :can-load-next="canLoadNextCandles"
-                :can-load-previous="canLoadPreviousCandles"
-                :loading="candlesLoading"
-                @next="loadNextChartCandles"
-                @previous="loadPreviousChartCandles"
-                @range="applyChartTimeRange"
-              />
-            </div>
-          </div>
+        <NPopover trigger="click" placement="bottom-end">
+          <template #trigger>
+            <NButton
+              quaternary circle size="small" class="research-data-details"
+              :title="t('research.dataDetails')" :aria-label="t('research.dataDetails')"
+            >
+              <template #icon><Info :size="16" /></template>
+            </NButton>
+          </template>
           <div class="research-toolbar-status">
             <NText class="research-current-source" depth="3">
               {{ t("research.currentDataSource") }}: {{ exchange }} / {{ symbol }} / {{ interval }}
@@ -135,6 +92,59 @@
               <ChartInvalidIssueRepairAction :candle-result="candleResult" :exchange="exchange" :interval="candleResult?.baseInterval || interval" :issue="firstCandleIssue" :load-candles="loadCandles" :load-tasks="loadTasks" :symbol="symbol" :tasks="tasks" @repaired="(result) => startRepairPollingForResult(result, { immediate: false })" />
             </div>
           </div>
+        </NPopover>
+      </NSpace>
+    </header>
+
+    <div class="research-workspace">
+      <section class="surface research-chart-panel">
+        <div class="research-toolbar">
+          <div class="research-toolbar-main">
+            <div class="research-source-controls">
+              <NSelect
+                v-model:value="exchange"
+                class="research-select research-select--exchange"
+                :options="exchangeOptions"
+                size="small"
+              />
+              <MarketSymbolAutoComplete
+                v-model:value="symbol"
+                class="research-symbol-input"
+                :exchange="exchange"
+                :show-sync-button="false"
+                size="small"
+                @synced="loadMarketInstrumentSyncStatuses"
+              />
+              <NButton
+                class="research-refresh-button"
+                circle
+                secondary
+                size="small"
+                :aria-label="t('research.refreshChart')"
+                :loading="candlesLoading"
+                :title="t('research.refreshChart')"
+                @click="refreshChartCandles"
+              >
+                <template #icon>
+                  <RefreshCw :size="15" />
+                </template>
+              </NButton>
+              <NSelect
+                v-model:value="interval"
+                class="research-select research-select--compact"
+                :options="intervalOptions"
+                size="small"
+              />
+              <ResearchWindowControls
+                :can-load-next="canLoadNextCandles"
+                :can-load-previous="canLoadPreviousCandles"
+                :loading="candlesLoading"
+                @next="loadNextChartCandles"
+                @previous="loadPreviousChartCandles"
+                @range="applyChartTimeRange"
+              />
+            </div>
+          </div>
         </div>
         <div class="kline-chart-frame research-chart-body">
           <div class="kline-chart-frame__viewport research-chart-viewport" data-chart-viewport="fixed">
@@ -155,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { RefreshCw } from "@lucide/vue";
+import { Info, RefreshCw } from "@lucide/vue";
 import {
   NButton,
   NCheckbox,

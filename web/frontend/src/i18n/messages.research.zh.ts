@@ -1,6 +1,7 @@
 export const zhCNResearchMessages: Record<string, string> = {
     "research.exchange": "交易所",
     "research.symbol": "交易对",
+    "research.dataDetails": "图表数据详情",
     "research.indicators": "指标",
     "research.fastEMA": "快线 EMA",
     "research.slowEMA": "慢线 EMA",

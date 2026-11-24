@@ -27,7 +27,7 @@
 
 .research-toolbar {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 8px 14px;
   min-width: 0;
@@ -60,22 +60,17 @@
 }
 
 .research-toolbar-status {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px 7px;
-  min-width: 0;
-  max-width: 100%;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  display: grid;
+  gap: 8px;
+  width: min(440px, calc(100vw - 48px));
+  max-height: min(55dvh, 360px);
+  overflow: auto;
 }
 
 .research-current-source {
   flex: 0 0 auto;
   min-width: 0;
-  max-width: min(220px, 24vw);
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -93,10 +88,7 @@
   min-width: 0;
   justify-content: flex-start;
   gap: 5px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
 }
 
 .research-current-source,
@@ -223,30 +215,6 @@
   .research-source-controls > .research-symbol-input.market-symbol-autocomplete {
     width: 92px;
     max-width: 92px;
-  }
-
-  .research-toolbar-status {
-    align-items: center;
-    flex-direction: row;
-    justify-content: flex-start;
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  .research-current-source {
-    flex: 0 0 auto;
-    max-width: min(240px, 82vw);
-    white-space: nowrap;
-  }
-
-  .research-meta {
-    flex: 1 1 auto;
-    justify-content: flex-start;
-    width: auto;
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
   }
 }
 
