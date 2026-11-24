@@ -45,15 +45,20 @@
       preset="card"
       :title="t('research.createTaskTitle')"
       class="market-data-sync-modal"
+      style="width: min(480px, calc(100vw - 32px))"
     >
-      <NForm>
+      <NForm class="market-data-sync-form" size="small" :show-feedback="false">
         <NFormItem :label="t('research.exchange')">
           <NSelect v-model:value="createForm.exchange" :options="syncExchangeOptions" />
         </NFormItem>
-        <NFormItem :label="t('research.symbol')">
+        <NFormItem :label="t('research.interval')">
+          <NSelect v-model:value="createForm.interval" :options="intervalOptions" />
+        </NFormItem>
+        <NFormItem class="market-data-sync-symbol" :label="t('research.symbol')">
           <MarketSymbolAutoComplete
             v-model:value="createForm.symbol"
             :exchange="createForm.exchange"
+            size="small"
           />
         </NFormItem>
         <NFormItem :label="t('research.startTime')">
@@ -61,9 +66,6 @@
         </NFormItem>
         <NFormItem :label="t('research.endTime')">
           <NDatePicker v-model:value="createForm.endTime" type="datetime" clearable />
-        </NFormItem>
-        <NFormItem :label="t('research.interval')">
-          <NSelect v-model:value="createForm.interval" :options="intervalOptions" />
         </NFormItem>
       </NForm>
       <template #footer>
@@ -339,8 +341,25 @@ onUnmounted(() => clearInterval(refreshTimer));
 </script>
 
 <style scoped>
-.market-data-sync-modal {
-  width: min(560px, calc(100vw - 32px));
+.market-data-sync-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  row-gap: 10px;
+}
+
+.market-data-sync-symbol {
+  grid-column: 1 / -1;
+}
+
+.market-data-sync-form :deep(.n-date-picker) {
+  width: 100%;
+}
+
+@media (max-width: 460px) {
+  .market-data-sync-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .market-data-panel {
