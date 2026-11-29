@@ -210,6 +210,7 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.instrumentCatalogFailedDetail": "{exchange} 目录最近失败：{time} / {error}",
     "research.instrumentCatalogUnknown": "未知",
     "research.instrumentCatalogStatusLoadFailed": "加载交易对目录状态失败。",
+    "research.taskRetryBeforeRealtime": "任务已失败，请先使用重试操作。",
     "research.taskMarketNotActive": "任务交易对不在当前交易所 active 目录中，不能启动同步或实时。",
     "research.instrumentValidationFailed": "校验交易对目录失败，请稍后重试。",
     "research.taskCreated": "数据同步任务已创建。",

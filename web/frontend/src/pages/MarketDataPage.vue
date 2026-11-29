@@ -219,7 +219,7 @@ function renderSyncStatus(task: DataSyncTask) {
       return h(NTag, { bordered: false, size: "small", type: "info" }, () => t(label));
     }
   }
-  return h(StatusBadge, { status: task.status });
+  return h(StatusBadge, { status: task.status, title: task.status === "failed" ? task.lastError : undefined });
 }
 
 function isFollowingLatest(task: DataSyncTask) {
@@ -252,7 +252,7 @@ function rowActions(row: DatasetRow) {
   }
 
   const inactive = task.marketStatus !== "active";
-  const failed = task.status === "failed" && !task.syncEnabled;
+  const failed = task.status === "failed";
   return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
     details,
     failed
@@ -263,7 +263,8 @@ function rowActions(row: DatasetRow) {
           task.realtimeEnabled ? "research.stopRealtime" : undefined),
     rowButton(task.realtimeEnabled ? RadioOff : Radio,
       task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
-      () => toggleRealtime(task), inactive && !task.realtimeEnabled),
+      () => toggleRealtime(task), failed || (inactive && !task.realtimeEnabled),
+      failed ? "research.taskRetryBeforeRealtime" : undefined),
     rowButton(Trash2, "research.deleteTask", () => deleteTask(task, loadSeries)),
   ]);
 }

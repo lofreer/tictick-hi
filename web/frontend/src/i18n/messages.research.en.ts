@@ -210,6 +210,7 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.instrumentCatalogFailedDetail": "{exchange} catalog last failed at {time} / {error}",
     "research.instrumentCatalogUnknown": "Unknown",
     "research.instrumentCatalogStatusLoadFailed": "Failed to load instrument catalog status.",
+    "research.taskRetryBeforeRealtime": "The task failed. Retry it before enabling realtime sync.",
     "research.taskMarketNotActive": "This task's symbol is not active in the exchange catalog. Sync and realtime cannot be started.",
     "research.instrumentValidationFailed": "Failed to validate the instrument catalog. Try again later.",
     "research.taskCreated": "Data sync task created.",

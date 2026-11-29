@@ -71,6 +71,14 @@ describe("MarketDataPage", () => {
       expect(stopSyncIcon.html()).not.toBe(stopRealtimeIcon.html());
       expect(wrapper.text()).toContain(i18n.global.t("research.dataHealth.syncing"));
 
+      list.mockResolvedValueOnce([dataset]);
+      tasks.mockResolvedValueOnce([{ ...task, status: "failed", lastError: "invalid candle close time" }]);
+      await wrapper.get(`button[aria-label="${i18n.global.t("marketData.refresh")}"]`).trigger("click");
+      await flushPromises();
+      expect(wrapper.find('[title="invalid candle close time"]').exists()).toBe(true);
+      expect(wrapper.get(`button[aria-label="${realtimeLabel}"]`).attributes("disabled")).toBeDefined();
+      expect(wrapper.get(`button[aria-label="${i18n.global.t("common.retry")}"]`).attributes("disabled")).toBeUndefined();
+
       const details = wrapper.get("a.market-data-detail[href*='BTC-USDT']");
       expect(details.attributes("aria-label")).toBe(i18n.global.t("marketData.details"));
       expect(details.find("svg").exists()).toBe(true);
