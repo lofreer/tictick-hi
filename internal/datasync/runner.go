@@ -181,6 +181,14 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 		fetch = currentClient.FetchCurrentCandles
 		fetchEnd = runner.now()
 	}
+	historyClient, supportsForwardHistory := client.(exchange.OldestFirstHistoryClient)
+	sparseHistory := !latestWindow && supportsForwardHistory && historyClient.OldestFirstHistory()
+	if sparseHistory && task.LatestSyncedOpenTime != nil {
+		next := task.LatestSyncedOpenTime.Add(duration)
+		if next.After(window.from) {
+			window.from = next
+		}
+	}
 	candles, err := runner.fetchCandles(ctx, task, fetch, exchange.CandleRequest{
 		Exchange: task.Exchange,
 		Symbol:   task.Symbol,
@@ -197,7 +205,7 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 	}
 	closedCandles := data.ClosedCandles(candles)
 	closedCandles = slices.DeleteFunc(closedCandles, func(candle data.Candle) bool {
-		return !candle.OpenTime.Before(window.to)
+		return !candle.OpenTime.Before(window.to) || (sparseHistory && candle.OpenTime.Before(window.from))
 	})
 	if err := data.ValidateCandleSeriesForTarget(closedCandles, task.Exchange, task.Symbol, task.Interval); err != nil {
 		return false, fmt.Errorf("validate fetched candles: %w", err)
@@ -214,16 +222,25 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 			}
 		}
 	}
-	cursorOpenTime := nextCursorOpenTime(task, duration, closedCandles)
+	var cursorOpenTime *time.Time
+	emptyBatch := len(candles) == 0
+	if sparseHistory {
+		cursorOpenTime = data.SparseHistoryCursor(closedCandles, task.LatestSyncedOpenTime)
+		reachedEnd := task.EndTime == nil || !window.to.Before(*task.EndTime)
+		emptyBatch = reachedEnd && len(closedCandles) == 0
+	} else {
+		cursorOpenTime = nextCursorOpenTime(task, duration, closedCandles)
+	}
 	if err := runner.repository.HeartbeatDataSyncTask(ctx, task.ID, runner.config.WorkerID, runner.config.LeaseTTL); err != nil {
 		return false, err
 	}
 	err = runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
-		TaskID:       task.ID,
-		WorkerID:     runner.config.WorkerID,
-		Candles:      toSave,
-		LastOpenTime: cursorOpenTime,
-		Completed:    runner.isCompleted(task, duration, window.to, cursorOpenTime, len(candles) == 0),
+		TaskID:        task.ID,
+		WorkerID:      runner.config.WorkerID,
+		Candles:       toSave,
+		LastOpenTime:  cursorOpenTime,
+		Completed:     runner.isCompleted(task, duration, window.to, cursorOpenTime, emptyBatch),
+		SparseHistory: sparseHistory,
 	})
 	progress := cursorOpenTime != nil && cursorOpenTime.Add(duration).Before(window.to)
 	return progress && err == nil, err

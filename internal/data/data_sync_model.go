@@ -184,11 +184,12 @@ type RepairDataSyncInvalidIssuesRequest struct {
 }
 
 type DataSyncResult struct {
-	TaskID       string
-	WorkerID     string
-	Candles      []Candle
-	LastOpenTime *time.Time
-	Completed    bool
+	TaskID        string
+	WorkerID      string
+	Candles       []Candle
+	LastOpenTime  *time.Time
+	Completed     bool
+	SparseHistory bool // LastOpenTime tracks the last stored candle, even across upstream gaps.
 }
 
 type CreateDataSyncTask struct {

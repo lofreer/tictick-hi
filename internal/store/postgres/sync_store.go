@@ -256,25 +256,6 @@ func readDataSyncTaskTarget(ctx context.Context, tx pgx.Tx, taskID string, worke
 	return target, nil
 }
 
-func validateDataSyncResultCursor(result data.DataSyncResult, target dataSyncTaskTarget) error {
-	if result.LastOpenTime == nil {
-		return nil
-	}
-	duration, err := data.IntervalDuration(target.interval)
-	if err != nil {
-		return fmt.Errorf("validate data sync result cursor: %w", err)
-	}
-	expected := continuousResultCursor(data.ClosedCandles(result.Candles), target.lastSyncedOpen, duration)
-	cursor := result.LastOpenTime.UTC()
-	if expected == nil || !expected.Equal(cursor) {
-		return fmt.Errorf(
-			"validate data sync result cursor: last open time %s does not match continuous candle chain",
-			cursor.Format(time.RFC3339),
-		)
-	}
-	return nil
-}
-
 func continuousResultCursor(candles []data.Candle, current sql.NullTime, duration time.Duration) *time.Time {
 	ordered := uniqueResultOpenTimes(candles)
 	if len(ordered) == 0 {

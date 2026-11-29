@@ -21,6 +21,11 @@ type MarketDataClient interface {
 	FetchCandles(ctx context.Context, request CandleRequest) ([]data.Candle, error)
 }
 
+// OldestFirstHistoryClient exposes forward-paginated history, including across gaps.
+type OldestFirstHistoryClient interface {
+	OldestFirstHistory() bool
+}
+
 type CurrentCandleClient interface {
 	FetchCurrentCandles(ctx context.Context, request CandleRequest) ([]data.Candle, error)
 }

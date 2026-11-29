@@ -78,6 +78,8 @@ func NewMarketClientWithOptions(options MarketClientOptions) *MarketClient {
 	}
 }
 
+func (*MarketClient) OldestFirstHistory() bool { return true }
+
 func (client *MarketClient) FetchCurrentCandles(ctx context.Context, request exchange.CandleRequest) ([]data.Candle, error) {
 	return client.FetchCandles(ctx, request)
 }
@@ -187,6 +189,39 @@ func (client *MarketClient) fetchCandlesFrom(
 	baseURL string,
 	request exchange.CandleRequest,
 ) ([]data.Candle, error) {
+	pageLimit := limit(request.Limit, 1000)
+	now := time.Now().UTC()
+	for {
+		rows, err := client.fetchKlinePage(ctx, baseURL, request)
+		if err != nil {
+			return nil, err
+		}
+		candles := make([]data.Candle, 0, len(rows))
+		var lastPlaceholder time.Time
+		for _, row := range rows {
+			candle, err := row.toCandle(request, now)
+			if err != nil {
+				return nil, err
+			}
+			if row.isHistoricalPlaceholder(candle, now) {
+				lastPlaceholder = candle.OpenTime
+				continue
+			}
+			candles = append(candles, candle)
+		}
+		if len(candles) > 0 || len(rows) < pageLimit || !lastPlaceholder.Before(request.To) {
+			return candles, nil
+		}
+		// A full page of placeholders does not prove the rest of the range is empty.
+		next := lastPlaceholder.Add(time.Millisecond)
+		if !next.After(request.From) {
+			return nil, fmt.Errorf("binance kline page did not advance from %s", request.From)
+		}
+		request.From = next
+	}
+}
+
+func (client *MarketClient) fetchKlinePage(ctx context.Context, baseURL string, request exchange.CandleRequest) ([]binanceKline, error) {
 	endpoint, err := url.Parse(strings.TrimRight(baseURL, "/") + "/api/v3/klines")
 	if err != nil {
 		return nil, fmt.Errorf("binance endpoint: %w", err)
@@ -223,16 +258,7 @@ func (client *MarketClient) fetchCandlesFrom(
 		return nil, fmt.Errorf("decode binance klines: %w", err)
 	}
 
-	candles := make([]data.Candle, 0, len(rows))
-	now := time.Now().UTC()
-	for _, row := range rows {
-		candle, err := row.toCandle(request, now)
-		if err != nil {
-			return nil, err
-		}
-		candles = append(candles, candle)
-	}
-	return candles, nil
+	return rows, nil
 }
 
 func normalizeBaseURLs(baseURLs []string) []string {
