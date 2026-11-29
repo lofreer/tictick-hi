@@ -203,11 +203,12 @@ func (client *MarketClient) fetchCandlesFrom(
 			if err != nil {
 				return nil, err
 			}
-			if row.isHistoricalPlaceholder(candle, now) {
+			candle, keep := row.normalizeHistoricalCandle(candle, now)
+			if !keep {
 				lastPlaceholder = candle.OpenTime
 				continue
 			}
-			candles = append(candles, row.normalizeShortClosedCandle(candle, now))
+			candles = append(candles, candle)
 		}
 		if len(candles) > 0 || len(rows) < pageLimit || !lastPlaceholder.Before(request.To) {
 			return candles, nil

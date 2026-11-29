@@ -84,9 +84,27 @@ func TestShortCandleNormalizationLeavesOpenAndOverlongBarsUntouched(t *testing.T
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			bar := data.Candle{Interval: "1m", OpenTime: open, CloseTime: tc.close}
-			if got := row.normalizeShortClosedCandle(bar, tc.now); got != bar {
+			if got, keep := row.normalizeHistoricalCandle(bar, tc.now); got != bar || !keep {
 				t.Fatalf("bar was changed: %#v", got)
 			}
 		})
+	}
+}
+
+func TestShortHistoryPlaceholdersWithNoTradesAreDropped(t *testing.T) {
+	open := time.UnixMilli(1559941980000)
+	for _, closeMillis := range []int64{1559941993524, 1559941993540} {
+		row := binanceKline{8: []byte("0")}
+		bar := data.Candle{
+			Interval: "1m", OpenTime: open, CloseTime: time.UnixMilli(closeMillis + 1),
+			Open: "10", High: "10", Low: "10", Close: "10", Volume: "0.00000000",
+		}
+		if _, keep := row.normalizeHistoricalCandle(bar, open.Add(2*time.Minute)); keep {
+			t.Fatalf("kept short zero-trade placeholder: %#v", bar)
+		}
+		bar.CloseTime = open.Add(time.Minute)
+		if _, keep := row.normalizeHistoricalCandle(bar, open.Add(2*time.Minute)); !keep {
+			t.Fatal("dropped full-duration candle with zero volume")
+		}
 	}
 }

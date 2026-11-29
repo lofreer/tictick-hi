@@ -7,36 +7,30 @@ import (
 	"github.com/lofreer/tictick-hi/internal/decimal"
 )
 
-// Early Binance history can contain a zero-duration, zero-trade marker before a gap.
-func (row binanceKline) isHistoricalPlaceholder(candle data.Candle, now time.Time) bool {
-	if len(row) < 9 || !candle.OpenTime.Before(now) ||
-		candle.CloseTime.Before(candle.OpenTime) ||
-		candle.CloseTime.After(candle.OpenTime.Add(time.Millisecond)) ||
-		candle.Open != candle.High || candle.Open != candle.Low || candle.Open != candle.Close {
-		return false
-	}
-	trades, err := decodeInt64(row[8])
-	if err != nil || trades != 0 {
-		return false
-	}
-	volume, err := decimal.Parse(candle.Volume)
-	zero := decimal.Zero()
-	return err == nil && !volume.GreaterThan(zero) && !zero.GreaterThan(volume)
-}
-
-// Binance may end a bar early when trading is interrupted within a bucket.
-func (row binanceKline) normalizeShortClosedCandle(candle data.Candle, now time.Time) data.Candle {
-	if len(row) < 9 || !candle.CloseTime.After(candle.OpenTime) {
-		return candle
+// Binance can end a historical bucket early when trading is interrupted.
+func (row binanceKline) normalizeHistoricalCandle(candle data.Candle, now time.Time) (data.Candle, bool) {
+	if len(row) < 9 || candle.CloseTime.Before(candle.OpenTime) {
+		return candle, true
 	}
 	open, end, err := data.CandleWindowAt(candle.Interval, candle.OpenTime)
 	if err != nil || !open.Equal(candle.OpenTime) || end.After(now) || !candle.CloseTime.Before(end) {
-		return candle
+		return candle, true
 	}
 	trades, err := decodeInt64(row[8])
-	if err == nil && trades > 0 {
+	if err != nil {
+		return candle, true
+	}
+	if trades > 0 && candle.CloseTime.After(candle.OpenTime) {
 		candle.CloseTime = end
 		candle.IsClosed = true
+		return candle, true
 	}
-	return candle
+	if trades == 0 && candle.Open == candle.High && candle.Open == candle.Low && candle.Open == candle.Close {
+		volume, err := decimal.Parse(candle.Volume)
+		zero := decimal.Zero()
+		if err == nil && !volume.GreaterThan(zero) && !zero.GreaterThan(volume) {
+			return candle, false
+		}
+	}
+	return candle, true
 }
