@@ -129,38 +129,9 @@ func (store *Store) SaveDataSyncResult(ctx context.Context, result data.DataSync
 		return err
 	}
 
-	for _, candle := range result.Candles {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO market_candles (
-				exchange, symbol, interval, open_time, close_time,
-				open, high, low, close, volume, is_closed, updated_at
-			)
-			VALUES ($1, $2, $3, $4, $5, $6::numeric, $7::numeric, $8::numeric,
-			        $9::numeric, $10::numeric, $11, now())
-			ON CONFLICT (exchange, symbol, interval, open_time)
-			DO UPDATE SET
-				close_time = EXCLUDED.close_time,
-				open = EXCLUDED.open,
-				high = EXCLUDED.high,
-				low = EXCLUDED.low,
-				close = EXCLUDED.close,
-				volume = EXCLUDED.volume,
-				is_closed = EXCLUDED.is_closed,
-				updated_at = now()
-			WHERE EXCLUDED.is_closed OR (NOT market_candles.is_closed AND EXCLUDED.volume >= market_candles.volume)`,
-			candle.Exchange,
-			candle.Symbol,
-			candle.Interval,
-			candle.OpenTime,
-			candle.CloseTime,
-			candle.Open,
-			candle.High,
-			candle.Low,
-			candle.Close,
-			candle.Volume,
-			candle.IsClosed,
-		); err != nil {
-			return fmt.Errorf("upsert market candle: %w", err)
+	if len(result.Candles) > 0 {
+		if err := upsertSyncCandles(ctx, tx, result.Candles); err != nil {
+			return err
 		}
 	}
 

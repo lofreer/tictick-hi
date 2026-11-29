@@ -1,4 +1,4 @@
-// Reads data inventory directly from persisted closed market candles.
+// Reads exact inventory from transactionally maintained daily summaries.
 package postgres
 
 import (
@@ -11,9 +11,8 @@ import (
 func (store *Store) ListMarketCandleSeries(ctx context.Context) ([]data.MarketCandleSeries, error) {
 	rows, err := store.pool.Query(ctx, `
 		SELECT exchange, symbol, interval,
-		       MIN(open_time), MAX(close_time), COUNT(*), MAX(updated_at)
-		  FROM market_candles
-		 WHERE is_closed
+		       MIN(first_open_time), MAX(last_close_time), SUM(candle_count)::bigint, MAX(last_updated_at)
+		  FROM market_candle_daily_inventory
 		 GROUP BY exchange, symbol, interval
 		 ORDER BY exchange, symbol, interval`)
 	if err != nil {

@@ -56,6 +56,9 @@ func (store *Store) DeleteDataSyncSeries(ctx context.Context, id string) error {
 		return fmt.Errorf("delete sync series tasks: %w", err)
 	}
 
+	if err := lockCandleInventory(ctx, tx, exchange, symbol, interval); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 		DELETE FROM market_candles WHERE exchange = $1 AND symbol = $2 AND interval = $3
 	`, exchange, symbol, interval); err != nil {

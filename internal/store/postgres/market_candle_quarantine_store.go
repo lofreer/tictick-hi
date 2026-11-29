@@ -27,6 +27,9 @@ func (store *Store) QuarantineMarketCandleInvalidIssues(
 		return data.MarketCandleQuarantineResult{}, fmt.Errorf("begin quarantine market candle invalid issues: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	if err := lockCandleInventory(ctx, tx, request.Exchange, request.Symbol, request.Interval); err != nil {
+		return data.MarketCandleQuarantineResult{}, err
+	}
 
 	result := data.MarketCandleQuarantineResult{
 		Quarantined:     []data.MarketCandleQuarantineRecord{},
