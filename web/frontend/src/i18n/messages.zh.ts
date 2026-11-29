@@ -124,7 +124,7 @@ export const zhCNMessages: Record<string, string> = {
   "overview.notificationAlert": "存在失败通知，需要重试或检查通道。",
   "overview.notifications": "通知",
   "overview.notificationsDetail": "失败 {failed} / 待处理 {pending}",
-  "overview.marketChartThrough": "数据截至 {time}",
+  "overview.marketChartThrough": "最新 K 线开盘于 {time}",
   "overview.marketChart": "市场行情",
   "overview.openResearch": "打开研究",
   "overview.marketChartEmpty": "暂无已同步的 K 线",

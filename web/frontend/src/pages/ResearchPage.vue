@@ -156,7 +156,7 @@
               @retry="loadCandles"
             />
             <LoadingState v-else-if="candlesLoading" />
-            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :empty-title="t('research.chartEmpty')" />
+            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :live="followsLatest" :empty-title="t('research.chartEmpty')" />
           </div>
         </div>
       </section>
@@ -214,7 +214,7 @@ const {
   chartMarkers,
   currentMarketInstrumentSyncStatus,
   exchange,
-  applyTimeRange,
+  followsLatest,  applyTimeRange,
   gapDetailsTask,
   interval,
   loadCandles,

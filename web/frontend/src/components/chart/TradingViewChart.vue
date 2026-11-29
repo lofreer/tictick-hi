@@ -45,6 +45,7 @@ import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanv
 import { createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, type ChartReadout } from "./chartReadout";
+import { liveChartRange } from "./liveChartRange";
 import { positiveFloor, readClientHeight, readClientWidth, readPixelSize } from "./chartSizing";
 import "./TradingViewChart.css";
 
@@ -53,6 +54,7 @@ const props = defineProps<{
   emptyTitle: string;
   markers?: ChartMarker[];
   indicators?: ResearchIndicators;
+  live?: boolean;
 }>();
 
 const themeStore = useThemeStore();
@@ -151,19 +153,13 @@ onBeforeUnmount(() => {
 
 watch(
   () => props.data,
-  () => syncData(),
+  (_, previous) => syncData(previous),
   { deep: true },
 );
 
-watch(() => props.indicators, () => {
-  syncIndicators();
-}, { deep: true });
+watch(() => props.indicators, syncIndicators, { deep: true });
 
-watch(
-  () => props.markers,
-  () => syncMarkers(),
-  { deep: true },
-);
+watch(() => props.markers, syncMarkers, { deep: true });
 
 watch(
   () => themeStore.mode,
@@ -172,7 +168,9 @@ watch(
     configurePriceScales();
   },
 );
-function syncData() {
+function syncData(previous?: ChartCandle[]) {
+  const timeScale = chart?.timeScale();
+  const range = props.live && previous?.length ? timeScale?.getVisibleLogicalRange() : null;
   const candleData: CandlestickData[] = props.data.map((item) => ({
     time: item.time as Time,
     open: item.open,
@@ -190,7 +188,9 @@ function syncData() {
   volumeSeries?.setData(volumeData);
   syncIndicators();
   syncMarkers();
-  fitChartContent(candleData.length);
+  const updated = range && previous ? liveChartRange(range, previous, props.data) : null;
+  if (updated) timeScale?.setVisibleLogicalRange(updated);
+  else fitChartContent(candleData.length);
 }
 function syncIndicators() {
   indicatorSeries?.sync(props.data, props.indicators);

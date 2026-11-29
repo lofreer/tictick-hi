@@ -26,10 +26,11 @@ import { dataHealthFilterFromQuery, dataHealthQueryValue, taskMatchesDataHealthF
 import { loadResearchTaskSnapshots } from "@/composables/researchTaskSnapshots";
 import { retryResearchSyncTask, toggleResearchRealtimeTask, toggleResearchSyncTask } from "@/composables/researchTaskCommandActions";
 import { createResearchDataSyncTask } from "@/composables/researchTaskCreateActions";
+import { useResearchCandles } from "@/composables/useResearchCandles";
 import { useMarketInstrumentSyncStatuses } from "@/composables/useMarketInstrumentSyncStatuses";
 import { useMarketSymbolNormalization } from "@/composables/useMarketSymbolNormalization";
 import { dataApi } from "@/services/api/data";
-import type { CandleResult, ChartCandle, DataSyncGapList, DataSyncGapRepairResult, DataSyncTask } from "@/types/app";
+import type { DataSyncGapList, DataSyncGapRepairResult, DataSyncTask } from "@/types/app";
 import { coerceSymbolForExchange, isSymbolFormatForExchange, normalizeSymbolInput } from "@/utils/marketSymbols";
 
 export function useResearchWorkspace({ dataOnly = false } = {}) {
@@ -47,11 +48,17 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   const candleWindowCursor = ref(initialCandleWindowCursor);
   const candleWindowFrom = ref(initialCandleWindowCursor ? "" : readOptionalQuery(route.query.from));
   const candleWindowTo = ref(initialCandleWindowCursor ? "" : readOptionalQuery(route.query.to));
+  const followsLatest = computed(() => !candleWindowFrom.value && !candleWindowTo.value && !candleWindowCursor.value);
+  const { candleResult, candles, candlesError, candlesLoading, loadCandles } = useResearchCandles({
+    query: () => isSymbolFormatForExchange(exchange.value, symbol.value)
+      ? candleQuery(exchange.value, normalizeSymbolInput(symbol.value), interval.value,
+          candleWindowFrom.value, candleWindowTo.value, candleWindowCursor.value)
+      : null,
+    shouldPoll: () => !dataOnly && followsLatest.value,
+    t,
+  });
   const tasks = ref<DataSyncTask[]>([]);
-  const candles = ref<ChartCandle[]>([]);
-  const candleResult = ref<CandleResult | null>(null);
   const tasksLoading = ref(false);
-  const candlesLoading = ref(false);
   const createLoading = ref(false);
   const repairGapLoading = ref(false);
   const repairTaskGapsLoadingId = ref("");
@@ -64,7 +71,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   const taskGapRepairNoticeType = ref<"success" | "error" | "warning" | "default">("default");
   const taskGapRepairResult = ref<DataSyncGapRepairResult | null>(null);
   const tasksError = ref("");
-  const candlesError = ref("");
   const createModalOpen = ref(false);
   const selectedChartTask = ref<DataSyncTask | null>(null);
   const dataHealthFilter = ref(dataHealthFilterFromQuery(route.query.dataHealth));
@@ -139,36 +145,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   }
 
   async function loadRepairTaskSnapshots(ids: string[]) { return loadResearchTaskSnapshots(ids, { gapDetailsTask, selectedChartTask, tasks }); }
-
-  async function loadCandles() {
-    candlesLoading.value = true;
-    candlesError.value = "";
-    try {
-      if (!isSymbolFormatForExchange(exchange.value, symbol.value)) {
-        candles.value = [];
-        candleResult.value = null;
-        candlesError.value = t("research.invalidSymbolFormat");
-        return;
-      }
-
-      const result = await dataApi.getCandles(candleQuery(
-        exchange.value,
-        normalizeSymbolInput(symbol.value),
-        interval.value,
-        candleWindowFrom.value,
-        candleWindowTo.value,
-        candleWindowCursor.value,
-      ));
-      candleResult.value = result;
-      candles.value = result.candles;
-    } catch (error) {
-      candles.value = [];
-      candleResult.value = null;
-      candlesError.value = errorMessage(error, t("research.candlesLoadFailed"));
-    } finally {
-      candlesLoading.value = false;
-    }
-  }
 
   function openCreateTask(source?: Pick<DataSyncTask, "exchange" | "symbol" | "interval">) {
     createForm.exchange = source?.exchange ?? exchange.value;
@@ -371,6 +347,7 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     deleteTask,
     exchange,
     filteredTasks,
+    followsLatest,
     applyTimeRange,
     gapDetails,
     gapDetailsError,

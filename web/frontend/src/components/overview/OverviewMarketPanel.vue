@@ -3,7 +3,7 @@
     <header class="overview-market__header">
       <div>
         <h2 id="overview-market-title">{{ t("overview.marketChart") }}</h2>
-        <p v-if="selection">{{ t("overview.marketChartThrough", { time: coverageEnd }) }}</p>
+        <p v-if="coverageEnd">{{ t("overview.marketChartThrough", { time: coverageEnd }) }}</p>
       </div>
       <div v-if="selection" class="overview-market__actions">
         <NSelect
@@ -24,7 +24,7 @@
       <RouterLink v-if="!loading && !error" class="overview-market__link" :to="{ name: 'data' }">{{ t("marketData.nav") }}</RouterLink>
     </div>
     <div v-else class="overview-market__chart" data-chart-viewport="fixed">
-      <TradingViewChart :data="candles" :empty-title="t('overview.marketChartEmpty')" />
+      <TradingViewChart :data="candles" live :empty-title="t('overview.marketChartEmpty')" />
     </div>
   </section>
 </template>
@@ -38,6 +38,7 @@ import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
+import { useCandlePolling } from "@/composables/useCandlePolling";
 import { dataApi } from "@/services/api/data";
 import type { MarketCandleSeries } from "@/types/api.generated";
 import type { ChartCandle } from "@/types/app";
@@ -56,7 +57,8 @@ const options = computed(() => series.value.map((row) => ({
   label: `${row.symbol} · ${row.interval} · ${row.exchange === "okx" ? "OKX" : "Binance"}`,
 })));
 const coverageEnd = computed(() => {
-  const date = selection.value ? new Date(selection.value.to) : null;
+  const latest = candles.value.at(-1);
+  const date = latest ? new Date(latest.time * 1000) : null;
   return date ? new Intl.DateTimeFormat(locale.value, {
     timeZone: "Asia/Shanghai", dateStyle: "medium", timeStyle: "short",
   }).format(date) + " UTC+8" : "";
@@ -82,10 +84,12 @@ async function reload() {
   await loadMarket(true, selection.value);
 }
 
-async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeries) {
+async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeries, background = false) {
   const id = ++requestId;
-  loading.value = true;
-  error.value = "";
+  if (!background) {
+    loading.value = true;
+    error.value = "";
+  }
   try {
     if (refreshInventory) {
       const inventory = await dataApi.listCandleSeries();
@@ -99,16 +103,23 @@ async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeri
     const result = selected ? await dataApi.getCandles({
       exchange: selected.exchange, symbol: selected.symbol, interval: selected.interval, limit: 320,
     }) : null;
-    if (id === requestId) candles.value = result?.candles ?? [];
+    if (id === requestId) {
+      error.value = "";
+      const next = result?.candles ?? [];
+      if (!background || JSON.stringify(next) !== JSON.stringify(candles.value)) candles.value = next;
+    }
   } catch {
-    if (id === requestId) error.value = t("overview.marketChartLoadFailed");
+    if (id === requestId && !background) error.value = t("overview.marketChartLoadFailed");
   } finally {
-    if (id === requestId) loading.value = false;
+    if (id === requestId && !background) loading.value = false;
   }
 }
 
 watch(() => props.refreshKey, reload, { immediate: true });
 onBeforeUnmount(() => { requestId++; });
+useCandlePolling(async () => {
+  if (!loading.value) await loadMarket(!selection.value, selection.value, true);
+});
 </script>
 
 <style scoped>

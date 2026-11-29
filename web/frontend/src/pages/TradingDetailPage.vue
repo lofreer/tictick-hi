@@ -20,7 +20,7 @@
         <div class="kline-chart-frame__viewport trading-detail-chart-viewport" data-chart-viewport="fixed">
           <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles" />
           <LoadingState v-else-if="candlesLoading" />
-          <TradingViewChart v-else :data="candles" :markers="chartMarkers" :empty-title="t('trading.chartEmpty')" />
+          <TradingViewChart v-else :data="candles" live :markers="chartMarkers" :empty-title="t('trading.chartEmpty')" />
         </div>
       </section>
 
@@ -122,7 +122,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
 import { NButton, NTabPane, NTabs, NTag } from "naive-ui";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -131,6 +131,7 @@ import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { useCandlePolling } from "@/composables/useCandlePolling";
 import { dataApi } from "@/services/api/data";
 import { tradingApi } from "@/services/api/trading";
 import { appColors } from "@/theme/tokens";
@@ -231,22 +232,41 @@ async function loadDetail() {
   }
 }
 
+let candleRequest = 0;
+onUnmounted(() => { candleRequest++; });
+
+useCandlePolling(async () => {
+  if (!taskLoading.value && !candlesLoading.value) await fetchCandles(true);
+});
+
 async function loadCandles() {
-  if (!task.value) return;
-  candlesLoading.value = true;
-  candlesError.value = "";
+  await fetchCandles(false);
+}
+
+async function fetchCandles(background: boolean) {
+  const current = task.value;
+  if (!current) return;
+  const id = ++candleRequest;
+  if (!background) {
+    candlesLoading.value = true;
+    candlesError.value = "";
+  }
   try {
-    candles.value = await dataApi.listCandles({
-      exchange: task.value.exchange,
-      symbol: task.value.symbol,
-      interval: task.value.interval,
+    const next = await dataApi.listCandles({
+      exchange: current.exchange,
+      symbol: current.symbol,
+      interval: current.interval,
       limit: 1000,
     });
+    if (id !== candleRequest || task.value !== current) return;
+    candlesError.value = "";
+    if (!background || JSON.stringify(next) !== JSON.stringify(candles.value)) candles.value = next;
   } catch (loadError) {
+    if (background || id !== candleRequest || task.value !== current) return;
     candles.value = [];
     candlesError.value = errorMessage(loadError, t("research.candlesLoadFailed"));
   } finally {
-    candlesLoading.value = false;
+    if (id === candleRequest && !background) candlesLoading.value = false;
   }
 }
 

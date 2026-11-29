@@ -124,7 +124,7 @@ export const enUSMessages: Record<string, string> = {
   "overview.notificationAlert": "Failed notifications need retry or channel inspection.",
   "overview.notifications": "Notifications",
   "overview.notificationsDetail": "Failed {failed} / pending {pending}",
-  "overview.marketChartThrough": "Data through {time}",
+  "overview.marketChartThrough": "Latest candle opened at {time}",
   "overview.marketChart": "Market chart",
   "overview.openResearch": "Open research",
   "overview.marketChartEmpty": "No synced candles yet",
