@@ -10,7 +10,6 @@ import {
 import { i18n } from "@/i18n";
 import { backtestsApi } from "@/services/api/backtests";
 import { marketApi } from "@/services/api/market";
-import { strategiesApi } from "@/services/api/strategies";
 import { tradingApi } from "@/services/api/trading";
 import type { StrategyDefinition, StrategyParamSpec } from "@/types/app";
 

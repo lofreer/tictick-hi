@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
 import { i18n } from "@/i18n";
 import { dataApi } from "@/services/api/data";
-import { marketApi } from "@/services/api/market";
 import type { DataSyncTask } from "@/types/app";
 
 const dataApiMocks = vi.hoisted(() => ({

@@ -195,7 +195,6 @@ import { useI18n } from "vue-i18n";
 import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import { defaultMACDPeriods, movingAveragePresets } from "@/components/chart/researchIndicators";
-import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import MarketSymbolAutoComplete from "@/components/market/MarketSymbolAutoComplete.vue";

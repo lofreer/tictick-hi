@@ -91,7 +91,7 @@ import { Eye, Radio, RadioOff, RefreshCw, RefreshCwOff, RotateCcw, Trash2 } from
 import { NButton, NDataTable, NDatePicker, NForm, NFormItem, NInput, NModal, NSelect, NSpace, NTag, type DataTableColumns } from "naive-ui";
 import { computed, h, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -115,7 +115,6 @@ const {
   loadTasks, openCreateTask, retryTask, tasks, tasksError, tasksLoading, toggleRealtime, toggleSync,
 } = useResearchWorkspace({ dataOnly: true });
 const intervalOptions = marketIntervalOptions();
-const router = useRouter();
 const route = useRoute();
 const { locale, t } = useI18n();
 const exchange = ref("");
