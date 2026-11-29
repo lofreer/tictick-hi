@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChartCandle } from "@/types/app";
-import { calculateIndicator } from "./researchIndicators";
+import { calculateIndicator, movingAveragePresets } from "./researchIndicators";
 
 function candle(minute: number, close: number, isClosed = true): ChartCandle {
   return { time: minute * 60, open: close, high: close, low: close, close, volume: 0, isClosed };
 }
 
 describe("research indicators", () => {
+  it.each(movingAveragePresets)("uses a rolling closing-price average for MA $period", ({ period }) => {
+    const candles = Array.from({ length: period + 1 }, (_, index) => candle(index, index + 1));
+    candles.push(candle(period + 2, 10), candle(period + 3, 99, false), candle(period + 4, 20));
+    const points = calculateIndicator(candles, "1m", period, "ma");
+    expect(points[period - 2].value).toBeUndefined();
+    expect(points[period - 1].value).toBe((period + 1) / 2);
+    expect(points[period].value).toBe((period + 3) / 2);
+    expect(points.slice(period + 1).map(({ value }) => value)).toEqual([undefined, undefined, undefined]);
+  });
+
   it("seeds EMA from its initial average and starts a fresh warmup after a gap or open candle", () => {
     const candles = [
       candle(0, 3), candle(1, 6), candle(2, 9), candle(4, 12),

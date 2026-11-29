@@ -1,9 +1,10 @@
 import { LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 
 import type { ChartCandle } from "@/types/app";
-import { calculateIndicator, type ResearchIndicators } from "./researchIndicators";
+import { calculateIndicator, movingAveragePresets, type ResearchIndicators } from "./researchIndicators";
 
 const definitions = [
+  ...movingAveragePresets.map(({ key, color }) => ({ key, color, kind: "ma", name: "MA", pane: 0 } as const)),
   { key: "fastEMA", kind: "ema", name: "EMA", color: "#6366f1", pane: 0 },
   { key: "slowEMA", kind: "ema", name: "EMA", color: "#d99117", pane: 0 },
   { key: "rsi", kind: "rsi", name: "RSI", color: "#a855f7", pane: 1 },

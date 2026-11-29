@@ -12,6 +12,11 @@
             <NButton size="small">{{ t("research.indicators") }}</NButton>
           </template>
           <div class="research-indicator-settings">
+            <template v-for="average in movingAverages" :key="average.key">
+              <NCheckbox v-model:checked="average.enabled">MA {{ average.period ?? average.defaultPeriod }}</NCheckbox>
+              <NInputNumber v-model:value="average.period" :min="2" :max="200" :precision="0" size="small"
+                :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
+            </template>
             <NCheckbox v-model:checked="showFastEMA">{{ t("research.fastEMA") }}</NCheckbox>
             <NInputNumber v-model:value="fastEMA" :min="2" :max="200" :precision="0" size="small"
               :disabled="!showFastEMA" :input-props="{ 'aria-label': t('research.fastEMA') }" />
@@ -191,6 +196,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
+import { movingAveragePresets } from "@/components/chart/researchIndicators";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
@@ -242,6 +248,12 @@ const {
   tasks,
   viewTaskGaps,
 } = useResearchWorkspace();
+const movingAverages = ref(movingAveragePresets.map(({ key, period }) => ({
+  key,
+  defaultPeriod: period,
+  period: period as number | null,
+  enabled: true,
+})));
 const showFastEMA = ref(true);
 const showSlowEMA = ref(true);
 const showRSI = ref(true);
@@ -250,6 +262,7 @@ const slowEMA = ref<number | null>(50);
 const rsiPeriod = ref<number | null>(14);
 const indicators = computed(() => ({
   interval: interval.value,
+  ...Object.fromEntries(movingAverages.value.map(({ key, enabled, period }) => [key, enabled ? period : null])),
   fastEMA: showFastEMA.value ? fastEMA.value : null,
   slowEMA: showSlowEMA.value ? slowEMA.value : null,
   rsi: showRSI.value ? rsiPeriod.value : null,
