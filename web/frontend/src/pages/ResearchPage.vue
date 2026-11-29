@@ -9,27 +9,6 @@
         <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
         <NPopover trigger="click" placement="bottom-end">
           <template #trigger>
-            <NButton size="small">{{ t("research.indicators") }}</NButton>
-          </template>
-          <div class="research-indicator-settings">
-            <template v-for="average in movingAverages" :key="average.key">
-              <NCheckbox v-model:checked="average.enabled">MA {{ average.period ?? average.defaultPeriod }}</NCheckbox>
-              <NInputNumber v-model:value="average.period" :min="2" :max="200" :precision="0" size="small"
-                :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
-            </template>
-            <NCheckbox v-model:checked="showFastEMA">{{ t("research.fastEMA") }}</NCheckbox>
-            <NInputNumber v-model:value="fastEMA" :min="2" :max="200" :precision="0" size="small"
-              :disabled="!showFastEMA" :input-props="{ 'aria-label': t('research.fastEMA') }" />
-            <NCheckbox v-model:checked="showSlowEMA">{{ t("research.slowEMA") }}</NCheckbox>
-            <NInputNumber v-model:value="slowEMA" :min="2" :max="200" :precision="0" size="small"
-              :disabled="!showSlowEMA" :input-props="{ 'aria-label': t('research.slowEMA') }" />
-            <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
-            <NInputNumber v-model:value="rsiPeriod" :min="2" :max="200" :precision="0" size="small"
-              :disabled="!showRSI" :input-props="{ 'aria-label': 'RSI' }" />
-          </div>
-        </NPopover>
-        <NPopover trigger="click" placement="bottom-end">
-          <template #trigger>
             <NButton
               quaternary circle size="small" class="research-data-details"
               :title="t('research.dataDetails')" :aria-label="t('research.dataDetails')"
@@ -141,6 +120,27 @@
                 :options="intervalOptions"
                 size="small"
               />
+              <NPopover trigger="click" placement="bottom-start">
+                <template #trigger>
+                  <NButton class="research-indicators-button" size="small" secondary>{{ t("research.indicators") }}</NButton>
+                </template>
+                <div class="research-indicator-settings">
+                  <template v-for="average in movingAverages" :key="average.key">
+                    <NCheckbox v-model:checked="average.enabled">MA {{ average.period ?? average.defaultPeriod }}</NCheckbox>
+                    <NInputNumber v-model:value="average.period" :min="2" :max="200" :precision="0" size="small"
+                      :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
+                  </template>
+                  <NCheckbox v-model:checked="showFastEMA">{{ t("research.fastEMA") }}</NCheckbox>
+                  <NInputNumber v-model:value="fastEMA" :min="2" :max="200" :precision="0" size="small"
+                    :disabled="!showFastEMA" :input-props="{ 'aria-label': t('research.fastEMA') }" />
+                  <NCheckbox v-model:checked="showSlowEMA">{{ t("research.slowEMA") }}</NCheckbox>
+                  <NInputNumber v-model:value="slowEMA" :min="2" :max="200" :precision="0" size="small"
+                    :disabled="!showSlowEMA" :input-props="{ 'aria-label': t('research.slowEMA') }" />
+                  <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
+                  <NInputNumber v-model:value="rsiPeriod" :min="2" :max="200" :precision="0" size="small"
+                    :disabled="!showRSI" :input-props="{ 'aria-label': 'RSI' }" />
+                </div>
+              </NPopover>
             </div>
             <NButton
               class="research-expand-button"

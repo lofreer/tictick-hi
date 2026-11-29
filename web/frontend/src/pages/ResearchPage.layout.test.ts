@@ -183,6 +183,7 @@ describe("ResearchPage chart layout contract", () => {
   });
 
   it("refreshes the latest candle window and loads earlier candles by chart interaction", () => {
+    expect(source).toMatch(/class="research-source-controls"[\s\S]*?v-model:value="interval"[\s\S]*?class="research-indicators-button"/);
     expect(source).not.toContain("ResearchWindowControls");
     expect(source).toContain('applyTimeRange("latest")');
     expect(source).toContain('@load-earlier="loadEarlierCandles"');
