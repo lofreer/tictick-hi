@@ -3,6 +3,7 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.symbol": "Symbol",
     "research.dataDetails": "Chart data details",
     "research.loadingEarlierCandles": "Loading earlier candles…",
+    "research.highLow": "Swing highs and lows",
     "research.indicators": "Indicators",
     "research.interval": "Interval",
     "research.marketStatus": "Market status",

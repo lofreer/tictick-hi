@@ -190,13 +190,13 @@ function syncData(previous?: ChartCandle[]) {
   series?.setData(candleData);
   volumeSeries?.setData(volumeData);
   syncIndicators();
-  syncMarkers();
   const updated = range && previous ? liveChartRange(range, previous, props.data) : null;
   if (updated) timeScale?.setVisibleLogicalRange(updated);
   else fitChartContent(candleData.length);
 }
 function syncIndicators() {
   indicatorSeries?.sync(props.data, props.indicators);
+  syncMarkers();
   updateReadout(props.data.at(-1));
 }
 function handleCrosshairMove(param: MouseEventParams<Time>) {
@@ -224,11 +224,11 @@ function configurePriceScales() {
 }
 
 function syncMarkers() {
-  const markerData: SeriesMarker<Time>[] = (props.markers ?? []).map((marker) => ({
+  const markerData: SeriesMarker<Time>[] = (props.markers ?? []).concat(indicatorSeries?.markers() ?? []).map((marker) => ({
     ...marker,
     time: marker.time as Time,
   }));
-  markerPlugin?.setMarkers(markerData);
+  markerPlugin?.setMarkers(markerData.sort((left, right) => Number(left.time) - Number(right.time)));
 }
 
 function fitChartContent(dataLength: number) {

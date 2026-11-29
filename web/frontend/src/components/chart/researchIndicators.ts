@@ -13,6 +13,7 @@ type MovingAverageKey = (typeof movingAveragePresets)[number]["key"];
 export type ResearchIndicators = Partial<Record<MovingAverageKey, number | null>> & {
   interval: string;
   macd?: MACDPeriods | null;
+  highLow?: boolean;
   rsi: number | null;
 };
 

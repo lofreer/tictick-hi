@@ -1,6 +1,7 @@
 import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 
-import type { ChartCandle } from "@/types/app";
+import type { ChartCandle, ChartMarker } from "@/types/app";
+import { calculateHighLow } from "./highLowIndicator";
 import { calculateIndicator, calculateMACD, movingAveragePresets, type IndicatorPoint, type ResearchIndicators } from "./researchIndicators";
 
 const macdColor = "#6366f1";
@@ -15,6 +16,8 @@ type IndicatorKey = (typeof definitions)[number]["key"];
 
 export function createChartIndicators(chart: IChartApi) {
   const seriesByKey = new Map<IndicatorKey, ISeriesApi<"Line">>();
+  let highLowLine: ISeriesApi<"Line"> | undefined;
+  let highLowMarkers: ChartMarker[] = [];
   let macdSeries: {
     macd: ISeriesApi<"Line">;
     signal: ISeriesApi<"Line">;
@@ -52,6 +55,16 @@ export function createChartIndicators(chart: IChartApi) {
       setLine(key, label, color, series, calculateIndicator(candles, options.interval, period, kind));
     }
     syncMACD(candles, options);
+    if (options?.highLow) {
+      const highLow = calculateHighLow(candles, options.interval);
+      highLowLine ??= chart.addSeries(LineSeries, { color: "#f0b90b", lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+      highLowLine.setData(highLow.line.map(({ time, value }) => value === undefined ? { time: time as Time } : { time: time as Time, value }));
+      highLowMarkers = highLow.markers;
+    } else if (highLowLine) {
+      chart.removeSeries(highLowLine);
+      highLowLine = undefined;
+      highLowMarkers = [];
+    }
   }
 
   function syncMACD(candles: ChartCandle[], options?: ResearchIndicators) {
@@ -100,5 +113,5 @@ export function createChartIndicators(chart: IChartApi) {
     }));
   }
 
-  return { sync, at };
+  return { sync, at, markers: () => highLowMarkers };
 }

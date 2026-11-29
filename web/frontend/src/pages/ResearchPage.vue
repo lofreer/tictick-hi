@@ -130,6 +130,7 @@
                     <NInputNumber v-model:value="average.period" :min="2" :max="200" :precision="0" size="small"
                       :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
                   </template>
+                  <NCheckbox v-model:checked="showHighLow" class="research-high-low-option">{{ t("research.highLow") }}</NCheckbox>
                   <NCheckbox v-model:checked="showMACD">MACD</NCheckbox>
                   <span>{{ defaultMACDPeriods.fast }} / {{ defaultMACDPeriods.slow }} / {{ defaultMACDPeriods.signal }}</span>
                   <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
@@ -250,12 +251,14 @@ const movingAverages = ref(movingAveragePresets.map(({ key, period }) => ({
   period: period as number | null,
   enabled: true,
 })));
+const showHighLow = ref(false);
 const showMACD = ref(true);
 const showRSI = ref(true);
 const rsiPeriod = ref<number | null>(14);
 const indicators = computed(() => ({
   interval: interval.value,
   ...Object.fromEntries(movingAverages.value.map(({ key, enabled, period }) => [key, enabled ? period : null])),
+  highLow: showHighLow.value,
   macd: showMACD.value ? defaultMACDPeriods : null,
   rsi: showRSI.value ? rsiPeriod.value : null,
 }));
@@ -366,5 +369,8 @@ function formatWindowTime(value: string) {
   grid-template-columns: max-content 92px;
   align-items: center;
   gap: 8px 12px;
+}
+.research-high-low-option {
+  grid-column: 1 / -1;
 }
 </style>
