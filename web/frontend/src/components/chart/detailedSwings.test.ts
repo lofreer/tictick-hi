@@ -12,26 +12,26 @@ const warmup = Array.from({ length: 14 }, (_, index) => candle(index));
 it("confirms local highs and lows on a later close and keeps previously confirmed points", () => {
   const bars = [
     ...warmup, candle(14, 103), candle(15, 102), candle(16, 99), candle(17, 101),
-    candle(18, 98), candle(19, 98.8), candle(20, 101),
+    candle(18, 99), candle(19, 98), candle(20, 98.8), candle(21, 101),
   ];
   const early = calculateDetailedSwings(bars.slice(0, -1), "1m");
   const complete = calculateDetailedSwings(bars, "1m");
   expect(early).toHaveLength(1);
   expect(complete).toEqual([
     expect.objectContaining({ time: 14 * 60, position: "aboveBar", confirmedAt: 16 * 60 }),
-    expect.objectContaining({ time: 18 * 60, position: "belowBar", confirmedAt: 21 * 60 }),
+    expect.objectContaining({ time: 19 * 60, position: "belowBar", confirmedAt: 22 * 60 }),
   ]);
   expect(complete[0]).toEqual(early[0]);
 });
 
-it("suppresses a tight reversal and keeps seeking the opposite swing afterward", () => {
+it("skips a swing four bars away and accepts one five bars away", () => {
   const bars = [
     ...warmup, candle(14, 103), candle(15, 102), candle(16, 99), candle(17, 102),
-    candle(18, 99), candle(19, 101.5),
+    candle(18, 97), candle(19, 99), candle(20, 102.5),
   ];
   const swings = calculateDetailedSwings(bars, "1m");
   expect(swings.map(({ time, position }) => [time, position])).toEqual([
-    [14 * 60, "aboveBar"], [18 * 60, "belowBar"],
+    [14 * 60, "aboveBar"], [19 * 60, "belowBar"],
   ]);
 });
 

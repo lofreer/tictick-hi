@@ -4,7 +4,7 @@ import { nextMarketCandleTime } from "@/utils/marketIntervals";
 const atrPeriod = 14;
 const reversalMultiple = 2.25;
 const minimumReversal = 0.0075;
-const minimumBarsBetweenSwings = 4;
+const minimumBarsBetweenSwings = 5;
 
 type Candidate = { candle: ChartCandle; threshold: number; index: number };
 type ConfirmedSwing = ChartMarker & { confirmedAt: number };
