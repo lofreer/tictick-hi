@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -138,6 +139,20 @@ func (repository *fakeRepository) DeleteDataSyncTask(_ context.Context, id strin
 		}
 	}
 	return data.ErrNotFound
+}
+
+func (repository *fakeRepository) DeleteDataSyncSeries(ctx context.Context, id string) error {
+	target, err := repository.GetDataSyncTask(ctx, id)
+	if err != nil {
+		return err
+	}
+	repository.tasks = slices.DeleteFunc(repository.tasks, func(task data.DataSyncTask) bool {
+		return task.Exchange == target.Exchange && task.Symbol == target.Symbol && task.Interval == target.Interval
+	})
+	repository.candles = slices.DeleteFunc(repository.candles, func(candle data.Candle) bool {
+		return candle.Exchange == target.Exchange && candle.Symbol == target.Symbol && candle.Interval == target.Interval
+	})
+	return nil
 }
 
 func (repository *fakeRepository) RetryDataSyncTask(

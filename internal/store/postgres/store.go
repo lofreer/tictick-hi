@@ -153,16 +153,9 @@ func (store *Store) GetDataSyncTask(ctx context.Context, id string) (data.DataSy
 
 func (store *Store) DeleteDataSyncTask(ctx context.Context, id string) error {
 	commandTag, err := store.pool.Exec(ctx, leaseTransitionUpdateSQL(leaseTransitionUpdate{
-		resource: dataSyncTaskLease,
-		assignments: []string{
-			"status = $2",
-			"sync_enabled = false",
-			"realtime_enabled = false",
-			"next_attempt_at = NULL",
-			"finished_at = COALESCE(finished_at, now())",
-			"deleted_at = COALESCE(deleted_at, now())",
-		},
-		where: "id = $1 AND deleted_at IS NULL",
+		resource:    dataSyncTaskLease,
+		assignments: deleteDataSyncTaskAssignments("$2"),
+		where:       "id = $1 AND deleted_at IS NULL",
 	}),
 		id,
 		data.TaskStatusCancelled,

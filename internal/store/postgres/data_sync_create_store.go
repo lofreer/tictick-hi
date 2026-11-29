@@ -29,9 +29,7 @@ func (store *Store) CreateDataSyncTask(
 	}
 	defer tx.Rollback(ctx)
 
-	// Serialize creation for one series, including concurrent API requests.
-	lockKey := "data-sync-create:" + task.Exchange + ":" + task.Symbol + ":" + task.Interval
-	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", lockKey); err != nil {
+	if err := lockDataSyncSeries(ctx, tx, task.Exchange, task.Symbol, task.Interval); err != nil {
 		return data.DataSyncTask{}, err
 	}
 	var exists bool
@@ -62,4 +60,13 @@ func (store *Store) CreateDataSyncTask(
 		return data.DataSyncTask{}, err
 	}
 	return created, nil
+}
+
+// Serialize changes that create or remove sync tasks for the same candle series.
+func lockDataSyncSeries(ctx context.Context, tx pgx.Tx, exchange, symbol, interval string) error {
+	key := "data-sync-create:" + exchange + ":" + symbol + ":" + interval
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", key); err != nil {
+		return fmt.Errorf("lock data sync series: %w", err)
+	}
+	return nil
 }

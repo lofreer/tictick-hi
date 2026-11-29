@@ -29,6 +29,18 @@ func (server *Server) handleDataTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if len(parts) == 5 && parts[4] == "series" {
+		if r.Method != http.MethodDelete {
+			writeMethodNotAllowed(w, http.MethodDelete)
+			return
+		}
+		if err := server.repository.DeleteDataSyncSeries(r.Context(), parts[3]); err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if len(parts) == 5 && parts[4] == "retry" {
 		if r.Method != http.MethodPost {
 			writeMethodNotAllowed(w, http.MethodPost)

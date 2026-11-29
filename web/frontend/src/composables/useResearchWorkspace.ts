@@ -214,7 +214,7 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     });
   }
 
-  function deleteTask(task: DataSyncTask) {
+  function deleteTask(task: DataSyncTask, refreshInventory?: () => Promise<void>) {
     const market = `${task.exchange} / ${task.symbol} / ${task.interval}`;
     dialog.warning({
       title: t("research.deleteConfirmTitle"),
@@ -224,7 +224,7 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
       onPositiveClick: () => runAction(async () => {
         await dataApi.deleteTask(task.id);
         message.success(t("research.taskDeleted"));
-        await loadTasks();
+        await Promise.all([loadTasks(), refreshInventory?.()]);
       }),
     });
   }

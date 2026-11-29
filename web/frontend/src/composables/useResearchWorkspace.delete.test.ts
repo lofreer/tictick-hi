@@ -77,12 +77,13 @@ describe("useResearchWorkspace delete task", () => {
     await flushPromises();
     dataApiMocks.listTasks.mockClear();
 
-    workspace.deleteTask(dataSyncTask({ id: "dst_delete" }));
+    const refreshInventory = vi.fn().mockResolvedValue(undefined);
+    workspace.deleteTask(dataSyncTask({ id: "dst_delete" }), refreshInventory);
 
     expect(dataApi.deleteTask).not.toHaveBeenCalled();
     expect(dialogMocks.warning).toHaveBeenCalledWith(expect.objectContaining({
-      title: "确认删除同步任务",
-      content: "删除 binance / BTCUSDT / 1m 的同步任务记录；已同步的 K 线数据不会被删除。",
+      title: "确认删除同步任务和 K 线",
+      content: "将删除 binance / BTCUSDT / 1m 的全部已保存 K 线及同组同步任务。K 线删除后无法撤销。",
     }));
 
     const options = dialogMocks.warning.mock.calls[0][0] as { onPositiveClick: () => Promise<void> };
@@ -91,7 +92,8 @@ describe("useResearchWorkspace delete task", () => {
 
     expect(dataApi.deleteTask).toHaveBeenCalledWith("dst_delete");
     expect(dataApi.listTasks).toHaveBeenCalledTimes(1);
-    expect(messageMocks.success).toHaveBeenCalledWith("数据同步任务已删除。");
+    expect(refreshInventory).toHaveBeenCalledOnce();
+    expect(messageMocks.success).toHaveBeenCalledWith("同步任务和 K 线数据已删除。");
   });
 });
 

@@ -213,7 +213,7 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.taskMarketNotActive": "任务交易对不在当前交易所 active 目录中，不能启动同步或实时。",
     "research.instrumentValidationFailed": "校验交易对目录失败，请稍后重试。",
     "research.taskCreated": "数据同步任务已创建。",
-    "research.taskDeleted": "数据同步任务已删除。",
+    "research.taskDeleted": "同步任务和 K 线数据已删除。",
     "research.taskRetried": "数据同步任务已重新排队。",
     "research.taskUpdated": "数据同步任务已更新。",
     "research.taskSyncStarted": "已开始同步历史 K 线。",
@@ -222,6 +222,6 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.taskUpdateFailed": "更新数据同步任务失败。",
     "research.tasksLoadFailed": "加载数据同步任务失败。",
     "research.candlesLoadFailed": "加载 K 线失败。",
-    "research.deleteConfirmTitle": "确认删除同步任务",
-    "research.deleteConfirmContent": "删除 {market} 的同步任务记录；已同步的 K 线数据不会被删除。",
+    "research.deleteConfirmTitle": "确认删除同步任务和 K 线",
+    "research.deleteConfirmContent": "将删除 {market} 的全部已保存 K 线及同组同步任务。K 线删除后无法撤销。",
 };

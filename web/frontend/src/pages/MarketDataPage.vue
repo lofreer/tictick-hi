@@ -264,7 +264,7 @@ function rowActions(row: DatasetRow) {
     rowButton(task.realtimeEnabled ? RadioOff : Radio,
       task.realtimeEnabled ? "research.stopRealtime" : "research.startRealtime",
       () => toggleRealtime(task), inactive && !task.realtimeEnabled),
-    rowButton(Trash2, "research.deleteTask", () => deleteTask(task)),
+    rowButton(Trash2, "research.deleteTask", () => deleteTask(task, loadSeries)),
   ]);
 }
 

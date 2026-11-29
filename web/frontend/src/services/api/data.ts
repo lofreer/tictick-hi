@@ -64,7 +64,7 @@ export const dataApi = {
   },
 
   async deleteTask(id: string) {
-    await apiClient.delete<null>(`/data/tasks/${id}`);
+    await apiClient.delete<null>(`/data/tasks/${encodeURIComponent(id)}/series`);
   },
 
   async retryTask(id: string) {

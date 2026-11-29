@@ -10,6 +10,7 @@ type Repository interface {
 	GetDataSyncTask(ctx context.Context, id string) (DataSyncTask, error)
 	CreateDataSyncTask(ctx context.Context, task CreateDataSyncTask) (DataSyncTask, error)
 	DeleteDataSyncTask(ctx context.Context, id string) error
+	DeleteDataSyncSeries(ctx context.Context, id string) error
 	RetryDataSyncTask(ctx context.Context, id string) (DataSyncTask, error)
 	ListDataSyncTaskGaps(ctx context.Context, id string) (DataSyncGapList, error)
 	ListDataSyncTaskInvalidIssues(ctx context.Context, id string, query DataSyncInvalidIssueQuery) (DataSyncInvalidIssueList, error)

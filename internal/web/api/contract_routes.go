@@ -81,6 +81,10 @@ func addDataContractPaths(paths map[string]apiPathItem) {
 		"data", "deleteDataSyncTask", "Delete a data sync task", http.StatusNoContent, nil,
 		withCSRF(), withParameters(pathParam("id", "Data sync task id")), withErrors(http.StatusNotFound),
 	))
+	addOperation(paths, "/api/data/tasks/{id}/series", http.MethodDelete, operation(
+		"data", "deleteDataSyncSeries", "Delete the task's candle series and all its sync tasks", http.StatusNoContent, nil,
+		withCSRF(), withParameters(pathParam("id", "Data sync task id")), withErrors(http.StatusNotFound),
+	))
 	addOperation(paths, "/api/data/tasks/{id}/retry", http.MethodPost, operation(
 		"data", "retryDataSyncTask", "Retry a failed data sync task", http.StatusOK, schemaRef("DataSyncTask"),
 		withCSRF(), withParameters(pathParam("id", "Data sync task id")), withErrors(http.StatusBadRequest, http.StatusNotFound, http.StatusConflict),

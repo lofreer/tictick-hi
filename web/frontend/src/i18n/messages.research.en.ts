@@ -213,7 +213,7 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.taskMarketNotActive": "This task's symbol is not active in the exchange catalog. Sync and realtime cannot be started.",
     "research.instrumentValidationFailed": "Failed to validate the instrument catalog. Try again later.",
     "research.taskCreated": "Data sync task created.",
-    "research.taskDeleted": "Data sync task deleted.",
+    "research.taskDeleted": "Sync tasks and candles deleted.",
     "research.taskRetried": "Data sync task queued for retry.",
     "research.taskUpdated": "Data sync task updated.",
     "research.taskSyncStarted": "Historical candle sync started.",
@@ -222,6 +222,6 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.taskUpdateFailed": "Failed to update data sync task.",
     "research.tasksLoadFailed": "Failed to load data sync tasks.",
     "research.candlesLoadFailed": "Failed to load candles.",
-    "research.deleteConfirmTitle": "Delete sync task?",
-    "research.deleteConfirmContent": "Delete the sync task record for {market}. Synced candle data will not be deleted.",
+    "research.deleteConfirmTitle": "Delete sync tasks and candles?",
+    "research.deleteConfirmContent": "All saved candles and sync tasks for {market} will be deleted. Candle deletion cannot be undone.",
 };

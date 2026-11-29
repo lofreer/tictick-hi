@@ -172,6 +172,10 @@ func (store *Store) RepairMarketCandleInvalidIssues(
 	}
 	defer tx.Rollback(ctx)
 
+	if err := lockDataSyncSeries(ctx, tx, request.Exchange, request.Symbol, request.Interval); err != nil {
+		return data.DataSyncGapRepairResult{}, err
+	}
+
 	if err := ensureRepairMarketActive(ctx, tx, request.Exchange, request.Symbol); err != nil {
 		return data.DataSyncGapRepairResult{}, err
 	}

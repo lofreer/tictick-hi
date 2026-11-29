@@ -31,6 +31,10 @@ func (store *Store) RepairMarketCandleGap(
 	}
 	defer tx.Rollback(ctx)
 
+	if err := lockDataSyncSeries(ctx, tx, request.Exchange, request.Symbol, request.Interval); err != nil {
+		return data.DataSyncGapRepairResult{}, err
+	}
+
 	if err := ensureRepairMarketActive(ctx, tx, request.Exchange, request.Symbol); err != nil {
 		return data.DataSyncGapRepairResult{}, err
 	}
@@ -85,6 +89,10 @@ func (store *Store) RepairMarketCandleGaps(
 		return data.DataSyncGapRepairResult{}, fmt.Errorf("begin repair market candle gaps: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	if err := lockDataSyncSeries(ctx, tx, request.Exchange, request.Symbol, request.Interval); err != nil {
+		return data.DataSyncGapRepairResult{}, err
+	}
 
 	if err := ensureRepairMarketActive(ctx, tx, request.Exchange, request.Symbol); err != nil {
 		return data.DataSyncGapRepairResult{}, err

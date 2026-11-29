@@ -10,6 +10,15 @@ import (
 )
 
 func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
+	testIntegrationDeleteSync(t, false)
+}
+
+func TestIntegrationDeleteDataSyncSeriesPurgesCandles(t *testing.T) {
+	testIntegrationDeleteSync(t, true)
+}
+
+func testIntegrationDeleteSync(t *testing.T, purge bool) {
+	t.Helper()
 	store := openIntegrationStore(t)
 	ctx, cancel := testContext(t)
 	defer cancel()
@@ -18,7 +27,7 @@ func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
 	symbol := integrationSymbol("DELETE")
 	insertIntegrationSyncTask(t, ctx, store, id, symbol, data.TaskStatusRunning, true, true, "delete-worker")
 	openTime := time.Date(2026, 6, 29, 2, 0, 0, 0, time.UTC)
-	insertIntegrationCandle(t, ctx, store, data.Candle{
+	candle := data.Candle{
 		Exchange:  "binance",
 		Symbol:    symbol,
 		Interval:  "1m",
@@ -30,16 +39,31 @@ func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
 		Close:     "100",
 		Volume:    "1",
 		IsClosed:  true,
-	})
+	}
+	insertIntegrationCandle(t, ctx, store, candle)
+	siblingID := integrationID("dst_delete_same_series")
+	if purge {
+		insertIntegrationSyncTask(t, ctx, store, siblingID, symbol, data.TaskStatusRunning, true, true, "sibling-worker")
+		candle.Interval = "5m"
+		candle.CloseTime = candle.OpenTime.Add(5 * time.Minute)
+		insertIntegrationCandle(t, ctx, store, candle)
+	}
+
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := testContext(t)
 		defer cleanupCancel()
-		_, _ = store.pool.Exec(cleanupCtx, `DELETE FROM data_sync_tasks WHERE id = $1`, id)
+		_, _ = store.pool.Exec(cleanupCtx, `DELETE FROM data_sync_tasks WHERE id IN ($1, $2)`, id, siblingID)
 		_, _ = store.pool.Exec(cleanupCtx, `DELETE FROM market_candles WHERE symbol = $1`, symbol)
 		_, _ = store.pool.Exec(cleanupCtx, `DELETE FROM market_instruments WHERE symbol = $1`, symbol)
 	})
 
-	if err := store.DeleteDataSyncTask(ctx, id); err != nil {
+	deleteTask := store.DeleteDataSyncTask
+	expectedCandles := 1
+	if purge {
+		deleteTask = store.DeleteDataSyncSeries
+		expectedCandles = 0
+	}
+	if err := deleteTask(ctx, id); err != nil {
 		t.Fatal(err)
 	}
 
@@ -82,7 +106,7 @@ func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, task := range tasks {
-		if task.ID == id {
+		if task.ID == id || task.ID == siblingID {
 			t.Fatalf("soft-deleted task should be hidden from list: %#v", task)
 		}
 	}
@@ -98,8 +122,8 @@ func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
 	).Scan(&candleCount); err != nil {
 		t.Fatal(err)
 	}
-	if candleCount != 1 {
-		t.Fatalf("market candles after task delete = %d, want 1", candleCount)
+	if candleCount != expectedCandles {
+		t.Fatalf("market candles after task delete = %d, want %d", candleCount, expectedCandles)
 	}
 
 	_, err = store.SetSyncEnabled(ctx, id, true)
@@ -136,9 +160,24 @@ func TestIntegrationDeleteDataSyncTaskSoftDeletesAndKeepsCandles(t *testing.T) {
 	).Scan(&candleCount); err != nil {
 		t.Fatal(err)
 	}
-	if candleCount != 1 {
-		t.Fatalf("market candles after saving deleted task result = %d, want 1", candleCount)
+	if candleCount != expectedCandles {
+		t.Fatalf("market candles after saving deleted task result = %d, want %d", candleCount, expectedCandles)
 	}
+	if purge {
+		if err := store.pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM market_candles
+			WHERE exchange = 'binance' AND symbol = $1 AND interval = '5m'
+		`, symbol).Scan(&candleCount); err != nil {
+			t.Fatal(err)
+		}
+		if candleCount != 1 {
+			t.Fatalf("other interval candle count = %d, want 1", candleCount)
+		}
+		if err := deleteTask(ctx, id); !errors.Is(err, data.ErrNotFound) {
+			t.Fatalf("repeated delete = %v, want ErrNotFound", err)
+		}
+	}
+
 }
 
 func TestIntegrationDeletedDataSyncTaskRetryDoesNotCreateExchangeBackoff(t *testing.T) {
