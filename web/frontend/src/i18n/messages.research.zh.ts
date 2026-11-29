@@ -3,6 +3,7 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.symbol": "交易对",
     "research.dataDetails": "图表数据详情",
     "research.loadingEarlierCandles": "正在加载更早的 K 线…",
+    "research.volumeReadout": "成交量",
     "research.formingCandle": "未收盘",
     "research.highLow": "高低点",
     "research.indicators": "指标",

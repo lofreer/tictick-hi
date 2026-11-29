@@ -2,6 +2,8 @@
   <div ref="rootRef" class="trading-chart">
     <div ref="containerRef" class="trading-chart__canvas" />
     <CandleReadout v-if="readout" :readout="readout" :indicators="indicatorReadout" :format-price="formatChartPrice" />
+    <ChartPaneReadouts v-if="readout" :root="rootRef" :panes="paneReadouts" :readout="readout"
+      :indicators="indicatorReadout" :macd="indicators?.macd" :format-price="formatChartPrice" />
     <div v-if="data.length === 0" class="trading-chart__empty">
       <EmptyState :title="emptyTitle" />
     </div>
@@ -24,9 +26,11 @@ import {
   type SeriesMarker,
   type Time,
 } from "lightweight-charts";
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import CandleReadout from "./CandleReadout.vue";
+import ChartPaneReadouts from "./ChartPaneReadouts.vue";
+import { volumeBandStart, type ChartPaneTargets } from "./chartPaneReadouts";
 import { useThemeStore } from "@/stores/theme";
 import { appColors, chartAxisFontSize, chartMobileAxisFontSize, chartRightPriceScaleWidth, chartTheme } from "@/theme/tokens";
 import type { ChartCandle, ChartMarker } from "@/types/app";
@@ -56,6 +60,8 @@ const themeStore = useThemeStore();
 const rootRef = ref<HTMLDivElement | null>(null);
 const containerRef = ref<HTMLDivElement | null>(null);
 const readout = ref<ChartReadout | null>(null);
+const paneReadouts = shallowRef<ChartPaneTargets>({});
+let hoveredCandleTime: Time | undefined;
 let chart: IChartApi | null = null;
 let indicatorSeries: ReturnType<typeof createChartIndicators> | null = null;
 const indicatorReadout = ref<ReturnType<ReturnType<typeof createChartIndicators>["at"]>>([]);
@@ -185,11 +191,13 @@ function syncData(previous?: ChartCandle[]) {
 function syncIndicators() {
   indicatorSeries?.sync(props.data, props.indicators);
   syncMarkers();
-  updateReadout(props.data.at(-1));
+  paneReadouts.value = { volume: volumeSeries?.getPane?.().getHTMLElement(), ...indicatorSeries?.readoutPanes() };
+  updateReadout(chartCandleForTime(props.data, hoveredCandleTime) ?? props.data.at(-1));
 }
 function handleCrosshairMove(param: MouseEventParams<Time>) {
   if (containerRef.value && chart) movePointerCrosshair(containerRef.value, chart, param);
-  updateReadout(chartCandleForTime(props.data, param.time) ?? props.data.at(-1));
+  hoveredCandleTime = param.time;
+  updateReadout(chartCandleForTime(props.data, hoveredCandleTime) ?? props.data.at(-1));
 }
 function updateReadout(candle?: ChartCandle) {
   readout.value = chartReadoutFromCandle(candle);
@@ -205,7 +213,7 @@ function configurePriceScales() {
   chart?.priceScale(volumePriceScaleId).applyOptions({
     visible: false,
     scaleMargins: {
-      top: 0.8,
+      top: volumeBandStart,
       bottom: 0,
     },
   });

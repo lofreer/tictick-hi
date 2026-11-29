@@ -99,6 +99,21 @@
   display: none;
 }
 
+.trading-chart__pane-readout {
+  position: absolute;
+  left: 17px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  max-width: calc(100% - 34px);
+  padding-top: 4px;
+  color: var(--tt-text-soft);
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
 .trading-chart__readout--up {
   color: var(--tt-success);
 }

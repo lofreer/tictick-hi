@@ -9,9 +9,9 @@
       <span>V {{ readout.volume }}</span>
       <span>{{ readout.change }} / {{ readout.changePct }}</span>
     </div>
-    <details v-if="indicators.length" open class="trading-chart__readout-indicators">
-      <summary :aria-label="$t('research.indicators')" :title="$t('research.indicators')">{{ indicators.length }}</summary>
-      <div v-for="indicator in indicators" :key="indicator.key" class="trading-chart__readout-indicator" :style="{ color: indicator.color }">
+    <details v-if="headerIndicators.length" open class="trading-chart__readout-indicators">
+      <summary :aria-label="$t('research.indicators')" :title="$t('research.indicators')">{{ headerIndicators.length }}</summary>
+      <div v-for="indicator in headerIndicators" :key="indicator.key" class="trading-chart__readout-indicator" :style="{ color: indicator.color }">
         {{ indicator.label }} {{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}
       </div>
     </details>
@@ -19,11 +19,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ChartReadout } from "./chartReadout";
 
-defineProps<{
+const props = defineProps<{
   readout: ChartReadout;
   indicators: { key: string; label: string; color: string; value?: number }[];
   formatPrice: (price: number) => string;
 }>();
+
+const headerIndicators = computed(() => props.indicators.filter(({ key }) => key !== "macdHistogram"));
 </script>

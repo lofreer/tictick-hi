@@ -23,6 +23,7 @@ export function createChartIndicators(chart: IChartApi) {
     signal: ISeriesApi<"Line">;
     histogram: ISeriesApi<"Histogram">;
   } | undefined;
+  let histogramValues = new Map<number, number>();
   const readouts = new Map<string, { label: string; color: string; values: Map<number, number> }>();
 
   function sync(candles: ChartCandle[], options?: ResearchIndicators) {
@@ -75,6 +76,7 @@ export function createChartIndicators(chart: IChartApi) {
       }
       readouts.delete("macd");
       readouts.delete("macdSignal");
+      histogramValues.clear();
       return;
     }
 
@@ -92,6 +94,7 @@ export function createChartIndicators(chart: IChartApi) {
     const points = calculateMACD(candles, options.interval, options.macd, options.previewLast);
     setLine("macd", "MACD", macdColor, macdSeries.macd, points.map(({ time, macd }) => ({ time, value: macd })));
     setLine("macdSignal", "Signal", signalColor, macdSeries.signal, points.map(({ time, signal }) => ({ time, value: signal })));
+    histogramValues = new Map(points.flatMap(({ time, histogram }) => histogram === undefined ? [] : [[time, histogram]]));
     macdSeries.histogram.setData(points.map(({ time, histogram }) => histogram === undefined
       ? { time: time as Time }
       : { time: time as Time, value: histogram, color: histogram >= 0 ? "#0ecb81" : "#f6465d" }));
@@ -108,10 +111,22 @@ export function createChartIndicators(chart: IChartApi) {
   }
 
   function at(time?: number) {
-    return Array.from(readouts.entries(), ([key, { label, color, values }]) => ({
+    const values = Array.from(readouts.entries(), ([key, { label, color, values }]) => ({
       key, label, color, value: time === undefined ? undefined : values.get(time),
     }));
+    if (macdSeries) {
+      const histogram = time === undefined ? undefined : histogramValues.get(time);
+      values.push({ key: "macdHistogram", label: "Hist", color: (histogram ?? 0) >= 0 ? "#0ecb81" : "#f6465d", value: histogram });
+    }
+    return values;
   }
 
-  return { sync, at, markers: () => highLowMarkers };
+  function readoutPanes() {
+    return {
+      macd: macdSeries?.macd.getPane().getHTMLElement(),
+      rsi: seriesByKey.get("rsi")?.getPane().getHTMLElement(),
+    };
+  }
+
+  return { sync, at, readoutPanes, markers: () => highLowMarkers };
 }
