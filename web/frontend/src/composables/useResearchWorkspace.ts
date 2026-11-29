@@ -51,8 +51,9 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   const followsLatest = computed(() => !candleWindowFrom.value && !candleWindowTo.value && !candleWindowCursor.value);
   const { candleResult, candles, candlesError, candlesLoading, historyLoading, loadCandles, loadEarlierCandles } = useResearchCandles({
     query: () => isSymbolFormatForExchange(exchange.value, symbol.value)
-      ? candleQuery(exchange.value, normalizeSymbolInput(symbol.value), interval.value,
-          candleWindowFrom.value, candleWindowTo.value, candleWindowCursor.value)
+      ? { ...candleQuery(exchange.value, normalizeSymbolInput(symbol.value), interval.value,
+          candleWindowFrom.value, candleWindowTo.value, candleWindowCursor.value),
+        ...(followsLatest.value ? { includeCurrent: true } : {}) }
       : null,
     shouldPoll: () => !dataOnly && followsLatest.value,
     t,

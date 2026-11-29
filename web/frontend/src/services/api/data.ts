@@ -31,6 +31,7 @@ export type CandleQuery = {
   symbol: string;
   interval: string;
   from?: string;
+  includeCurrent?: boolean;
   limit?: number;
   to?: string;
 };
@@ -133,6 +134,7 @@ export const dataApi = {
       params.set("cursor", query.cursor);
     } else {
       params.set("limit", String(query.limit ?? 1000));
+      if (query.includeCurrent) params.set("includeCurrent", "true");
       if (query.from) {
         params.set("from", query.from);
       }

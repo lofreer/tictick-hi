@@ -82,7 +82,8 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
       if (id !== requestId) return;
       candlesError.value = "";
       let missed: ChartCandle[] = [];
-      const newestLoadedTime = candles.value.at(-1)?.time;
+      const priorClosed = background ? candles.value.filter((candle) => candle.isClosed !== false) : [];
+      const newestLoadedTime = priorClosed.at(-1)?.time;
       if (background && newestLoadedTime !== undefined) {
         missed = await readPollingGap(request, result, newestLoadedTime, id);
         if (id !== requestId) return;
@@ -92,7 +93,7 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
         historyPage = result;
         mergeCandles([], result.candles);
       } else {
-        mergeCandles(candles.value, missed.concat(result.candles));
+        mergeCandles(candles.value.filter((candle) => candle.isClosed !== false), missed.concat(result.candles));
       }
     } catch (error) {
       if (id !== requestId || background) return;

@@ -15,6 +15,7 @@ export type ResearchIndicators = Partial<Record<MovingAverageKey, number | null>
   macd?: MACDPeriods | null;
   highLow?: boolean;
   rsi: number | null;
+  previewLast?: boolean;
 };
 
 export type MACDPeriods = { fast: number; slow: number; signal: number };
@@ -28,6 +29,7 @@ export function calculateIndicator(
   interval: string,
   period: number,
   kind: IndicatorKind,
+  previewLast = false,
 ): IndicatorPoint[] {
   if (!Number.isInteger(period) || period < 2 || !(nextMarketCandleTime(0, interval) > 0)) return [];
 
@@ -45,7 +47,7 @@ export function calculateIndicator(
       sum = ema = gain = loss = 0;
       previous = undefined;
     }
-    if (candle.isClosed === false) {
+    if (candle.isClosed === false && !(previewLast && index === candles.length - 1)) {
       previous = undefined;
       return { time: candle.time };
     }
@@ -76,10 +78,10 @@ export function calculateIndicator(
   });
 }
 
-export function calculateMACD(candles: readonly ChartCandle[], interval: string, { fast, slow, signal }: MACDPeriods) {
+export function calculateMACD(candles: readonly ChartCandle[], interval: string, { fast, slow, signal }: MACDPeriods, previewLast = false) {
   if (fast >= slow || ![fast, slow, signal].every((period) => Number.isInteger(period) && period >= 2)) return [];
-  const fastLine = calculateIndicator(candles, interval, fast, "ema");
-  const slowLine = calculateIndicator(candles, interval, slow, "ema");
+  const fastLine = calculateIndicator(candles, interval, fast, "ema", previewLast);
+  const slowLine = calculateIndicator(candles, interval, slow, "ema", previewLast);
   const weight = 2 / (signal + 1);
   let count = 0;
   let average = 0;

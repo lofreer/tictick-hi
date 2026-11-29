@@ -52,7 +52,7 @@ export function createChartIndicators(chart: IChartApi) {
         }
       }
 
-      setLine(key, label, color, series, calculateIndicator(candles, options.interval, period, kind));
+      setLine(key, label, color, series, calculateIndicator(candles, options.interval, period, kind, options.previewLast));
     }
     syncMACD(candles, options);
     if (options?.highLow) {
@@ -89,7 +89,7 @@ export function createChartIndicators(chart: IChartApi) {
       macdSeries.macd.getPane().setStretchFactor(0.3);
     }
 
-    const points = calculateMACD(candles, options.interval, options.macd);
+    const points = calculateMACD(candles, options.interval, options.macd, options.previewLast);
     setLine("macd", "MACD", macdColor, macdSeries.macd, points.map(({ time, macd }) => ({ time, value: macd })));
     setLine("macdSignal", "Signal", signalColor, macdSeries.signal, points.map(({ time, signal }) => ({ time, value: signal })));
     macdSeries.histogram.setData(points.map(({ time, histogram }) => histogram === undefined

@@ -256,6 +256,7 @@ const showRSI = ref(false);
 const rsiPeriod = ref<number | null>(14);
 const indicators = computed(() => ({
   interval: interval.value,
+  previewLast: followsLatest.value,
   ...Object.fromEntries(movingAverages.value.map(({ key, enabled, period }) => [key, enabled ? period : null])),
   highLow: showHighLow.value,
   macd: showMACD.value ? defaultMACDPeriods : null,

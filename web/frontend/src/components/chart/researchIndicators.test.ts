@@ -18,6 +18,17 @@ describe("research indicators", () => {
     expect(points.slice(period + 1).map(({ value }) => value)).toEqual([undefined, undefined, undefined]);
   });
 
+  it("previews the current daily candle without including it twice", () => {
+    const bars = [candle(0, 10), candle(1440, 20), candle(2880, 30, false)];
+    expect(calculateIndicator(bars, "1d", 2, "ma").at(-1)?.value).toBeUndefined();
+    expect(calculateIndicator(bars, "1d", 2, "ma", true).at(-1)?.value).toBe(25);
+    bars[2] = candle(2880, 40, false);
+    expect(calculateIndicator(bars, "1d", 2, "ma", true).at(-1)?.value).toBe(30);
+    expect(calculateIndicator(bars, "1d", 2, "rsi", true).at(-1)?.value).toBe(100);
+    expect(calculateMACD([...bars.slice(0, 2), candle(2880, 30), candle(4320, 40, false)], "1d",
+      { fast: 2, slow: 3, signal: 2 }, true).at(-1)?.histogram).toBeCloseTo(0);
+  });
+
   it("seeds EMA from its initial average and starts a fresh warmup after a gap or open candle", () => {
     const candles = [
       candle(0, 3), candle(1, 6), candle(2, 9), candle(4, 12),

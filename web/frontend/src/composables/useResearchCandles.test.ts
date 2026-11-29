@@ -136,6 +136,44 @@ it("fills a skipped polling window, retains revisions once, and skips identical 
   }
 });
 
+it("updates a forming candle in place, then keeps its final value and starts the next candle", async () => {
+  vi.useFakeTimers();
+  const visibility = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const initial = result(60);
+  const forming = { ...result(120).candles[0], isClosed: false };
+  initial.candles.push(forming);
+  const nextTick = { ...forming, close: 2 };
+  const final = { ...nextTick, isClosed: true, close: 3 };
+  const nextCandle = { ...result(180).candles[0], isClosed: false };
+  const get = vi.spyOn(dataApi, "getCandles")
+    .mockResolvedValueOnce(initial)
+    .mockResolvedValueOnce({ ...initial, candles: [initial.candles[0], nextTick] })
+    .mockResolvedValueOnce({ ...initial, candles: [final, nextCandle] });
+  let panel!: ReturnType<typeof useResearchCandles>;
+  const wrapper = mount({
+    template: "<div />",
+    setup() {
+      panel = useResearchCandles({
+        query: () => ({ exchange: "binance", symbol: "BTCUSDT", interval: "1m", includeCurrent: true }),
+        shouldPoll: () => true,
+        t: (key) => key,
+      });
+    },
+  });
+  try {
+    await panel.loadCandles();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(panel.candles.value).toEqual([initial.candles[0], nextTick]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(panel.candles.value).toEqual([initial.candles[0], final, nextCandle]);
+  } finally {
+    wrapper.unmount();
+    get.mockRestore();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
 function result(time: number): CandleResult {
   return {
     candles: [{ time, open: 1, high: 1, low: 1, close: 1, volume: 1 }],

@@ -254,6 +254,7 @@ describe("useResearchWorkspace", () => {
       exchange: "binance",
       symbol: "SOLUSDT",
       interval: "5m",
+      includeCurrent: true,
     });
   });
 
@@ -417,6 +418,7 @@ describe("useResearchWorkspace", () => {
       exchange: "binance",
       symbol: "BTCUSDT",
       interval: "5m",
+      includeCurrent: true,
     });
   });
 
@@ -607,7 +609,7 @@ function candleResult(overrides: Record<string, unknown>) {
 
 function expectCandlesReloaded(interval: string) {
   expect(dataApi.getCandles).toHaveBeenCalledTimes(1);
-  expect(dataApi.getCandles).toHaveBeenCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval });
+  expect(dataApi.getCandles).toHaveBeenCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval, includeCurrent: true });
 }
 
 function chartCandle(time: string) {

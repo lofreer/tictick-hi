@@ -9,6 +9,7 @@ export type ChartReadout = {
   changePct: string;
   close: string;
   direction: ChartReadoutDirection;
+  isForming?: true;
   high: string;
   low: string;
   open: string;
@@ -25,6 +26,7 @@ export function chartReadoutFromCandle(candle: ChartCandle | null | undefined): 
     changePct: `${signed(formatChartReadoutPercent(changePct))}%`,
     close: formatChartReadoutPrice(candle.close),
     direction: readoutDirection(change),
+    ...(candle.isClosed === false ? { isForming: true } : {}),
     high: formatChartReadoutPrice(candle.high),
     low: formatChartReadoutPrice(candle.low),
     open: formatChartReadoutPrice(candle.open),

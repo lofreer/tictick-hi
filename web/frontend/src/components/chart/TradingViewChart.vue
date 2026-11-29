@@ -2,7 +2,7 @@
   <div ref="rootRef" class="trading-chart">
     <div ref="containerRef" class="trading-chart__canvas" />
     <div v-if="readout" class="trading-chart__readout" :class="`trading-chart__readout--${readout.direction}`">
-      <span class="trading-chart__readout-time">{{ readout.timeLabel }}</span>
+      <span class="trading-chart__readout-time">{{ readout.timeLabel }}{{ readout.isForming ? " · " + $t("research.formingCandle") : "" }}</span>
       <span>O {{ readout.open }}</span>
       <span>H {{ readout.high }}</span>
       <span>L {{ readout.low }}</span>
