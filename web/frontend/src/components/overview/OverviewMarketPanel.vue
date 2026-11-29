@@ -42,7 +42,7 @@ import { NSelect } from "naive-ui";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { defaultMACDPeriods } from "@/components/chart/researchIndicators";
+import { defaultMACDPeriods, movingAveragePresets } from "@/components/chart/researchIndicators";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -71,8 +71,10 @@ const periodOptions = computed(() => selection.value ? availablePeriods(selectio
   const key = `research.interval.${value}`;
   return { label: te(key) ? t(key) : value, value };
 }) : []);
+const overviewMA = Object.fromEntries(movingAveragePresets.map(({ key, period }) => [key, period]));
 const indicators = computed(() => selection.value && ({
   interval: interval.value,
+  ...overviewMA,
   macd: defaultMACDPeriods,
   rsi: null,
   previewLast: true,

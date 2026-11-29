@@ -38,6 +38,10 @@ describe("OverviewMarketPanel", () => {
       expect(chart.props("data")).toEqual(candlesAt(3000).candles);
       expect(chart.props("indicators")).toMatchObject({
         interval: "5m",
+        ma20: 20,
+        ma60: 60,
+        ma120: 120,
+        ma200: 200,
         macd: { fast: 12, slow: 26, signal: 9 },
         rsi: null,
       });
