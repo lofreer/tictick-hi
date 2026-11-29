@@ -48,6 +48,45 @@ it("silently follows new candles, preserves the chart after a failed tick, and p
   }
 });
 
+it("prepends older pages once and keeps them when the newest window advances", async () => {
+  vi.useFakeTimers();
+  const visibility = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  const latest = result(180);
+  latest.pagination = { hasPrevious: true, hasNext: false, previousCursor: "older-page" };
+  const older = result(120);
+  older.candles.push(latest.candles[0]);
+  const get = vi.spyOn(dataApi, "getCandles")
+    .mockResolvedValueOnce(latest)
+    .mockResolvedValueOnce(older)
+    .mockResolvedValueOnce(result(240));
+  let panel!: ReturnType<typeof useResearchCandles>;
+  const wrapper = mount({
+    template: "<div />",
+    setup() {
+      panel = useResearchCandles({
+        query: () => ({ exchange: "binance", symbol: "BTCUSDT", interval: "1m" }),
+        shouldPoll: () => true,
+        t: (key) => key,
+      });
+    },
+  });
+  try {
+    await panel.loadCandles();
+    await Promise.all([panel.loadEarlierCandles(), panel.loadEarlierCandles()]);
+    expect(get).toHaveBeenNthCalledWith(2, { exchange: "binance", symbol: "BTCUSDT", interval: "1m", cursor: "older-page" });
+    expect(panel.candles.value.map((candle) => candle.time)).toEqual([120, 180]);
+    await panel.loadEarlierCandles();
+    expect(get).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(panel.candles.value.map((candle) => candle.time)).toEqual([120, 180, 240]);
+  } finally {
+    wrapper.unmount();
+    get.mockRestore();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
 function result(time: number): CandleResult {
   return {
     candles: [{ time, open: 1, high: 1, low: 1, close: 1, volume: 1 }],

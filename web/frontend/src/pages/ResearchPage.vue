@@ -149,6 +149,7 @@
         </div>
         <div class="kline-chart-frame research-chart-body">
           <div class="kline-chart-frame__viewport research-chart-viewport" data-chart-viewport="fixed">
+            <div v-if="historyLoading" class="research-history-loading" role="status">{{ t("research.loadingEarlierCandles") }}</div>
             <ErrorState
               v-if="candlesError"
               :title="candlesError"
@@ -156,7 +157,7 @@
               @retry="loadCandles"
             />
             <LoadingState v-else-if="candlesLoading" />
-            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :live="followsLatest" :empty-title="t('research.chartEmpty')" />
+            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :live="followsLatest" history-paging @load-earlier="loadEarlierCandles" :empty-title="t('research.chartEmpty')" />
           </div>
         </div>
       </section>
@@ -214,10 +215,13 @@ const {
   chartMarkers,
   currentMarketInstrumentSyncStatus,
   exchange,
-  followsLatest,  applyTimeRange,
+  followsLatest,
+  applyTimeRange,
+  historyLoading,
   gapDetailsTask,
   interval,
   loadCandles,
+  loadEarlierCandles,
   loadMarketInstrumentSyncStatuses,
   loadNextCandles,
   loadPreviousCandles,

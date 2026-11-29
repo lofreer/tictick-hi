@@ -127,6 +127,20 @@
   isolation: isolate;
 }
 
+.research-history-loading {
+  position: absolute;
+  z-index: 3;
+  bottom: 36px;
+  left: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--tt-line);
+  border-radius: 6px;
+  background: var(--tt-surface);
+  color: var(--tt-text-soft);
+  font-size: var(--tt-font-xs);
+  pointer-events: none;
+}
+
 .research-select--exchange {
   flex: 0 0 112px;
   width: 112px;

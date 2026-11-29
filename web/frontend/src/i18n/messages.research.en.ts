@@ -2,6 +2,7 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.exchange": "Exchange",
     "research.symbol": "Symbol",
     "research.dataDetails": "Chart data details",
+    "research.loadingEarlierCandles": "Loading earlier candles…",
     "research.indicators": "Indicators",
     "research.fastEMA": "Fast EMA",
     "research.slowEMA": "Slow EMA",

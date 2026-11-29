@@ -45,6 +45,7 @@ import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanv
 import { createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, type ChartReadout } from "./chartReadout";
+import { observeHistoryEdge } from "./chartHistoryEdge";
 import { liveChartRange } from "./liveChartRange";
 import { positiveFloor, readClientHeight, readClientWidth, readPixelSize } from "./chartSizing";
 import "./TradingViewChart.css";
@@ -55,8 +56,11 @@ const props = defineProps<{
   markers?: ChartMarker[];
   indicators?: ResearchIndicators;
   live?: boolean;
+  historyPaging?: boolean;
 }>();
 
+const emit = defineEmits<{ "load-earlier": [] }>();
+let historyEdge: ReturnType<typeof observeHistoryEdge> | undefined;
 const themeStore = useThemeStore();
 const rootRef = ref<HTMLDivElement | null>(null);
 const containerRef = ref<HTMLDivElement | null>(null);
@@ -131,6 +135,7 @@ onMounted(() => {
   window.addEventListener("resize", handleWindowResize);
 
   syncData();
+  if (props.historyPaging) historyEdge = observeHistoryEdge(chart, rootRef.value, () => emit("load-earlier"));
   scheduleResize();
 });
 onBeforeUnmount(() => {
@@ -143,6 +148,7 @@ onBeforeUnmount(() => {
   observedResizeHost = null;
   window.removeEventListener("resize", handleWindowResize);
   chart?.unsubscribeCrosshairMove(handleCrosshairMove);
+  historyEdge?.dispose();
   chart?.remove();
   chart = null;
   indicatorSeries = null;
@@ -151,11 +157,7 @@ onBeforeUnmount(() => {
   markerPlugin = null;
 });
 
-watch(
-  () => props.data,
-  (_, previous) => syncData(previous),
-  { deep: true },
-);
+watch(() => props.data, (_, previous) => syncData(previous), { deep: true });
 
 watch(() => props.indicators, syncIndicators, { deep: true });
 
@@ -169,8 +171,9 @@ watch(
   },
 );
 function syncData(previous?: ChartCandle[]) {
+  historyEdge?.reset();
   const timeScale = chart?.timeScale();
-  const range = props.live && previous?.length ? timeScale?.getVisibleLogicalRange() : null;
+  const range = (props.live || props.historyPaging) && previous?.length ? timeScale?.getVisibleLogicalRange() : null;
   const candleData: CandlestickData[] = props.data.map((item) => ({
     time: item.time as Time,
     open: item.open,
@@ -444,5 +447,4 @@ function normalizeRenderSize(width: number, height: number) {
     height: Math.min(maxRenderHeight, Math.max(minRenderHeight, height)),
   };
 }
-
 </script>

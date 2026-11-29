@@ -49,7 +49,7 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   const candleWindowFrom = ref(initialCandleWindowCursor ? "" : readOptionalQuery(route.query.from));
   const candleWindowTo = ref(initialCandleWindowCursor ? "" : readOptionalQuery(route.query.to));
   const followsLatest = computed(() => !candleWindowFrom.value && !candleWindowTo.value && !candleWindowCursor.value);
-  const { candleResult, candles, candlesError, candlesLoading, loadCandles } = useResearchCandles({
+  const { candleResult, candles, candlesError, candlesLoading, historyLoading, loadCandles, loadEarlierCandles } = useResearchCandles({
     query: () => isSymbolFormatForExchange(exchange.value, symbol.value)
       ? candleQuery(exchange.value, normalizeSymbolInput(symbol.value), interval.value,
           candleWindowFrom.value, candleWindowTo.value, candleWindowCursor.value)
@@ -356,6 +356,8 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     gapDetailsTask,
     interval,
     loadCandles,
+    loadEarlierCandles,
+    historyLoading,
     loadMarketInstrumentSyncStatuses,
     loadNextCandles,
     loadPreviousCandles,
