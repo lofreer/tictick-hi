@@ -69,27 +69,36 @@ async function submit() {
 
 <style scoped>
 .login-panel {
-  background:
-    linear-gradient(180deg, var(--tt-surface) 0, color-mix(in srgb, var(--tt-surface-raised) 72%, var(--tt-surface)) 100%),
-    var(--tt-surface);
+  overflow: hidden;
 }
 
 .login-panel :deep(.n-card__content) {
-  padding: 26px;
+  padding: 32px 28px !important;
 }
 
 .login-panel :deep(.n-alert) {
   border: 1px solid var(--tt-line-soft);
   background: var(--tt-surface-subtle);
+  border-radius: var(--tt-radius-md);
 }
 
-.login-panel :deep(.n-button) {
-  min-height: 38px;
+.login-panel :deep(.n-button--primary-type) {
+  height: 42px;
+  font-weight: 640;
+  border-radius: var(--tt-radius-md);
+}
+
+.login-panel :deep(.n-input) {
+  height: 40px;
+}
+
+.login-panel :deep(.n-form-item-blank) {
+  min-height: 0;
 }
 
 @media (max-width: 620px) {
   .login-panel :deep(.n-card__content) {
-    padding: 22px;
+    padding: 24px 20px !important;
   }
 }
 </style>
