@@ -1,0 +1,157 @@
+<div id="tt-overview-directions">
+  <div class="viz-carousel" aria-label="Tictick-Hi 概览布局备选" data-previous-label="上一种" data-next-label="下一种">
+    <section class="tt-design" data-variant="统计卡与大图" aria-label="统计卡与大图">
+      <div class="tt-chrome"><strong><i class="tt-mark" aria-hidden="true"></i>Tict<span>i</span>ck-Hi</strong><span class="tt-current">概览</span><span>研究</span><span>回测</span><span>交易</span><span>数据</span></div>
+      <div class="tt-main">
+        <header class="tt-heading"><h2>概览</h2><span>示意数据</span></header>
+        <div class="tt-metrics">
+          <div class="tt-metric"><span>数据源</span><strong>12</strong><small>Binance · OKX</small></div>
+          <div class="tt-metric"><span>同步中</span><strong>2</strong><small>已入库行情持续更新</small></div>
+          <div class="tt-metric"><span>回测任务</span><strong>8</strong><small>最近完成 3 个</small></div>
+          <div class="tt-metric"><span>模拟交易</span><strong>1</strong><small>运行中</small></div>
+        </div>
+        <section class="tt-panel">
+          <header class="tt-heading"><div><h3>BTC / USDT</h3><span>Binance · 1h</span></div><strong class="tt-quote">87,420.50</strong></header>
+          <div class="tt-plot" role="img" aria-label="比特币示意 K 线"></div>
+          <div class="tt-axis" aria-hidden="true"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+        </section>
+      </div>
+    </section>
+    <section class="tt-design" data-variant="重点行情" aria-label="重点行情" hidden>
+      <div class="tt-chrome"><strong><i class="tt-mark" aria-hidden="true"></i>Tict<span>i</span>ck-Hi</strong><span class="tt-current">概览</span><span>研究</span><span>回测</span><span>交易</span><span>数据</span></div>
+      <div class="tt-main">
+        <header class="tt-heading"><h2>概览</h2><span>示意数据</span></header>
+        <div class="tt-market">
+          <div class="tt-metric tt-feature"><span>BTC / USDT</span><strong>87,420.50</strong><small>Binance · +1.24%</small></div>
+          <div class="tt-metric"><span>ETH / USDT</span><strong>2,910.18</strong><small>OKX · +0.72%</small></div>
+          <div class="tt-metric"><span>SOL / USDT</span><strong>138.62</strong><small>Binance · −0.28%</small></div>
+        </div>
+        <section class="tt-panel">
+          <header class="tt-heading"><h3>BTC / USDT</h3><span>1h · 最近 24 小时</span></header>
+          <div class="tt-plot" role="img" aria-label="比特币示意 K 线"></div>
+          <div class="tt-axis" aria-hidden="true"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+        </section>
+      </div>
+    </section>
+    <section class="tt-design" data-variant="图表与任务分栏" aria-label="图表与任务分栏" hidden>
+      <div class="tt-chrome"><strong><i class="tt-mark" aria-hidden="true"></i>Tict<span>i</span>ck-Hi</strong><span class="tt-current">概览</span><span>研究</span><span>回测</span><span>交易</span><span>数据</span></div>
+      <div class="tt-main">
+        <header class="tt-heading"><h2>概览</h2><span>示意数据</span></header>
+        <div class="tt-ribbon"><span>数据源 <strong>12</strong></span><span>同步中 <strong>2</strong></span><span>回测完成 <strong>8</strong></span><span>模拟运行 <strong>1</strong></span></div>
+        <div class="tt-split">
+          <section class="tt-panel">
+            <header class="tt-heading"><h3>BTC / USDT</h3><span>Binance · 1h</span></header>
+            <div class="tt-plot" role="img" aria-label="比特币示意 K 线"></div>
+            <div class="tt-axis" aria-hidden="true"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+          </section>
+          <section class="tt-panel tt-activity">
+            <header class="tt-heading"><h3>最近任务</h3></header>
+            <ul><li><strong>BTCUSDT · 1h</strong><span>同步中</span></li><li><strong>EMA 趋势回测</strong><span>已完成</span></li><li><strong>ETHUSDT · 模拟</strong><span>运行中</span></li></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<style>
+#tt-overview-directions {
+  --tt-app: light-dark(#f6f7f9, #11151b);
+  --tt-panel: light-dark(#fff, #1a2028);
+  --tt-line: light-dark(#e6e8ed, #343d48);
+  --tt-ink: light-dark(#1e2329, #edf0f4);
+  --tt-dim: light-dark(#626b79, #a5adba);
+  --tt-accent: light-dark(#a56600, #ffcd45);
+  --tt-highlight: #f5bd23;
+  --tt-up: light-dark(#18815d, #41c697);
+  --tt-down: light-dark(#ce4655, #f07a86);
+  font: 14px/1.45 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#tt-overview-directions .tt-design {
+  min-height: 430px; background: var(--tt-app); color: var(--tt-ink);
+  border: 1px solid var(--tt-line); border-radius: 12px;
+}
+#tt-overview-directions .tt-chrome {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+  padding: 9px 20px; min-height: 49px; background: var(--tt-panel);
+  border-bottom: 1px solid var(--tt-line); border-radius: 12px 12px 0 0;
+}
+#tt-overview-directions .tt-chrome > strong {
+  display: inline-flex; align-items: center; font-size: 19px; font-weight: 750; letter-spacing: -.02em; margin-right: 8px;
+}
+#tt-overview-directions .tt-mark {
+  position: relative; width: 25px; height: 25px; border-radius: 6px;
+  background: #1e2329; margin-right: 7px;
+}
+#tt-overview-directions .tt-mark::after {
+  content: ""; position: absolute; width: 6px; height: 12px;
+  top: 4px; left: 9px; transform: rotate(41deg) scale(.9);
+  border: solid #ffd54f; border-width: 0 2.5px 2.5px 0; border-radius: 1px;
+}
+#tt-overview-directions .tt-chrome > strong span { background: linear-gradient(to bottom, var(--tt-highlight) 0 32%, currentColor 32%); background-clip: text; -webkit-text-fill-color: transparent; }
+#tt-overview-directions .tt-chrome > span { color: var(--tt-dim); white-space: nowrap; }
+#tt-overview-directions .tt-chrome .tt-current {
+  color: var(--tt-ink); text-decoration: underline 3px var(--tt-highlight); text-underline-offset: 7px;
+}
+#tt-overview-directions .tt-main { display: grid; gap: 14px; padding: 16px 20px; }
+#tt-overview-directions .tt-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#tt-overview-directions .tt-heading h2,
+#tt-overview-directions .tt-heading h3 { margin: 0; line-height: 1.3; }
+#tt-overview-directions .tt-heading span,
+#tt-overview-directions .tt-metric span,
+#tt-overview-directions .tt-metric small,
+#tt-overview-directions .tt-axis { color: var(--tt-dim); font-size: 12px; }
+#tt-overview-directions .tt-metrics,
+#tt-overview-directions .tt-market,
+#tt-overview-directions .tt-split { display: grid; gap: 10px; }
+#tt-overview-directions .tt-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#tt-overview-directions .tt-market { grid-template-columns: 1.35fr 1fr 1fr; }
+#tt-overview-directions .tt-split { grid-template-columns: minmax(0,2.2fr) minmax(170px,1fr); }
+#tt-overview-directions .tt-panel,
+#tt-overview-directions .tt-metric { padding: 11px 13px; border: 1px solid var(--tt-line); border-radius: 9px; background: var(--tt-panel); min-width: 0; }
+#tt-overview-directions .tt-metric { display: grid; gap: 3px; }
+#tt-overview-directions .tt-metric strong { font-size: 20px; overflow-wrap: anywhere; }
+#tt-overview-directions .tt-feature { border-top: 2px solid var(--tt-highlight); }
+#tt-overview-directions .tt-ribbon { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 8px 0; color: var(--tt-dim); }
+#tt-overview-directions .tt-ribbon strong { margin-left: 5px; color: var(--tt-ink); }
+#tt-overview-directions .tt-activity ul { margin: 7px 0 0; padding: 0; list-style: none; }
+#tt-overview-directions .tt-activity li { display: grid; gap: 2px; padding-block: 8px; border-bottom: 1px solid var(--tt-line); }
+#tt-overview-directions .tt-activity li span { color: var(--tt-dim); font-size: 12px; }
+#tt-overview-directions .tt-plot {
+  display: grid; grid-template-columns: repeat(20,minmax(0,1fr)); height: 118px; margin-top: 8px;
+  background: repeating-linear-gradient(to bottom, transparent 0 28px, var(--tt-line) 28px 29px);
+}
+#tt-overview-directions .tt-candle { position: relative; height: 100%; color: var(--tt-up); }
+#tt-overview-directions .tt-candle[data-down] { color: var(--tt-down); }
+#tt-overview-directions .tt-candle::before,
+#tt-overview-directions .tt-candle::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); background: currentColor; }
+#tt-overview-directions .tt-candle::before { width: 1px; top: calc(var(--y) - 8px); height: calc(var(--h) + 16px); }
+#tt-overview-directions .tt-candle::after { width: min(9px,70%); top: var(--y); height: var(--h); border-radius: 1px; }
+#tt-overview-directions .tt-axis { display: flex; justify-content: space-between; gap: 4px; margin-top: 3px; }
+@media (max-width: 520px) {
+  #tt-overview-directions .tt-design { min-height: 635px; }
+  #tt-overview-directions .tt-main { padding: 12px; }
+  #tt-overview-directions .tt-chrome { gap: 10px 14px; padding-inline: 12px; }
+  #tt-overview-directions .tt-chrome > strong { flex-basis: 100%; }
+  #tt-overview-directions .tt-metrics, #tt-overview-directions .tt-market { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #tt-overview-directions .tt-feature { grid-column: 1 / -1; }
+  #tt-overview-directions .tt-split { grid-template-columns: minmax(0,1fr); }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('tt-overview-directions');
+  const candles = [[78,13],[68,16],[73,10],[61,17],[59,7],[63,13],[54,16],[49,11],[54,10],[40,18],[43,8],[38,10],[28,19],[36,10],[30,12],[23,11],[26,8],[15,16],[21,10],[13,11]];
+  for (const plot of root.querySelectorAll('.tt-plot')) {
+    candles.forEach(([y, height], index) => {
+      const candle = document.createElement('span');
+      candle.className = 'tt-candle';
+      candle.style.setProperty('--y', y + 'px');
+      candle.style.setProperty('--h', height + 'px');
+      if ([2, 5, 8, 10, 13, 16, 18].includes(index)) candle.dataset.down = '';
+      candle.setAttribute('aria-hidden', 'true');
+      plot.append(candle);
+    });
+  }
+})();
+</script>
