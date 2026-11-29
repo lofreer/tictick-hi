@@ -12,7 +12,7 @@ export function useCandlePolling(refresh: () => Promise<void>) {
       } finally {
         pending = false;
       }
-    }, 10_000);
+    }, 5_000);
   });
   onUnmounted(() => clearInterval(timer));
 }

@@ -27,19 +27,19 @@ it("silently follows new candles, preserves the chart after a failed tick, and p
   });
   try {
     await panel.loadCandles();
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(panel.candles.value.at(-1)?.time).toBe(60);
     expect(panel.candlesError.value).toBe("");
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(panel.candles.value.at(-1)?.time).toBe(120);
     expect(panel.candlesLoading.value).toBe(false);
 
     latest.value = false;
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(get).toHaveBeenCalledTimes(3);
     wrapper.unmount();
     latest.value = true;
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(get).toHaveBeenCalledTimes(3);
   } finally {
     get.mockRestore();
@@ -75,7 +75,7 @@ it("prepends older pages once and keeps them when the newest window advances", a
   try {
     await panel.loadCandles();
     const loadingOlder = Promise.all([panel.loadEarlierCandles(), panel.loadEarlierCandles()]);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     resolveOlder(older);
     await loadingOlder;
     expect(get).toHaveBeenNthCalledWith(2, { exchange: "binance", symbol: "BTCUSDT", interval: "1m", cursor: "older-page" });
@@ -120,13 +120,13 @@ it("fills a skipped polling window, retains revisions once, and skips identical 
   });
   try {
     await panel.loadCandles();
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(get.mock.calls.map(([query]) => query.cursor)).toEqual([undefined, undefined, "300-prev", "180-prev"]);
     expect(panel.candles.value.map(({ time }) => time)).toEqual([60, 120, 180, 240, 300]);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     const updated = panel.candles.value;
     expect(updated.filter(({ time }) => time === 300)).toEqual(corrected.candles);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(panel.candles.value).toBe(updated);
   } finally {
     wrapper.unmount();
