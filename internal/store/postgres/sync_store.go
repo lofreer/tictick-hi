@@ -146,7 +146,8 @@ func (store *Store) SaveDataSyncResult(ctx context.Context, result data.DataSync
 				close = EXCLUDED.close,
 				volume = EXCLUDED.volume,
 				is_closed = EXCLUDED.is_closed,
-				updated_at = now()`,
+				updated_at = now()
+			WHERE EXCLUDED.is_closed OR (NOT market_candles.is_closed AND EXCLUDED.volume >= market_candles.volume)`,
 			candle.Exchange,
 			candle.Symbol,
 			candle.Interval,
@@ -263,7 +264,7 @@ func validateDataSyncResultCursor(result data.DataSyncResult, target dataSyncTas
 	if err != nil {
 		return fmt.Errorf("validate data sync result cursor: %w", err)
 	}
-	expected := continuousResultCursor(result.Candles, target.lastSyncedOpen, duration)
+	expected := continuousResultCursor(data.ClosedCandles(result.Candles), target.lastSyncedOpen, duration)
 	cursor := result.LastOpenTime.UTC()
 	if expected == nil || !expected.Equal(cursor) {
 		return fmt.Errorf(

@@ -93,3 +93,13 @@ func (interval candleInterval) gap(from, to time.Time) CandleGap {
 	}
 	return newCandleGap(from, to, interval.maxDuration())
 }
+
+// CandleWindowAt returns the UTC bounds of the candle containing the given time.
+func CandleWindowAt(name string, at time.Time) (time.Time, time.Time, error) {
+	period, err := parseCandleInterval(name)
+	if err != nil {
+		return time.Time{}, time.Time{}, err
+	}
+	open := period.align(at)
+	return open, period.shift(open, 1), nil
+}

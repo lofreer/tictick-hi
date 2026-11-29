@@ -470,6 +470,16 @@ func parseCandleQuery(r *http.Request) (data.CandleQuery, error) {
 		}
 		query.Limit = limit
 	}
+	if raw := values.Get("includeCurrent"); raw != "" {
+		includeCurrent, err := strconv.ParseBool(raw)
+		if err != nil {
+			return data.CandleQuery{}, errors.New("includeCurrent must be a boolean")
+		}
+		if includeCurrent && (values.Get("from") != "" || values.Get("to") != "" || values.Get("cursor") != "") {
+			return data.CandleQuery{}, errors.New("includeCurrent is available for the latest candle window only")
+		}
+		query.IncludeCurrent = includeCurrent
+	}
 	if rawCursor := values.Get("cursor"); rawCursor != "" {
 		if values.Get("from") != "" || values.Get("to") != "" || values.Get("limit") != "" {
 			return data.CandleQuery{}, errors.New("cursor cannot be combined with from, to or limit")

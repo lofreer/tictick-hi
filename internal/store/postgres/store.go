@@ -320,11 +320,12 @@ func (store *Store) listNativeCandlesInRange(
 		 WHERE exchange = $1
 		   AND symbol = $2
 		   AND interval = $3
+		   AND (is_closed OR ($7 AND close_time > now()))
 		   AND ($4::timestamptz IS NULL OR open_time >= $4)
 		   AND ($5::timestamptz IS NULL OR open_time <= $5)
 		 ORDER BY open_time ASC
 		 LIMIT $6`,
-		query.Exchange, query.Symbol, query.Interval, query.From, query.To, limit,
+		query.Exchange, query.Symbol, query.Interval, query.From, query.To, limit, query.IncludeCurrent,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list candles: %w", err)
@@ -350,13 +351,14 @@ func (store *Store) listLatestNativeCandles(
 			 WHERE exchange = $1
 			   AND symbol = $2
 			   AND interval = $3
+			   AND (is_closed OR ($7 AND close_time > now()))
 			   AND ($4::timestamptz IS NULL OR open_time >= $4)
 			   AND ($5::timestamptz IS NULL OR open_time <= $5)
 			 ORDER BY open_time DESC
 			 LIMIT $6
 		  ) latest
 		 ORDER BY open_time ASC`,
-		query.Exchange, query.Symbol, query.Interval, query.From, query.To, limit,
+		query.Exchange, query.Symbol, query.Interval, query.From, query.To, limit, query.IncludeCurrent,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list latest candles: %w", err)

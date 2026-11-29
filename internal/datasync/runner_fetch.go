@@ -13,14 +13,14 @@ import (
 func (runner *Runner) fetchCandles(
 	ctx context.Context,
 	task data.DataSyncTask,
-	client exchange.MarketDataClient,
+	fetch func(context.Context, exchange.CandleRequest) ([]data.Candle, error),
 	request exchange.CandleRequest,
 ) ([]data.Candle, error) {
 	attempts := runner.config.FetchRetries + 1
 	fetchCtx := exchange.ContextWithRequestMetadata(ctx, task.RequestID, task.TraceParent)
 	var lastErr error
 	for attempt := 1; attempt <= attempts; attempt++ {
-		candles, err := client.FetchCandles(fetchCtx, request)
+		candles, err := fetch(fetchCtx, request)
 		if err == nil {
 			return candles, nil
 		}

@@ -379,12 +379,13 @@ type Candle struct {
 }
 
 type CandleQuery struct {
-	Exchange string
-	Symbol   string
-	Interval string
-	From     *time.Time
-	To       *time.Time
-	Limit    int
+	Exchange       string
+	Symbol         string
+	Interval       string
+	From           *time.Time
+	To             *time.Time
+	Limit          int
+	IncludeCurrent bool
 }
 
 type CandleSource string

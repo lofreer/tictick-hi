@@ -65,7 +65,15 @@ func (client *MarketClient) FetchCandles(
 	ctx context.Context,
 	request exchange.CandleRequest,
 ) ([]data.Candle, error) {
-	endpoint, err := url.Parse(strings.TrimRight(client.baseURL, "/") + "/api/v5/market/history-candles")
+	return client.fetchCandles(ctx, request, "/api/v5/market/history-candles")
+}
+
+func (client *MarketClient) FetchCurrentCandles(ctx context.Context, request exchange.CandleRequest) ([]data.Candle, error) {
+	return client.fetchCandles(ctx, request, "/api/v5/market/candles")
+}
+
+func (client *MarketClient) fetchCandles(ctx context.Context, request exchange.CandleRequest, path string) ([]data.Candle, error) {
+	endpoint, err := url.Parse(strings.TrimRight(client.baseURL, "/") + path)
 	if err != nil {
 		return nil, fmt.Errorf("okx endpoint: %w", err)
 	}
@@ -118,12 +126,8 @@ func (client *MarketClient) FetchCandles(
 	}
 
 	candles := make([]data.Candle, 0, len(envelope.Data))
-	duration, err := data.IntervalDuration(request.Interval)
-	if err != nil {
-		return nil, err
-	}
 	for index := len(envelope.Data) - 1; index >= 0; index-- {
-		candle, err := envelope.Data[index].toCandle(request, duration)
+		candle, err := envelope.Data[index].toCandle(request)
 		if err != nil {
 			return nil, err
 		}
@@ -239,7 +243,6 @@ type okxCandleRow []string
 
 func (row okxCandleRow) toCandle(
 	request exchange.CandleRequest,
-	duration time.Duration,
 ) (data.Candle, error) {
 	if len(row) < 6 {
 		return data.Candle{}, fmt.Errorf("okx candle has %d fields", len(row))
@@ -250,13 +253,17 @@ func (row okxCandleRow) toCandle(
 		return data.Candle{}, fmt.Errorf("okx timestamp: %w", err)
 	}
 	openTime := time.UnixMilli(openMillis).UTC()
+	_, closeTime, err := data.CandleWindowAt(request.Interval, openTime)
+	if err != nil {
+		return data.Candle{}, err
+	}
 
 	return data.Candle{
 		Exchange:  request.Exchange,
 		Symbol:    request.Symbol,
 		Interval:  request.Interval,
 		OpenTime:  openTime,
-		CloseTime: openTime.Add(duration),
+		CloseTime: closeTime,
 		Open:      row[1],
 		High:      row[2],
 		Low:       row[3],
@@ -277,8 +284,15 @@ func normalizeSymbol(symbol string) string {
 }
 
 func okxInterval(interval string) string {
-	if interval == "1d" {
+	switch interval {
+	case "1d":
 		return "1Dutc"
+	case "12h":
+		return "12Hutc"
+	case "1w":
+		return "1Wutc"
+	case "1M":
+		return "1Mutc"
 	}
 	if strings.HasSuffix(interval, "h") || strings.HasSuffix(interval, "d") {
 		return strings.ToUpper(interval)

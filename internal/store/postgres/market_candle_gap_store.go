@@ -60,6 +60,7 @@ func (store *Store) marketCandleGapScanWindow(
 		 WHERE exchange = $1
 		   AND symbol = $2
 		   AND interval = $3
+		   AND is_closed
 		   AND date_bin($4::bigint * interval '1 second', open_time, TIMESTAMPTZ '1970-01-01 00:00:00+00') = open_time`,
 		query.Exchange,
 		query.Symbol,
@@ -96,6 +97,7 @@ func (store *Store) marketCandleGapScanRows(
 			 WHERE exchange = $1
 			   AND symbol = $2
 			   AND interval = $3
+			   AND is_closed
 			   AND date_bin($4::bigint * interval '1 second', open_time, TIMESTAMPTZ '1970-01-01 00:00:00+00') = open_time
 		),
 		gaps AS (

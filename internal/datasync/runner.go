@@ -152,7 +152,7 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 	}
 
 	window := runner.syncWindow(task, duration)
-	if !window.from.Before(window.to) {
+	if window.from.After(window.to) || (!task.RealtimeEnabled && window.from.Equal(window.to)) {
 		return false, runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
 			TaskID:    task.ID,
 			WorkerID:  runner.config.WorkerID,
@@ -171,12 +171,22 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 		return false, errDataSyncExchangeFetchLockHeld
 	}
 
-	candles, err := runner.fetchCandles(ctx, task, client, exchange.CandleRequest{
+	fetch := client.FetchCandles
+	fetchEnd := window.to
+	currentClient, supportsCurrent := client.(exchange.CurrentCandleClient)
+	// Recent candles can include the current bar. Historical backlog still uses the history feed.
+	latestWindow := task.RealtimeEnabled && supportsCurrent &&
+		window.to.Sub(window.from)/duration < time.Duration(min(runner.config.BatchLimit, 100))
+	if latestWindow {
+		fetch = currentClient.FetchCurrentCandles
+		fetchEnd = runner.now()
+	}
+	candles, err := runner.fetchCandles(ctx, task, fetch, exchange.CandleRequest{
 		Exchange: task.Exchange,
 		Symbol:   task.Symbol,
 		Interval: task.Interval,
 		From:     window.from,
-		To:       window.to,
+		To:       fetchEnd,
 		Limit:    runner.config.BatchLimit,
 	})
 	if unlockErr := unlockDataSyncExchangeFetch(unlock); unlockErr != nil {
@@ -193,6 +203,17 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 		return false, fmt.Errorf("validate fetched candles: %w", err)
 	}
 
+	toSave := closedCandles
+	if latestWindow {
+		for _, candle := range candles {
+			if !candle.IsClosed && candle.OpenTime.Equal(window.to) {
+				if err := data.ValidateCandleSeriesForTarget([]data.Candle{candle}, task.Exchange, task.Symbol, task.Interval); err == nil {
+					toSave = append(toSave, candle)
+				}
+				break
+			}
+		}
+	}
 	cursorOpenTime := nextCursorOpenTime(task, duration, closedCandles)
 	if err := runner.repository.HeartbeatDataSyncTask(ctx, task.ID, runner.config.WorkerID, runner.config.LeaseTTL); err != nil {
 		return false, err
@@ -200,7 +221,7 @@ func (runner *Runner) syncTask(ctx context.Context, task data.DataSyncTask) (boo
 	err = runner.repository.SaveDataSyncResult(ctx, data.DataSyncResult{
 		TaskID:       task.ID,
 		WorkerID:     runner.config.WorkerID,
-		Candles:      closedCandles,
+		Candles:      toSave,
 		LastOpenTime: cursorOpenTime,
 		Completed:    runner.isCompleted(task, duration, window.to, cursorOpenTime, len(candles) == 0),
 	})

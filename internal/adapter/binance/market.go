@@ -78,6 +78,10 @@ func NewMarketClientWithOptions(options MarketClientOptions) *MarketClient {
 	}
 }
 
+func (client *MarketClient) FetchCurrentCandles(ctx context.Context, request exchange.CandleRequest) ([]data.Candle, error) {
+	return client.FetchCandles(ctx, request)
+}
+
 func (client *MarketClient) FetchCandles(
 	ctx context.Context,
 	request exchange.CandleRequest,
