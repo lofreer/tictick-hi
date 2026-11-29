@@ -7,11 +7,9 @@ import {
   candleQuery,
   candleWindowForTimeRange,
   canLoadNextCandleWindow,
-  canLoadPreviousCandleWindow,
   errorMessage,
   initialResearchForm,
   nextCandleWindow,
-  previousCandleWindow,
   readOptionalQuery,
   readQuery,
   repairSourceTask,
@@ -98,7 +96,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
   const selectedRepairSourceTask = computed(() =>
     repairSourceTask(selectedChartTask.value, exchange.value, normalizeSymbolInput(symbol.value), candleResult.value?.baseInterval || interval.value),
   );
-  const canLoadPreviousCandles = computed(() => canLoadPreviousCandleWindow(candleResult.value));
   const canLoadNextCandles = computed(() => canLoadNextCandleWindow(candleResult.value));
   const filteredTasks = computed(() => tasks.value.filter((task) => taskMatchesDataHealthFilter(task, dataHealthFilter.value)));
   const tasksEmptyTitle = computed(() => dataHealthFilter.value === "all" ? t("research.noTasks") : t("research.noTasksForFilter"));
@@ -193,8 +190,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     candleWindowCursor.value = "";
     selectedChartTask.value = task;
   }
-
-  function loadPreviousCandles() { applyCandleWindow(previousCandleWindow(candleResult.value)); }
 
   function loadNextCandles() { applyCandleWindow(nextCandleWindow(candleResult.value)); }
 
@@ -338,7 +333,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     candlesLoading,
     chartMarkers,
     canLoadNextCandles,
-    canLoadPreviousCandles,
     createForm,
     createLoading,
     createModalOpen,
@@ -361,7 +355,6 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
     historyLoading,
     loadMarketInstrumentSyncStatuses,
     loadNextCandles,
-    loadPreviousCandles,
     loadRepairTaskSnapshots,
     loadTasks,
     openCreateTask,

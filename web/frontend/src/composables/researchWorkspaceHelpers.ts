@@ -60,13 +60,6 @@ export function candleQuery(exchange: string, symbol: string, interval: string, 
   return query;
 }
 
-export function canLoadPreviousCandleWindow(result: CandleResult | null) {
-  return Boolean(
-    result?.pagination.hasPrevious &&
-      (result.pagination.previousCursor || (result.pagination.previousFrom && result.pagination.previousTo)),
-  );
-}
-
 export function canLoadNextCandleWindow(result: CandleResult | null) {
   return Boolean(
     result?.pagination.hasNext &&
