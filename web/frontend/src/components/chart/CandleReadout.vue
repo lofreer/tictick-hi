@@ -1,0 +1,29 @@
+<template>
+  <div class="trading-chart__readout" :class="`trading-chart__readout--${readout.direction}`">
+    <div class="trading-chart__readout-prices">
+      <div class="trading-chart__readout-time">{{ readout.timeLabel }}{{ readout.isForming ? " · " + $t("research.formingCandle") : "" }}</div>
+      <span>O {{ readout.open }}</span>
+      <span>H {{ readout.high }}</span>
+      <span>L {{ readout.low }}</span>
+      <span>C {{ readout.close }}</span>
+      <span>V {{ readout.volume }}</span>
+      <span>{{ readout.change }} / {{ readout.changePct }}</span>
+    </div>
+    <details v-if="indicators.length" open class="trading-chart__readout-indicators">
+      <summary :aria-label="$t('research.indicators')" :title="$t('research.indicators')">{{ indicators.length }}</summary>
+      <div v-for="indicator in indicators" :key="indicator.key" class="trading-chart__readout-indicator" :style="{ color: indicator.color }">
+        {{ indicator.label }} {{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}
+      </div>
+    </details>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { ChartReadout } from "./chartReadout";
+
+defineProps<{
+  readout: ChartReadout;
+  indicators: { key: string; label: string; color: string; value?: number }[];
+  formatPrice: (price: number) => string;
+}>();
+</script>

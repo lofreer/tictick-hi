@@ -54,9 +54,7 @@
   top: 8px;
   left: 10px;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  width: max-content;
   max-width: calc(100% - 20px);
   min-width: 0;
   padding: 3px 7px;
@@ -66,19 +64,42 @@
   color: var(--tt-muted);
   font-size: 11px;
   line-height: 1.35;
-  white-space: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
   pointer-events: none;
-}
-
-.trading-chart__readout::-webkit-scrollbar {
-  display: none;
 }
 
 .trading-chart__readout-time {
   color: var(--tt-text-soft);
   font-weight: 650;
+}
+
+.trading-chart__readout-prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.trading-chart__readout-prices > * {
+  white-space: nowrap;
+}
+
+.trading-chart__readout-indicators summary {
+  width: max-content;
+  margin: 3px 0 1px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--tt-line);
+  color: var(--tt-text-soft);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.trading-chart__readout-indicator {
+  margin-top: 2px;
+}
+
+.trading-chart__readout-indicators:not([open]) .trading-chart__readout-indicator {
+  display: none;
 }
 
 .trading-chart__readout--up {
@@ -103,22 +124,8 @@
 
 @media (max-width: 640px) {
   .trading-chart__readout {
-    top: 8px;
     left: 8px;
-    flex-wrap: wrap;
-    gap: 2px 7px;
     max-width: calc(100% - 16px);
-    padding: 4px 7px;
-    white-space: normal;
-    overflow: hidden;
-  }
-
-  .trading-chart__readout span {
-    white-space: nowrap;
-  }
-
-  .trading-chart__readout-time {
-    flex: 1 0 100%;
   }
 }
 

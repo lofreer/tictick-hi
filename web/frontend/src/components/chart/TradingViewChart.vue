@@ -1,18 +1,7 @@
 <template>
   <div ref="rootRef" class="trading-chart">
     <div ref="containerRef" class="trading-chart__canvas" />
-    <div v-if="readout" class="trading-chart__readout" :class="`trading-chart__readout--${readout.direction}`">
-      <span class="trading-chart__readout-time">{{ readout.timeLabel }}{{ readout.isForming ? " · " + $t("research.formingCandle") : "" }}</span>
-      <span>O {{ readout.open }}</span>
-      <span>H {{ readout.high }}</span>
-      <span>L {{ readout.low }}</span>
-      <span>C {{ readout.close }}</span>
-      <span>V {{ readout.volume }}</span>
-      <span>{{ readout.change }} / {{ readout.changePct }}</span>
-      <span v-for="indicator in indicatorReadout" :key="indicator.key" :style="{ color: indicator.color }">
-        {{ indicator.label }} {{ indicator.value === undefined ? "—" : formatChartPrice(indicator.value) }}
-      </span>
-    </div>
+    <CandleReadout v-if="readout" :readout="readout" :indicators="indicatorReadout" :format-price="formatChartPrice" />
     <div v-if="data.length === 0" class="trading-chart__empty">
       <EmptyState :title="emptyTitle" />
     </div>
@@ -37,6 +26,7 @@ import {
 } from "lightweight-charts";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import EmptyState from "@/components/common/EmptyState.vue";
+import CandleReadout from "./CandleReadout.vue";
 import { useThemeStore } from "@/stores/theme";
 import { appColors, chartAxisFontSize, chartMobileAxisFontSize, chartRightPriceScaleWidth, chartTheme } from "@/theme/tokens";
 import type { ChartCandle, ChartMarker } from "@/types/app";
@@ -158,9 +148,7 @@ onBeforeUnmount(() => {
   markerPlugin = null;
 });
 watch(() => props.data, (_, previous) => syncData(previous), { deep: true });
-
 watch(() => props.indicators, syncIndicators, { deep: true });
-
 watch(() => props.markers, syncMarkers, { deep: true });
 
 watch(
