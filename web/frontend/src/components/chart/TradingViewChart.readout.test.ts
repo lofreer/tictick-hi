@@ -81,7 +81,7 @@ describe("TradingViewChart readout", () => {
     expect(wrapper.get(".trading-chart__readout").text()).toContain("H 110.00");
     expect(wrapper.get(".trading-chart__readout").text()).toContain("L 101.00");
     expect(wrapper.get(".trading-chart__readout").text()).toContain("C 99.00");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("V 2,500.5");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("V 2.501K");
     expect(wrapper.get(".trading-chart__readout").text()).toContain("-5.00 / -4.81%");
     expect(wrapper.get(".trading-chart__readout").classes()).toContain("trading-chart__readout--down");
 

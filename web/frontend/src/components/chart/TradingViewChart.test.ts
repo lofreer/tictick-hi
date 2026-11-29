@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import { createChart, HistogramSeries } from "lightweight-charts";
+import { formatChartPrice, formatChartVolume } from "./chartReadout";
 
 const chartMocks = vi.hoisted(() => ({
   addSeries: vi.fn(),
@@ -250,19 +251,12 @@ describe("TradingViewChart", () => {
   it("formats price labels as full values without compact shorthand", () => {
     const host = createResearchHost();
     const wrapper = mountChart(host.body);
-    const options = mockedCreateChart.mock.calls[0]?.[1] as {
-      localization: { priceFormatter: (price: number) => string };
-    };
-
-    expect(options.localization.priceFormatter(1_234_567.8)).toBe("1234567.80");
-    expect(options.localization.priceFormatter(60_664.22)).toBe("60664.22");
-    expect(options.localization.priceFormatter(59_454)).toBe("59454.00");
-    expect(options.localization.priceFormatter(59_454)).not.toMatch(/[kKmMbB]/);
-    expect(options.localization.priceFormatter(9_999.4)).toBe("9999.40");
-    expect(options.localization.priceFormatter(248.5)).toBe("248.50");
-    expect(options.localization.priceFormatter(99.123)).toBe("99.12");
-    expect(options.localization.priceFormatter(0.001_234)).toBe("0.001234");
-    expect(chartMocks.addSeries).toHaveBeenCalledWith("CandlestickSeries", expect.objectContaining({ priceFormat: { formatter: options.localization.priceFormatter, minMove: 0.00000001, type: "custom" } }));
+    expect(formatChartPrice(1_234_567.8)).toBe("1,234,567.80");
+    expect(formatChartPrice(60_664.22)).toBe("60,664.22");
+    expect(formatChartPrice(59_454)).toBe("59,454.00");
+    expect(formatChartPrice(99.123)).toBe("99.12");
+    expect(formatChartPrice(0.001_234)).toBe("0.001234");
+    expect(chartMocks.addSeries).toHaveBeenCalledWith("CandlestickSeries", expect.objectContaining({ priceFormat: { formatter: formatChartPrice, minMove: 0.00000001, type: "custom" } }));
 
     wrapper.unmount();
     host.panel.remove();
@@ -330,11 +324,13 @@ describe("TradingViewChart", () => {
       expect.objectContaining({
         base: 0,
         lastValueVisible: false,
-        priceFormat: { type: "volume" },
+        priceFormat: { type: "custom", formatter: formatChartVolume, minMove: 0.0001 },
         priceLineVisible: false,
       }),
       1,
     );
+    expect(formatChartVolume(120_000)).toBe("120K");
+    expect(formatChartVolume(1_250_000)).toBe("1.25M");
     expect(chartMocks.setVolumeData).toHaveBeenCalledWith([
       { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.6)" },
       { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.6)" },

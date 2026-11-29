@@ -11,8 +11,9 @@
     </div>
     <details v-if="headerIndicators.length" open class="trading-chart__readout-indicators">
       <summary :aria-label="$t('research.indicators')" :title="$t('research.indicators')">{{ headerIndicators.length }}</summary>
-      <div v-for="indicator in headerIndicators" :key="indicator.key" class="trading-chart__readout-indicator" :style="{ color: indicator.color }">
-        {{ indicator.label }} {{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}
+      <div v-for="indicator in headerIndicators" :key="indicator.key" class="trading-chart__readout-indicator">
+        <span>{{ indicator.label }}</span>
+        <span :style="{ color: indicator.color }">{{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}</span>
       </div>
     </details>
   </div>

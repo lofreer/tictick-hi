@@ -1,11 +1,13 @@
 import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceScaleApi, type ISeriesApi, type Time } from "lightweight-charts";
 
 import type { ChartCandle, ChartMarker } from "@/types/app";
+import { formatChartPrice } from "./chartReadout";
 import { calculateHighLow } from "./highLowIndicator";
 import { calculateIndicator, calculateMACD, movingAveragePresets, type IndicatorPoint, type ResearchIndicators } from "./researchIndicators";
 
 const macdColor = "#6366f1";
 const signalColor = "#d99117";
+const priceFormat = { type: "custom", formatter: formatChartPrice, minMove: 0.01 } as const;
 
 const definitions = [
   ...movingAveragePresets.map(({ key, color }) => ({ key, color, kind: "ma", name: "MA", pane: 0 } as const)),
@@ -51,7 +53,7 @@ export function createChartIndicators(chart: IChartApi) {
       if (!series) {
         const paneIndex = pane === 0 ? 0 : chart.panes().length;
         series = chart.addSeries(LineSeries, {
-          color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
+          color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, priceFormat,
           ...(pane === 1 ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) } : {}),
         }, paneIndex);
         seriesByKey.set(key, series);
@@ -93,9 +95,9 @@ export function createChartIndicators(chart: IChartApi) {
 
     if (!macdSeries) {
       const paneIndex = chart.panes().length;
-      const lineOptions = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false } as const;
+      const lineOptions = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, priceFormat } as const;
       macdSeries = {
-        histogram: chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, paneIndex),
+        histogram: chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat }, paneIndex),
         macd: chart.addSeries(LineSeries, { ...lineOptions, color: macdColor }, paneIndex),
         signal: chart.addSeries(LineSeries, { ...lineOptions, color: signalColor }, paneIndex),
       };

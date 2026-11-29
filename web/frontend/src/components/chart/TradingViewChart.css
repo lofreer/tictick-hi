@@ -92,7 +92,12 @@
 }
 
 .trading-chart__readout-indicator {
+  display: grid;
+  grid-template-columns: minmax(52px, max-content) max-content;
+  gap: 8px;
   margin-top: 2px;
+  color: var(--tt-text-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .trading-chart__readout-indicators:not([open]) .trading-chart__readout-indicator {

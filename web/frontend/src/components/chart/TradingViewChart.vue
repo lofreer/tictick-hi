@@ -37,7 +37,7 @@ import type { ChartCandle, ChartMarker } from "@/types/app";
 import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanvasGeometry } from "./chartCanvasGeometry";
 import { configureIndicatorScale, createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
-import { chartCandleForTime, chartReadoutFromCandle, formatChartPrice, type ChartReadout } from "./chartReadout";
+import { chartCandleForTime, chartReadoutFromCandle, formatChartPrice, formatChartVolume, type ChartReadout } from "./chartReadout";
 import { movePointerCrosshair, pointerCrosshairOptions } from "./pointerCrosshair";
 import { observeHistoryEdge } from "./chartHistoryEdge";
 import { liveChartRange } from "./liveChartRange";
@@ -112,7 +112,7 @@ onMounted(() => {
     },
   });
   volumeSeries = chart.addSeries(HistogramSeries, {
-    priceFormat: { type: "volume" },
+    priceFormat: { type: "custom", formatter: formatChartVolume, minMove: 0.0001 },
     priceLineVisible: false,
     lastValueVisible: false,
     color: volumeUpColor,
@@ -264,9 +264,6 @@ function responsiveChartOptions(mode = themeStore.mode) {
     layout: {
       ...theme.layout,
       fontSize: chartFontSize(),
-    },
-    localization: {
-      priceFormatter: formatChartPrice,
     },
     rightPriceScale: {
       ...theme.rightPriceScale,
