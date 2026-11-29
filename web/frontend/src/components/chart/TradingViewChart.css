@@ -131,10 +131,9 @@
 }
 
 .trading-chart__canvas--crosshair::before {
-  inset: 0 auto auto calc(var(--crosshair-x) - 1px);
-  width: 2px;
+  inset: 0 auto auto var(--crosshair-x);
   height: var(--crosshair-height);
-  background-color: #3099e6;
+  border-left: 1px dashed #3099e6;
 }
 
 .trading-chart__canvas--crosshair::after {
