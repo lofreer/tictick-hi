@@ -79,7 +79,7 @@
                 </template>
                 <div class="research-toolbar-status">
                   <NText class="research-current-source" depth="3">
-                    {{ t("research.currentDataSource") }}: {{ exchange }} / {{ symbol }} / {{ interval }}
+                    {{ t("research.currentDataSource") }}: {{ exchange }} / {{ symbol }} / {{ intervalLabel(interval) }}
                   </NText>
                   <div v-if="candleResult || currentMarketInstrumentSyncStatus || marketInstrumentSyncStatusError" class="research-meta">
                     <NTag
@@ -206,7 +206,7 @@ import { refreshAfterRepairPolling } from "@/composables/researchRepairPollingRe
 import { useResearchRepairTaskPolling } from "@/composables/useResearchRepairTaskPolling";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
 import type { CandleIssue, DataSyncGapRepairResult, DataSyncTask, MarketInstrumentSyncStatus } from "@/types/app";
-import { marketIntervalOptions } from "@/utils/marketIntervals";
+import { FIRST_VERSION_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import { candleCoverageLabel, candleCoverageTagType, shouldShowCandleCoverage } from "./researchCandleCoverage";
 import "./ResearchPage.css";
 import "./klineChartLayout.css";
@@ -268,10 +268,15 @@ const exchangeOptions = computed<SelectOption[]>(() => [
   { label: "OKX", value: "okx" },
 ]);
 
-const intervalOptions = computed<SelectOption[]>(() => [
-  ...marketIntervalOptions(),
-  ...marketIntervalOptions(["1w", "1M"]),
-]);
+const intervalOptions = computed<SelectOption[]>(() =>
+  [...FIRST_VERSION_MARKET_INTERVALS, "1w", "1M"].map((value) => ({ value, label: intervalLabel(value) })),
+);
+
+function intervalLabel(value: string) {
+  const key = `research.interval.${value}`;
+  return te(key) ? t(key) : value;
+}
+
 const chartInspectionInterval = computed(() => (
   interval.value === "1w" || interval.value === "1M" ? candleResult.value?.baseInterval || "1m" : interval.value
 ));
@@ -313,7 +318,7 @@ const candleIssueLabel = computed(() => {
   if (!openTime) return t("research.candleIssueNoTime", { reason: candleIssueReason.value });
   return t("research.candleIssue", { time: formatWindowTime(openTime), reason: candleIssueReason.value });
 });
-const baseIntervalText = computed(() => candleResult.value?.baseInterval ?? "-");
+const baseIntervalText = computed(() => intervalLabel(candleResult.value?.baseInterval ?? "-"));
 const gapCountLabel = computed(() => t("research.gapCount", { count: candleResult.value?.gaps.length ?? 0 }));
 const coverageVisible = computed(() => shouldShowCandleCoverage(candleResult.value));
 const coverageTagType = computed<TagProps["type"]>(() => candleCoverageTagType(candleResult.value));

@@ -160,8 +160,8 @@
 }
 
 .research-select--compact {
-  flex: 0 0 72px;
-  width: 72px;
+  flex: 0 0 90px;
+  width: 90px;
 }
 
 .research-source-controls .market-symbol-autocomplete__input {
@@ -184,11 +184,6 @@
 
   .research-source-controls > .research-symbol-input.market-symbol-autocomplete {
     width: clamp(120px, calc(var(--research-symbol-length) * 1ch + 48px), 290px);
-  }
-
-  .research-select--compact {
-    flex-basis: 64px;
-    width: 64px;
   }
 }
 
