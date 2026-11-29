@@ -118,7 +118,7 @@ onMounted(() => {
     color: volumeUpColor,
     base: 0,
   }, volumePaneIndex);
-  volumeSeries.getPane?.().setStretchFactor(0.32);
+  volumeSeries.getPane?.().setStretchFactor(0.48);
   configurePriceScales();
   indicatorSeries = createChartIndicators(chart);
   markerPlugin = createSeriesMarkers(series, []);

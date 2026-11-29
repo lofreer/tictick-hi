@@ -21,7 +21,8 @@ export function configureIndicatorScale(scale?: IPriceScaleApi) {
     visible: true,
     ticksVisible: true,
     tickMarkDensity: 1.3,
-    ensureEdgeTickMarksVisible: true,
+    // Use the regular linear tick sequence without inserting off-step edge labels.
+    ensureEdgeTickMarksVisible: false,
     scaleMargins: { top: 0.1, bottom: 0.1 },
   });
 }
@@ -58,7 +59,7 @@ export function createChartIndicators(chart: IChartApi) {
         }, paneIndex);
         seriesByKey.set(key, series);
         if (pane === 1) {
-          series.getPane().setStretchFactor(0.26);
+          series.getPane().setStretchFactor(0.46);
           configureIndicatorScale(series.priceScale());
           for (const price of [30, 70]) {
             series.createPriceLine({ price, color: "#787f8b", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
@@ -101,7 +102,7 @@ export function createChartIndicators(chart: IChartApi) {
         macd: chart.addSeries(LineSeries, { ...lineOptions, color: macdColor }, paneIndex),
         signal: chart.addSeries(LineSeries, { ...lineOptions, color: signalColor }, paneIndex),
       };
-      macdSeries.macd.getPane().setStretchFactor(0.3);
+      macdSeries.macd.getPane().setStretchFactor(0.52);
       configureIndicatorScale(macdSeries.macd.priceScale());
     }
 
