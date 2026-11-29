@@ -14,7 +14,8 @@ describe("strategy detail page layout contract", () => {
     const gridIndex = tradingSource.indexOf('class="trading-detail-lower-grid"');
     const summaryIndex = tradingSource.indexOf('class="surface trading-detail-section trading-detail-summary"');
     const tabsIndex = tradingSource.indexOf('class="surface trading-detail-section trading-detail-tabs"');
-    const styles = styleBlock(tradingSource);
+    const styles = readFileSync("src/pages/TradingDetailPage.css", "utf8");
+    expect(tradingSource).toContain('<style scoped src="./TradingDetailPage.css">');
     const frameStyle = cssBlock(klineChartStyles, ".kline-chart-frame");
     const frameViewportStyle = cssBlock(klineChartStyles, ".kline-chart-frame__viewport");
 
