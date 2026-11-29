@@ -1,6 +1,7 @@
 import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 
 import type { ChartCandle, ChartMarker } from "@/types/app";
+import { calculateDetailedSwings } from "./detailedSwings";
 import { calculateHighLow } from "./highLowIndicator";
 import { calculateIndicator, calculateMACD, movingAveragePresets, type IndicatorPoint, type ResearchIndicators } from "./researchIndicators";
 
@@ -18,6 +19,7 @@ export function createChartIndicators(chart: IChartApi) {
   const seriesByKey = new Map<IndicatorKey, ISeriesApi<"Line">>();
   let highLowLine: ISeriesApi<"Line"> | undefined;
   let highLowMarkers: ChartMarker[] = [];
+  const swingConfirmations = new Map<number, number>();
   let macdSeries: {
     macd: ISeriesApi<"Line">;
     signal: ISeriesApi<"Line">;
@@ -55,11 +57,16 @@ export function createChartIndicators(chart: IChartApi) {
       setLine(key, label, color, series, calculateIndicator(candles, options.interval, period, kind));
     }
     syncMACD(candles, options);
+    swingConfirmations.clear();
     if (options?.highLow) {
       const highLow = calculateHighLow(candles, options.interval);
       highLowLine ??= chart.addSeries(LineSeries, { color: "#f0b90b", lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
       highLowLine.setData(highLow.line.map(({ time, value }) => value === undefined ? { time: time as Time } : { time: time as Time, value }));
-      highLowMarkers = highLow.markers;
+      highLowMarkers = options.highLow === "major" ? highLow.markers : calculateDetailedSwings(candles, options.interval)
+        .map(({ confirmedAt, ...marker }) => {
+          swingConfirmations.set(marker.time, confirmedAt);
+          return marker;
+        });
     } else if (highLowLine) {
       chart.removeSeries(highLowLine);
       highLowLine = undefined;
@@ -113,5 +120,5 @@ export function createChartIndicators(chart: IChartApi) {
     }));
   }
 
-  return { sync, at, markers: () => highLowMarkers };
+  return { sync, at, markers: () => highLowMarkers, confirmation: (time: number) => swingConfirmations.get(time) };
 }

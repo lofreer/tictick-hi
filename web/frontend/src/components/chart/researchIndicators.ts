@@ -8,12 +8,14 @@ export const movingAveragePresets = [
   { key: "ma200", period: 200, color: "#ca8a04" },
 ] as const;
 
+export type HighLowMode = "major" | "detailed";
+
 type MovingAverageKey = (typeof movingAveragePresets)[number]["key"];
 
 export type ResearchIndicators = Partial<Record<MovingAverageKey, number | null>> & {
   interval: string;
   macd?: MACDPeriods | null;
-  highLow?: boolean;
+  highLow?: HighLowMode | null;
   rsi: number | null;
 };
 

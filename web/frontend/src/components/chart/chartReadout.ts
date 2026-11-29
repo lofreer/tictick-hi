@@ -8,6 +8,7 @@ export type ChartReadout = {
   change: string;
   changePct: string;
   close: string;
+  swingConfirmation?: string;
   direction: ChartReadoutDirection;
   high: string;
   low: string;
@@ -16,7 +17,7 @@ export type ChartReadout = {
   volume: string;
 };
 
-export function chartReadoutFromCandle(candle: ChartCandle | null | undefined): ChartReadout | null {
+export function chartReadoutFromCandle(candle: ChartCandle | null | undefined, confirmedAt?: number): ChartReadout | null {
   if (!candle) return null;
   const change = candle.close - candle.open;
   const changePct = candle.open === 0 ? 0 : (change / candle.open) * 100;
@@ -24,6 +25,7 @@ export function chartReadoutFromCandle(candle: ChartCandle | null | undefined): 
     change: signed(formatChartReadoutPrice(change)),
     changePct: `${signed(formatChartReadoutPercent(changePct))}%`,
     close: formatChartReadoutPrice(candle.close),
+    ...(confirmedAt !== undefined ? { swingConfirmation: formatReadoutTime(confirmedAt) } : {}),
     direction: readoutDirection(change),
     high: formatChartReadoutPrice(candle.high),
     low: formatChartReadoutPrice(candle.low),
