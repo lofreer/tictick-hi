@@ -6,7 +6,6 @@
       <span>H {{ readout.high }}</span>
       <span>L {{ readout.low }}</span>
       <span>C {{ readout.close }}</span>
-      <span>V {{ readout.volume }}</span>
       <span>{{ readout.change }} / {{ readout.changePct }}</span>
     </div>
     <div v-if="headerIndicators.length">
@@ -39,6 +38,7 @@
 import { ChevronDown, ChevronUp } from "@lucide/vue";
 import { computed, ref, useId } from "vue";
 import type { ChartReadout } from "./chartReadout";
+import { movingAveragePresets } from "./researchIndicators";
 
 const props = defineProps<{
   readout: ChartReadout;
@@ -48,5 +48,7 @@ const props = defineProps<{
 
 const indicatorListId = useId();
 const indicatorsExpanded = ref(true);
-const headerIndicators = computed(() => props.indicators.filter(({ key }) => key !== "macdHistogram"));
+const headerIndicators = computed(() => props.indicators.filter(({ key }) =>
+  movingAveragePresets.some((preset) => preset.key === key),
+));
 </script>
