@@ -58,9 +58,6 @@
   max-width: calc(100% - 20px);
   min-width: 0;
   padding: 3px 7px;
-  border: 1px solid color-mix(in srgb, var(--tt-line) 78%, transparent);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--tt-chart-bg) 88%, transparent);
   color: var(--tt-muted);
   font-size: 11px;
   line-height: 1.35;
