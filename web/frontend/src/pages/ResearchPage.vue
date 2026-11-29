@@ -252,7 +252,7 @@ const movingAverages = ref(movingAveragePresets.map(({ key, period }) => ({
 })));
 const showHighLow = ref(false);
 const showMACD = ref(true);
-const showRSI = ref(true);
+const showRSI = ref(false);
 const rsiPeriod = ref<number | null>(14);
 const indicators = computed(() => ({
   interval: interval.value,
