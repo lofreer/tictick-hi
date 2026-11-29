@@ -30,12 +30,12 @@ import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import CandleReadout from "./CandleReadout.vue";
 import ChartPaneReadouts from "./ChartPaneReadouts.vue";
-import { volumeBandStart, type ChartPaneTargets } from "./chartPaneReadouts";
+import type { ChartPaneTargets } from "./chartPaneReadouts";
 import { useThemeStore } from "@/stores/theme";
 import { appColors, chartAxisFontSize, chartMobileAxisFontSize, chartRightPriceScaleWidth, chartTheme } from "@/theme/tokens";
 import type { ChartCandle, ChartMarker } from "@/types/app";
 import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanvasGeometry } from "./chartCanvasGeometry";
-import { createChartIndicators } from "./chartIndicatorSeries";
+import { configureIndicatorScale, createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, formatChartPrice, type ChartReadout } from "./chartReadout";
 import { movePointerCrosshair, pointerCrosshairOptions } from "./pointerCrosshair";
@@ -84,7 +84,7 @@ const minTimeAxisEdgePaddingPixels = 24;
 const maxTimeAxisEdgePaddingPixels = 48;
 const timeAxisLabelInsetBars = 0;
 const timeAxisEdgePaddingRatio = 0.025;
-const volumePriceScaleId = "volume";
+const volumePaneIndex = 1;
 const volumeUpColor = "rgba(14, 203, 129, 0.6)";
 const volumeDownColor = "rgba(246, 70, 93, 0.6)";
 onMounted(() => {
@@ -115,10 +115,10 @@ onMounted(() => {
     priceFormat: { type: "volume" },
     priceLineVisible: false,
     lastValueVisible: false,
-    priceScaleId: volumePriceScaleId,
     color: volumeUpColor,
     base: 0,
-  });
+  }, volumePaneIndex);
+  volumeSeries.getPane?.().setStretchFactor(0.32);
   configurePriceScales();
   indicatorSeries = createChartIndicators(chart);
   markerPlugin = createSeriesMarkers(series, []);
@@ -208,16 +208,10 @@ function configurePriceScales() {
   chart?.priceScale("right").applyOptions({
     scaleMargins: {
       top: 0.08,
-      bottom: 0.24,
+      bottom: 0.08,
     },
   });
-  chart?.priceScale(volumePriceScaleId).applyOptions({
-    visible: false,
-    scaleMargins: {
-      top: volumeBandStart,
-      bottom: 0,
-    },
-  });
+  configureIndicatorScale(chart?.priceScale("right", volumePaneIndex));
 }
 
 function syncMarkers() {
@@ -369,7 +363,7 @@ function resizeChart() {
   lastSize = { width: nextMeasurement.width, height: nextMeasurement.height };
   chart.applyOptions(responsiveChartOptions());
   chart.resize(nextMeasurement.width, nextMeasurement.height);
-  indicatorSeries?.configureScales();
+  configurePriceScales();
   fitChartContent(props.data.length);
 }
 

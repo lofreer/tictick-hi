@@ -1,4 +1,4 @@
-import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
+import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type IPriceScaleApi, type ISeriesApi, type Time } from "lightweight-charts";
 
 import type { ChartCandle, ChartMarker } from "@/types/app";
 import { calculateHighLow } from "./highLowIndicator";
@@ -14,8 +14,8 @@ const definitions = [
 
 type IndicatorKey = (typeof definitions)[number]["key"];
 
-function configureIndicatorScale(series?: ISeriesApi<"Line">) {
-  series?.priceScale().applyOptions({
+export function configureIndicatorScale(scale?: IPriceScaleApi) {
+  scale?.applyOptions({
     visible: true,
     ticksVisible: true,
     tickMarkDensity: 1.3,
@@ -57,7 +57,7 @@ export function createChartIndicators(chart: IChartApi) {
         seriesByKey.set(key, series);
         if (pane === 1) {
           series.getPane().setStretchFactor(0.26);
-          configureIndicatorScale(series);
+          configureIndicatorScale(series.priceScale());
           for (const price of [30, 70]) {
             series.createPriceLine({ price, color: "#787f8b", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
           }
@@ -100,7 +100,7 @@ export function createChartIndicators(chart: IChartApi) {
         signal: chart.addSeries(LineSeries, { ...lineOptions, color: signalColor }, paneIndex),
       };
       macdSeries.macd.getPane().setStretchFactor(0.3);
-      configureIndicatorScale(macdSeries.macd);
+      configureIndicatorScale(macdSeries.macd.priceScale());
     }
 
     const points = calculateMACD(candles, options.interval, options.macd, options.previewLast);
@@ -141,8 +141,8 @@ export function createChartIndicators(chart: IChartApi) {
   }
 
   function configureScales() {
-    configureIndicatorScale(seriesByKey.get("rsi"));
-    configureIndicatorScale(macdSeries?.macd);
+    configureIndicatorScale(seriesByKey.get("rsi")?.priceScale());
+    configureIndicatorScale(macdSeries?.macd.priceScale());
   }
 
   return { sync, at, readoutPanes, configureScales, markers: () => highLowMarkers };

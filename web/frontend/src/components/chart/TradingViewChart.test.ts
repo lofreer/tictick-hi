@@ -318,7 +318,7 @@ describe("TradingViewChart", () => {
     host.panel.remove();
   });
 
-  it("renders volume histogram on an overlay price scale", () => {
+  it("renders volume histogram in its own pane with a visible price scale", () => {
     const host = createResearchHost();
     const wrapper = mountChart(host.body, [
       { time: 1, open: 100, high: 110, low: 95, close: 104, volume: 1200 },
@@ -332,28 +332,24 @@ describe("TradingViewChart", () => {
         lastValueVisible: false,
         priceFormat: { type: "volume" },
         priceLineVisible: false,
-        priceScaleId: "volume",
       }),
+      1,
     );
     expect(chartMocks.setVolumeData).toHaveBeenCalledWith([
       { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.6)" },
       { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.6)" },
     ]);
     expect(chartMocks.priceScale).toHaveBeenCalledWith("right");
-    expect(chartMocks.priceScale).toHaveBeenCalledWith("volume");
+    expect(chartMocks.priceScale).toHaveBeenCalledWith("right", 1);
     expect(chartMocks.applyPriceScaleOptions).toHaveBeenCalledWith({
       scaleMargins: {
         top: 0.08,
-        bottom: 0.24,
+        bottom: 0.08,
       },
     });
-    expect(chartMocks.applyPriceScaleOptions).toHaveBeenCalledWith({
-      visible: false,
-      scaleMargins: {
-        top: 0.8,
-        bottom: 0,
-      },
-    });
+    expect(chartMocks.applyPriceScaleOptions).toHaveBeenCalledWith(expect.objectContaining({
+      visible: true, ticksVisible: true, scaleMargins: { top: 0.1, bottom: 0.1 },
+    }));
 
     wrapper.unmount();
     host.panel.remove();

@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from "vue";
 
-import { volumeBandStart, type ChartPaneTargets } from "./chartPaneReadouts";
+import type { ChartPaneTargets } from "./chartPaneReadouts";
 import type { ChartReadout } from "./chartReadout";
 import type { MACDPeriods } from "./researchIndicators";
 
@@ -47,7 +47,7 @@ watch([() => props.root, () => props.panes.volume, () => props.panes.macd, () =>
       for (const key of ["volume", "macd", "rsi"] as const) {
         const rect = targets[key]?.getBoundingClientRect();
         if (rect && rect.height > 0) {
-          positions[key] = rect.top - top + (key === "volume" ? rect.height * volumeBandStart : 0);
+          positions[key] = rect.top - top;
         }
       }
       tops.value = positions;
