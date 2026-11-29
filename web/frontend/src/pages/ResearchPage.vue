@@ -206,7 +206,6 @@ import { refreshAfterRepairPolling } from "@/composables/researchRepairPollingRe
 import { useResearchRepairTaskPolling } from "@/composables/useResearchRepairTaskPolling";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
 import type { CandleIssue, DataSyncGapRepairResult, DataSyncTask, MarketInstrumentSyncStatus } from "@/types/app";
-import { FIRST_VERSION_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import { candleCoverageLabel, candleCoverageTagType, shouldShowCandleCoverage } from "./researchCandleCoverage";
 import "./ResearchPage.css";
 import "./klineChartLayout.css";
@@ -269,7 +268,7 @@ const exchangeOptions = computed<SelectOption[]>(() => [
 ]);
 
 const intervalOptions = computed<SelectOption[]>(() =>
-  [...FIRST_VERSION_MARKET_INTERVALS, "1w", "1M"].map((value) => ({ value, label: intervalLabel(value) })),
+  ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1d", "1w", "1M"].map((value) => ({ value, label: intervalLabel(value) })),
 );
 
 function intervalLabel(value: string) {
