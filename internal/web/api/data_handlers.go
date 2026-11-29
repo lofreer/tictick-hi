@@ -475,8 +475,8 @@ func parseCandleQuery(r *http.Request) (data.CandleQuery, error) {
 		if err != nil {
 			return data.CandleQuery{}, errors.New("includeCurrent must be a boolean")
 		}
-		if includeCurrent && (values.Get("from") != "" || values.Get("to") != "" || values.Get("cursor") != "") {
-			return data.CandleQuery{}, errors.New("includeCurrent is available for the latest candle window only")
+		if includeCurrent && (values.Get("to") != "" || values.Get("cursor") != "") {
+			return data.CandleQuery{}, errors.New("includeCurrent cannot be combined with to or cursor")
 		}
 		query.IncludeCurrent = includeCurrent
 	}

@@ -147,7 +147,7 @@ it("updates a forming candle in place, then keeps its final value and starts the
   const nextCandle = { ...result(180).candles[0], isClosed: false };
   const get = vi.spyOn(dataApi, "getCandles")
     .mockResolvedValueOnce(initial)
-    .mockResolvedValueOnce({ ...initial, candles: [initial.candles[0], nextTick] })
+    .mockResolvedValueOnce({ ...initial, candles: [nextTick] })
     .mockResolvedValueOnce({ ...initial, candles: [final, nextCandle] });
   let panel!: ReturnType<typeof useResearchCandles>;
   const wrapper = mount({
@@ -163,6 +163,9 @@ it("updates a forming candle in place, then keeps its final value and starts the
   try {
     await panel.loadCandles();
     await vi.advanceTimersByTimeAsync(5_000);
+    expect(get).toHaveBeenNthCalledWith(2, { exchange: "binance", symbol: "BTCUSDT", interval: "1m",
+      includeCurrent: true, from: "1970-01-01T00:02:00.000Z", limit: 16 });
+    expect(panel.candleResult.value?.coverage.requestedLimit).toBe(1000);
     expect(panel.candles.value).toEqual([initial.candles[0], nextTick]);
     await vi.advanceTimersByTimeAsync(5_000);
     expect(panel.candles.value).toEqual([initial.candles[0], final, nextCandle]);

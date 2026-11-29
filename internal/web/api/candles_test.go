@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -344,4 +345,16 @@ func candlesPath(interval string, from string, to string) string {
 		url.QueryEscape(from),
 		url.QueryEscape(to),
 	)
+}
+
+func TestCandleQueryAllowsCurrentCandleWithAnIncrementalStart(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/api/candles?exchange=binance&symbol=BTCUSDT&interval=1m&includeCurrent=true&from=2026-01-01T00:01:00Z&limit=16", nil)
+	query, err := parseCandleQuery(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 1, 1, 0, 1, 0, 0, time.UTC)
+	if !query.IncludeCurrent || query.From == nil || !query.From.Equal(start) || query.To != nil || query.Limit != 16 {
+		t.Fatalf("unexpected incremental query: %+v", query)
+	}
 }

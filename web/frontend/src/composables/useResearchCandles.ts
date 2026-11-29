@@ -6,6 +6,8 @@ import { dataApi } from "@/services/api/data";
 import type { CandleResult, ChartCandle } from "@/types/app";
 import { nextMarketCandleTime } from "@/utils/marketIntervals";
 
+const incrementalCandleLimit = 16;
+
 type Options = {
   query: () => Parameters<typeof dataApi.getCandles>[0] | null;
   shouldPoll: () => boolean;
@@ -78,22 +80,36 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
         return;
       }
 
-      const result = await dataApi.getCandles(request);
+      const last = background ? candles.value.at(-1) : undefined;
+      const priorClosed = last ? candles.value.filter((candle) => candle.isClosed !== false) : [];
+      const newestLoadedTime = priorClosed.at(-1)?.time;
+      const start = last && (last.isClosed === false ? last.time : nextMarketCandleTime(last.time, request.interval));
+      const incremental = start !== undefined && Number.isFinite(start);
+      const result = await dataApi.getCandles(incremental
+        ? { ...request, from: new Date(start * 1000).toISOString(), limit: incrementalCandleLimit }
+        : request);
       if (id !== requestId) return;
       candlesError.value = "";
       let missed: ChartCandle[] = [];
-      const priorClosed = background ? candles.value.filter((candle) => candle.isClosed !== false) : [];
-      const newestLoadedTime = priorClosed.at(-1)?.time;
       if (background && newestLoadedTime !== undefined) {
         missed = await readPollingGap(request, result, newestLoadedTime, id);
         if (id !== requestId) return;
       }
-      candleResult.value = result;
-      if (!background) {
+      if (!incremental) {
+        candleResult.value = result;
         historyPage = result;
         mergeCandles([], result.candles);
       } else {
         mergeCandles(candles.value.filter((candle) => candle.isClosed !== false), missed.concat(result.candles));
+        const snapshot = candleResult.value;
+        if (snapshot && result.window.to) {
+          const from = snapshot.window.from ?? result.window.from;
+          const fromSeconds = from ? Date.parse(from) / 1000 : -Infinity;
+          candleResult.value = {
+            ...snapshot,
+            window: { from, to: result.window.to, count: candles.value.filter((candle) => candle.time >= fromSeconds).length },
+          };
+        }
       }
     } catch (error) {
       if (id !== requestId || background) return;
