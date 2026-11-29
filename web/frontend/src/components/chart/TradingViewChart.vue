@@ -3,7 +3,6 @@
     <div ref="containerRef" class="trading-chart__canvas" />
     <div v-if="readout" class="trading-chart__readout" :class="`trading-chart__readout--${readout.direction}`">
       <span class="trading-chart__readout-time">{{ readout.timeLabel }}</span>
-      <span v-if="readout.swingConfirmation">{{ $t("research.swingConfirmedAt", { time: readout.swingConfirmation }) }}</span>
       <span>O {{ readout.open }}</span>
       <span>H {{ readout.high }}</span>
       <span>L {{ readout.low }}</span>
@@ -205,7 +204,7 @@ function handleCrosshairMove(param: MouseEventParams<Time>) {
   updateReadout(chartCandleForTime(props.data, param.time) ?? props.data.at(-1));
 }
 function updateReadout(candle?: ChartCandle) {
-  readout.value = chartReadoutFromCandle(candle, candle && indicatorSeries?.confirmation(candle.time));
+  readout.value = chartReadoutFromCandle(candle);
   indicatorReadout.value = indicatorSeries?.at(candle?.time) ?? [];
 }
 function configurePriceScales() {
@@ -231,6 +230,7 @@ function syncMarkers() {
   }));
   markerPlugin?.setMarkers(markerData.sort((left, right) => Number(left.time) - Number(right.time)));
 }
+
 function fitChartContent(dataLength: number) {
   const timeScale = chart?.timeScale();
   if (!timeScale) return;

@@ -58,8 +58,6 @@
                       :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
                   </template>
                   <NCheckbox v-model:checked="showHighLow" class="research-high-low-option">{{ t("research.highLow") }}</NCheckbox>
-                  <NSelect v-model:value="highLowMode" :options="highLowModes" :disabled="!showHighLow"
-                    :aria-label="t('research.highLowMode')" size="small" />
                   <NCheckbox v-model:checked="showMACD">MACD</NCheckbox>
                   <span>{{ defaultMACDPeriods.fast }} / {{ defaultMACDPeriods.slow }} / {{ defaultMACDPeriods.signal }}</span>
                   <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
@@ -195,7 +193,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
-import { defaultMACDPeriods, movingAveragePresets, type HighLowMode } from "@/components/chart/researchIndicators";
+import { defaultMACDPeriods, movingAveragePresets } from "@/components/chart/researchIndicators";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
@@ -253,18 +251,13 @@ const movingAverages = ref(movingAveragePresets.map(({ key, period }) => ({
   enabled: true,
 })));
 const showHighLow = ref(false);
-const highLowMode = ref<HighLowMode>("detailed");
-const highLowModes = computed(() => [
-  { value: "detailed", label: t("research.detailedSwings") },
-  { value: "major", label: t("research.majorSwings") },
-]);
 const showMACD = ref(true);
 const showRSI = ref(true);
 const rsiPeriod = ref<number | null>(14);
 const indicators = computed(() => ({
   interval: interval.value,
   ...Object.fromEntries(movingAverages.value.map(({ key, enabled, period }) => [key, enabled ? period : null])),
-  highLow: showHighLow.value ? highLowMode.value : null,
+  highLow: showHighLow.value,
   macd: showMACD.value ? defaultMACDPeriods : null,
   rsi: showRSI.value ? rsiPeriod.value : null,
 }));
@@ -383,8 +376,11 @@ function formatWindowTime(value: string) {
 <style scoped>
 .research-indicator-settings {
   display: grid;
-  grid-template-columns: max-content 112px;
+  grid-template-columns: max-content 92px;
   align-items: center;
   gap: 8px 12px;
+}
+.research-high-low-option {
+  grid-column: 1 / -1;
 }
 </style>
