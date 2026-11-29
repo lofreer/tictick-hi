@@ -36,7 +36,6 @@ import {
   type Time,
 } from "lightweight-charts";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-
 import EmptyState from "@/components/common/EmptyState.vue";
 import { useThemeStore } from "@/stores/theme";
 import { appColors, chartAxisFontSize, chartMobileAxisFontSize, chartRightPriceScaleWidth, chartTheme } from "@/theme/tokens";
@@ -45,6 +44,7 @@ import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanv
 import { createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, type ChartReadout } from "./chartReadout";
+import { movePointerCrosshair, pointerCrosshairOptions } from "./pointerCrosshair";
 import { observeHistoryEdge } from "./chartHistoryEdge";
 import { liveChartRange } from "./liveChartRange";
 import { positiveFloor, readClientHeight, readClientWidth, readPixelSize } from "./chartSizing";
@@ -200,14 +200,13 @@ function syncIndicators() {
   updateReadout(props.data.at(-1));
 }
 function handleCrosshairMove(param: MouseEventParams<Time>) {
+  if (containerRef.value && chart) movePointerCrosshair(containerRef.value, chart, param);
   updateReadout(chartCandleForTime(props.data, param.time) ?? props.data.at(-1));
 }
-
 function updateReadout(candle?: ChartCandle) {
   readout.value = chartReadoutFromCandle(candle);
   indicatorReadout.value = indicatorSeries?.at(candle?.time) ?? [];
 }
-
 function configurePriceScales() {
   chart?.priceScale("right").applyOptions({
     scaleMargins: {
@@ -270,6 +269,7 @@ function responsiveChartOptions(mode = themeStore.mode) {
   const theme = chartTheme(mode);
   return {
     ...theme,
+    crosshair: pointerCrosshairOptions,
     layout: {
       ...theme.layout,
       fontSize: chartFontSize(),

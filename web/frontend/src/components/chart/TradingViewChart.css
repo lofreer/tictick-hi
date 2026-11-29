@@ -121,3 +121,23 @@
     flex: 1 0 100%;
   }
 }
+
+.trading-chart__canvas--crosshair::before,
+.trading-chart__canvas--crosshair::after {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+}
+
+.trading-chart__canvas--crosshair::before {
+  inset: 0 auto auto var(--crosshair-x);
+  height: var(--crosshair-height);
+  border-left: 1px dashed #3099e6;
+}
+
+.trading-chart__canvas--crosshair::after {
+  inset: var(--crosshair-y) auto auto var(--crosshair-left);
+  width: var(--crosshair-width);
+  border-top: 1px dashed #3099e6;
+}

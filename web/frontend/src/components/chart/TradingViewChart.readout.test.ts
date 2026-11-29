@@ -21,6 +21,7 @@ const chartMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("lightweight-charts", () => ({
+  CrosshairMode: { Normal: 0 },
   CandlestickSeries: "CandlestickSeries",
   createChart: chartMocks.createChart,
   createSeriesMarkers: vi.fn(() => ({ setMarkers: chartMocks.setMarkers })),
