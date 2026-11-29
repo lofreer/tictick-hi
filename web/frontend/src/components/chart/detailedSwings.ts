@@ -2,10 +2,11 @@ import type { ChartCandle, ChartMarker } from "@/types/app";
 import { nextMarketCandleTime } from "@/utils/marketIntervals";
 
 const atrPeriod = 14;
-const reversalMultiple = 2;
-const minimumReversal = 0.005;
+const reversalMultiple = 2.25;
+const minimumReversal = 0.0075;
+const minimumBarsBetweenSwings = 4;
 
-type Candidate = { candle: ChartCandle; threshold: number };
+type Candidate = { candle: ChartCandle; threshold: number; index: number };
 type ConfirmedSwing = ChartMarker & { confirmedAt: number };
 
 export function calculateDetailedSwings(candles: readonly ChartCandle[], interval: string): ConfirmedSwing[] {
@@ -14,12 +15,14 @@ export function calculateDetailedSwings(candles: readonly ChartCandle[], interva
   let candidate: Candidate | undefined;
   let seekingHigh = true;
   let count = 0;
+  let lastSwingIndex = -Infinity;
   let atr = 0;
 
   for (const candle of candles) {
     if (candle.isClosed === false || (previous && candle.time !== nextMarketCandleTime(previous.time, interval))) {
       previous = candidate = undefined;
       count = atr = 0;
+      lastSwingIndex = -Infinity;
       if (candle.isClosed === false) continue;
     }
 
@@ -29,18 +32,18 @@ export function calculateDetailedSwings(candles: readonly ChartCandle[], interva
     count++;
     atr += count <= atrPeriod ? range / atrPeriod : (range - atr) / atrPeriod;
 
-    if (count >= atrPeriod && previous) {
+    if (count >= atrPeriod && previous && count - lastSwingIndex >= minimumBarsBetweenSwings) {
       const threshold = Math.max(atr * reversalMultiple, candle.close * minimumReversal);
       if (!candidate) {
-        seekingHigh = candle.close >= previous.close;
-        candidate = { candle, threshold };
+        if (lastSwingIndex === -Infinity) seekingHigh = candle.close >= previous.close;
+        candidate = { candle, threshold, index: count };
       } else {
         const extreme = seekingHigh ? candidate.candle.high : candidate.candle.low;
         const extendsSwing = seekingHigh ? candle.high > extreme : candle.low < extreme;
         const reversal = seekingHigh ? extreme - candle.close : candle.close - extreme;
         if (extendsSwing) {
           // An OHLC bar cannot establish whether its new extreme or reversal occurred first.
-          candidate = { candle, threshold };
+          candidate = { candle, threshold, index: count };
         } else if (reversal >= candidate.threshold) {
           swings.push({
             time: candidate.candle.time,
@@ -50,8 +53,11 @@ export function calculateDetailedSwings(candles: readonly ChartCandle[], interva
             color: seekingHigh ? "#f6465d" : "#0ecb81",
             size: 1,
           });
+          lastSwingIndex = candidate.index;
           seekingHigh = !seekingHigh;
-          candidate = { candle, threshold };
+          candidate = count - lastSwingIndex >= minimumBarsBetweenSwings
+            ? { candle, threshold, index: count }
+            : undefined;
         }
       }
     }
