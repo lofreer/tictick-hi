@@ -19,7 +19,7 @@ describe("OverviewMarketPanel", () => {
     const first = new Promise<CandleResult>((resolve) => { finishFirst = resolve; });
     const get = vi.spyOn(dataApi, "getCandles")
       .mockReturnValueOnce(first)
-      .mockResolvedValueOnce(candlesAt(3000));
+      .mockResolvedValue(candlesAt(3000));
     const wrapper = shallowMount(OverviewMarketPanel, {
       props: { refreshKey: 0 },
       global: { plugins: [i18n], stubs: { RouterLink: true } },
@@ -29,7 +29,7 @@ describe("OverviewMarketPanel", () => {
       await flushPromises();
       expect(get).toHaveBeenCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval: "1m", limit: 320 });
 
-      wrapper.getComponent(NSelect).vm.$emit("update:value", "okx:ETH-USDT:5m");
+      wrapper.getComponent(NSelect).vm.$emit("update:value", "okx:ETH-USDT");
       await flushPromises();
       finishFirst(candlesAt(90000));
       await flushPromises();
@@ -41,6 +41,16 @@ describe("OverviewMarketPanel", () => {
         macd: { fast: 12, slow: 26, signal: 9 },
         rsi: null,
       });
+
+      wrapper.getComponent(NSelect).vm.$emit("update:value", "binance:BTCUSDT");
+      await flushPromises();
+      const periodSelect = wrapper.findAllComponents(NSelect)[1];
+      expect(periodSelect.props("options")).toContainEqual(expect.objectContaining({ value: "1d" }));
+      periodSelect.vm.$emit("update:value", "1d");
+      await flushPromises();
+
+      expect(get).toHaveBeenLastCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval: "1d", limit: 320 });
+      expect(wrapper.getComponent(TradingViewChart).props("indicators")).toMatchObject({ interval: "1d" });
     } finally {
       wrapper.unmount();
       get.mockRestore();

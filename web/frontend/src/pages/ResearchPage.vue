@@ -192,6 +192,7 @@ import {
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import { defaultMACDPeriods, movingAveragePresets } from "@/components/chart/researchIndicators";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -269,7 +270,7 @@ const exchangeOptions = computed<SelectOption[]>(() => [
 ]);
 
 const intervalOptions = computed<SelectOption[]>(() =>
-  ["1m", "5m", "15m", "30m", "1h", "4h", "12h", "1d", "1w", "1M"].map((value) => ({ value, label: intervalLabel(value) })),
+  RESEARCH_MARKET_INTERVALS.map((value) => ({ value, label: intervalLabel(value) })),
 );
 
 function intervalLabel(value: string) {

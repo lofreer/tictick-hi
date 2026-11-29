@@ -7,12 +7,20 @@
       </div>
       <div v-if="selection" class="overview-market__actions">
         <NSelect
-          :value="seriesKey(selection)"
+          :value="instrumentKey(selection)"
           :options="options"
-          :aria-label="t('overview.marketChart')"
+          :aria-label="t('research.symbol')"
           size="small"
           filterable
           @update:value="loadSelection"
+        />
+        <NSelect
+          class="overview-market__period"
+          :value="interval"
+          :options="periodOptions"
+          :aria-label="t('research.interval')"
+          size="small"
+          @update:value="loadPeriod"
         />
         <RouterLink class="overview-market__link" :to="researchRoute">{{ t("overview.openResearch") }}</RouterLink>
       </div>
@@ -43,22 +51,28 @@ import { useCandlePolling } from "@/composables/useCandlePolling";
 import { dataApi } from "@/services/api/data";
 import type { MarketCandleSeries } from "@/types/api.generated";
 import type { ChartCandle } from "@/types/app";
+import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 
 const props = defineProps<{ refreshKey: number }>();
-const { locale, t } = useI18n();
+const { locale, t, te } = useI18n();
 const series = ref<MarketCandleSeries[]>([]);
 const selection = ref<MarketCandleSeries>();
+const interval = ref("");
 const candles = ref<ChartCandle[]>([]);
 const loading = ref(true);
 const error = ref("");
 let requestId = 0;
 
-const options = computed(() => series.value.map((row) => ({
-  value: seriesKey(row),
-  label: `${row.symbol} · ${row.interval} · ${row.exchange === "okx" ? "OKX" : "Binance"}`,
-})));
+const options = computed(() => [...new Map(series.value.map((row) => [
+  instrumentKey(row),
+  { value: instrumentKey(row), label: `${row.symbol} · ${row.exchange === "okx" ? "OKX" : "Binance"}` },
+])).values()]);
+const periodOptions = computed(() => selection.value ? availablePeriods(selection.value).map((value) => {
+  const key = `research.interval.${value}`;
+  return { label: te(key) ? t(key) : value, value };
+}) : []);
 const indicators = computed(() => selection.value && ({
-  interval: selection.value.interval,
+  interval: interval.value,
   macd: defaultMACDPeriods,
   rsi: null,
   previewLast: true,
@@ -74,16 +88,27 @@ const researchRoute = computed(() => {
   const row = selection.value;
   return {
     name: "research",
-    query: row ? { exchange: row.exchange, symbol: row.symbol, interval: row.interval } : {},
+    query: row ? { exchange: row.exchange, symbol: row.symbol, interval: interval.value } : {},
   };
 });
 
-function seriesKey(row: MarketCandleSeries) {
-  return `${row.exchange}:${row.symbol}:${row.interval}`;
+function instrumentKey(row: MarketCandleSeries) {
+  return `${row.exchange}:${row.symbol}`;
+}
+
+function availablePeriods(instrument: MarketCandleSeries) {
+  const native = series.value.filter((row) => instrumentKey(row) === instrumentKey(instrument)).map((row) => row.interval);
+  return native.includes("1m") ? [...new Set([...RESEARCH_MARKET_INTERVALS, ...native])] : native;
+}
+
+async function loadPeriod(value: string) {
+  if (selection.value && availablePeriods(selection.value).includes(value)) {
+    await loadMarket(false, selection.value, false, value);
+  }
 }
 
 async function loadSelection(key: string) {
-  const selected = series.value.find((row) => seriesKey(row) === key);
+  const selected = series.value.find((row) => instrumentKey(row) === key);
   if (selected) await loadMarket(false, selected);
 }
 
@@ -91,7 +116,7 @@ async function reload() {
   await loadMarket(true, selection.value);
 }
 
-async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeries, background = false) {
+async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeries, background = false, requestedPeriod = interval.value) {
   const id = ++requestId;
   if (!background) {
     loading.value = true;
@@ -102,13 +127,16 @@ async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeri
       const inventory = await dataApi.listCandleSeries();
       if (id !== requestId) return;
       series.value = inventory;
-      selected = inventory.find((row) => selected && seriesKey(row) === seriesKey(selected)) ??
+      selected = inventory.find((row) => selected && instrumentKey(row) === instrumentKey(selected)) ??
         inventory.find((row) => row.exchange === "binance" && row.symbol === "BTCUSDT") ??
         inventory[0];
     }
     selection.value = selected;
+    interval.value = selected
+      ? (availablePeriods(selected).includes(requestedPeriod) ? requestedPeriod : selected.interval)
+      : "";
     const result = selected ? await dataApi.getCandles({
-      exchange: selected.exchange, symbol: selected.symbol, interval: selected.interval, limit: 320,
+      exchange: selected.exchange, symbol: selected.symbol, interval: interval.value, limit: 320,
     }) : null;
     if (id === requestId) {
       error.value = "";
@@ -161,12 +189,16 @@ useCandlePolling(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: min(100%, 325px);
+  width: min(100%, 420px);
 }
 
 .overview-market__actions :deep(.n-select) {
   min-width: 0;
   flex: 1;
+}
+
+.overview-market__actions :deep(.overview-market__period) {
+  flex: 0 0 100px;
 }
 
 .overview-market__link {
