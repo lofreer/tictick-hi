@@ -1,3 +1,14 @@
+/**
+ * 原版高低点指标，移植自 tictickbot 的 useHL.ts（0824b8e）。
+ *
+ * 用连续已收盘 K 线的收盘价计算 MA100。收盘价高于 MA100 的 103% 为上行区，
+ * 低于 97% 为下行区，其余为中性区。上行区追踪最高价，下行区追踪最低价，
+ * 离开对应区间时才确认极值，标记画在极值所在的 K 线上。
+ *
+ * 中性区累计 80 根后补标一个与上次方向相反的极值，无此前方向时先标低点。
+ * 同向候选只保留更极端的点，反向候选与上一点的价差至少为 0.5% 才保留。
+ * 遇到缺口或未收盘 K 线时重置并重新预热，未确认的波段极值不标记。
+ */
 import type { ChartCandle, ChartMarker } from "@/types/app";
 import { calculateIndicator, type IndicatorPoint } from "./researchIndicators";
 
@@ -14,7 +25,6 @@ function extreme(previous: Point | undefined, candle: ChartCandle, high: boolean
   return { time: candle.time, price, high };
 }
 
-// Port of tictickbot's chart indicator in useHL.ts (0824b8e).
 export function calculateHighLow(candles: readonly ChartCandle[], interval: string) {
   const average = calculateIndicator(candles, interval, averagePeriod, "ma");
   const line: IndicatorPoint[] = [];
