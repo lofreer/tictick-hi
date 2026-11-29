@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import chartInvalidIssueRepairSource from "@/components/research/ChartInvalidIssueRepairAction.vue?raw";
 import invalidIssueModalSource from "@/components/research/ResearchTaskInvalidIssueModal.vue?raw";
 import gapDetailsModalSource from "@/components/research/ResearchTaskGapDetailsModal.vue?raw";
-import windowControlsSource from "@/components/research/ResearchWindowControls.vue?raw";
 import repairPollingRefreshSource from "@/composables/researchRepairPollingRefresh.ts?raw";
 import researchFiltersSource from "@/composables/researchTaskFilters.ts?raw";
 import researchWorkspaceSource from "@/composables/useResearchWorkspace.ts?raw";
@@ -122,7 +121,6 @@ describe("ResearchPage chart layout contract", () => {
     expect(pageStyles).not.toContain("--kline-chart-padding-left: 12px;");
     expect(pageStyles).toContain("width: 100%;");
     expect(pageStyles).toContain("width: clamp(144px, calc(var(--research-symbol-length) * 1ch + 48px), 290px);");
-    expect(pageStyles).toContain("flex-basis: 100%;");
     expect(pageStyles).toContain("width: min(440px, calc(100vw - 48px));");
   });
 
@@ -184,17 +182,10 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).not.toContain(':options="symbolOptions" filterable tag');
   });
 
-  it("exposes explicit candle window controls", () => {
-    expect(source).toContain("ResearchWindowControls");
-    expect(source).toContain("canLoadPreviousCandles");
-    expect(source).toContain("canLoadNextCandles");
-    expect(source).toContain('@range="applyChartTimeRange"');
-    expect(source).toContain('@previous="loadPreviousChartCandles"');
-    expect(source).toContain('@next="loadNextChartCandles"');
-    expect(windowControlsSource).toContain("research.previousWindow");
-    expect(windowControlsSource).toContain("research.nextWindow");
-    expect(windowControlsSource).toContain("timeRangePresets");
-    expect(windowControlsSource).toContain("research.timeRange");
+  it("refreshes the latest candle window and loads earlier candles by chart interaction", () => {
+    expect(source).not.toContain("ResearchWindowControls");
+    expect(source).toContain('applyTimeRange("latest")');
+    expect(source).toContain('@load-earlier="loadEarlierCandles"');
   });
 
   it("filters sync tasks from data health query context", () => {

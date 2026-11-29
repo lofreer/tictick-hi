@@ -136,14 +136,6 @@
                 :options="intervalOptions"
                 size="small"
               />
-              <ResearchWindowControls
-                :can-load-next="canLoadNextCandles"
-                :can-load-previous="canLoadPreviousCandles"
-                :loading="candlesLoading"
-                @next="loadNextChartCandles"
-                @previous="loadPreviousChartCandles"
-                @range="applyChartTimeRange"
-              />
             </div>
           </div>
         </div>
@@ -192,7 +184,6 @@ import ChartInvalidIssueRepairAction from "@/components/research/ChartInvalidIss
 import MarketCandleGapTag from "@/components/research/MarketCandleGapTag.vue";
 import MarketCandleInvalidIssueTag from "@/components/research/MarketCandleInvalidIssueTag.vue";
 import MarketRepairResultTags from "@/components/research/MarketRepairResultTags.vue";
-import ResearchWindowControls from "@/components/research/ResearchWindowControls.vue";
 import { refreshAfterRepairPolling } from "@/composables/researchRepairPollingRefresh";
 import { useResearchRepairTaskPolling } from "@/composables/useResearchRepairTaskPolling";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
@@ -205,8 +196,6 @@ import "./klineChartLayout.css";
 const { t, te } = useI18n();
 const chartGapRepairResult = ref<DataSyncGapRepairResult | null>(null);
 const {
-  canLoadNextCandles,
-  canLoadPreviousCandles,
   canRepairGap,
   candleResult,
   candles,
@@ -223,8 +212,6 @@ const {
   loadCandles,
   loadEarlierCandles,
   loadMarketInstrumentSyncStatuses,
-  loadNextCandles,
-  loadPreviousCandles,
   loadRepairTaskSnapshots, loadTasks,
   repairFirstGap,
   repairGapLoading,
@@ -259,15 +246,10 @@ async function repairFirstChartGap() {
   if (chartGapRepairResult.value) startRepairPollingForResult(chartGapRepairResult.value, { immediate: false });
 }
 
-async function refreshChartCandles() {
+function refreshChartCandles() {
   resetChartRepairResults();
-  await loadCandles();
+  applyTimeRange("latest");
 }
-
-function loadPreviousChartCandles() { resetChartRepairResults(); loadPreviousCandles(); }
-function loadNextChartCandles() { resetChartRepairResults(); loadNextCandles(); }
-
-function applyChartTimeRange(...args: Parameters<typeof applyTimeRange>) { resetChartRepairResults(); applyTimeRange(...args); }
 
 watch([exchange, symbol, interval], () => resetChartRepairResults());
 
