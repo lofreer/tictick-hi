@@ -9,18 +9,35 @@
       <span>V {{ readout.volume }}</span>
       <span>{{ readout.change }} / {{ readout.changePct }}</span>
     </div>
-    <details v-if="headerIndicators.length" open class="trading-chart__readout-indicators">
-      <summary :aria-label="$t('research.indicators')" :title="$t('research.indicators')">{{ headerIndicators.length }}</summary>
-      <div v-for="indicator in headerIndicators" :key="indicator.key" class="trading-chart__readout-indicator">
-        <span>{{ indicator.label }}</span>
-        <span :style="{ color: indicator.color }">{{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}</span>
+    <div v-if="headerIndicators.length">
+      <div v-show="indicatorsExpanded" :id="indicatorListId">
+        <div v-for="indicator in headerIndicators" :key="indicator.key" class="trading-chart__readout-indicator">
+          <span>{{ indicator.label }}</span>
+          <span :style="{ color: indicator.color }">{{ indicator.value === undefined ? "—" : formatPrice(indicator.value) }}</span>
+        </div>
       </div>
-    </details>
+      <button
+        type="button"
+        class="trading-chart__readout-toggle"
+        :aria-expanded="indicatorsExpanded"
+        :aria-controls="indicatorListId"
+        :aria-label="$t('research.indicators')"
+        :title="$t('research.indicators')"
+        @click="indicatorsExpanded = !indicatorsExpanded"
+      >
+        <ChevronUp v-if="indicatorsExpanded" :size="13" aria-hidden="true" />
+        <template v-else>
+          <ChevronDown :size="13" aria-hidden="true" />
+          <span>{{ headerIndicators.length }}</span>
+        </template>
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { ChevronDown, ChevronUp } from "@lucide/vue";
+import { computed, ref, useId } from "vue";
 import type { ChartReadout } from "./chartReadout";
 
 const props = defineProps<{
@@ -29,5 +46,7 @@ const props = defineProps<{
   formatPrice: (price: number) => string;
 }>();
 
+const indicatorListId = useId();
+const indicatorsExpanded = ref(true);
 const headerIndicators = computed(() => props.indicators.filter(({ key }) => key !== "macdHistogram"));
 </script>

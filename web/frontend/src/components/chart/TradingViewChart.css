@@ -80,28 +80,37 @@
   white-space: nowrap;
 }
 
-.trading-chart__readout-indicators summary {
-  width: max-content;
-  margin: 3px 0 1px;
-  padding: 1px 5px;
-  border-radius: 4px;
+.trading-chart__readout-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 26px;
+  min-height: 24px;
+  margin-top: 4px;
+  padding: 0 5px;
   border: 1px solid var(--tt-line);
+  border-radius: 4px;
+  background: var(--tt-chart-bg);
   color: var(--tt-text-soft);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   pointer-events: auto;
 }
 
+.trading-chart__readout-toggle:hover {
+  background: var(--tt-surface-subtle);
+}
+
 .trading-chart__readout-indicator {
   display: grid;
-  grid-template-columns: minmax(52px, max-content) max-content;
-  gap: 8px;
+  grid-template-columns: minmax(44px, max-content) max-content;
+  gap: 5px;
+  white-space: nowrap;
   margin-top: 2px;
   color: var(--tt-text-soft);
   font-variant-numeric: tabular-nums;
-}
-
-.trading-chart__readout-indicators:not([open]) .trading-chart__readout-indicator {
-  display: none;
 }
 
 .trading-chart__pane-readout {
