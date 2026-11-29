@@ -43,11 +43,8 @@ const { t } = useI18n();
 .overview-depth-panel {
   display: grid;
   min-width: 0;
-  padding: 18px;
+  padding: 18px 20px;
   gap: 16px;
-  background:
-    linear-gradient(180deg, var(--tt-surface) 0, color-mix(in srgb, var(--tt-surface-raised) 58%, var(--tt-surface)) 100%),
-    var(--tt-surface);
 }
 
 .overview-depth-panel__header,
@@ -60,9 +57,8 @@ const { t } = useI18n();
 
 .overview-depth-panel h2 {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 760;
+  font-size: var(--tt-font-md);
+  font-weight: 640;
 }
 
 .overview-depth-panel__grid {
@@ -103,7 +99,7 @@ const { t } = useI18n();
 .overview-depth-metric__header > span {
   overflow: hidden;
   color: var(--tt-muted);
-  font-size: 12px;
+  font-size: var(--tt-font-xs);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -112,14 +108,16 @@ const { t } = useI18n();
 .overview-depth-metric strong {
   display: block;
   margin-top: 10px;
-  font-size: 24px;
+  font-size: var(--tt-font-2xl);
   line-height: 1.1;
+  font-weight: 680;
+  font-family: var(--tt-font-mono);
 }
 
 .overview-depth-metric p {
   margin: 10px 0 0;
   color: var(--tt-muted);
-  font-size: 12px;
+  font-size: var(--tt-font-xs);
   line-height: 1.5;
 }
 

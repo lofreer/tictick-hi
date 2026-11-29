@@ -64,11 +64,8 @@ const { t } = useI18n();
 .overview-trend-panel {
   display: grid;
   min-width: 0;
-  padding: 18px;
+  padding: 18px 20px;
   gap: 16px;
-  background:
-    linear-gradient(180deg, var(--tt-surface) 0, color-mix(in srgb, var(--tt-surface-raised) 58%, var(--tt-surface)) 100%),
-    var(--tt-surface);
 }
 
 .overview-trend-panel__header,
@@ -85,9 +82,8 @@ const { t } = useI18n();
 
 .overview-trend-panel h2 {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 760;
+  font-size: var(--tt-font-md);
+  font-weight: 640;
 }
 
 .overview-trend-panel__actions,
@@ -104,7 +100,7 @@ const { t } = useI18n();
 .overview-trend__summary span,
 .overview-trend__bucket > span {
   color: var(--tt-muted);
-  font-size: 12px;
+  font-size: var(--tt-font-xs);
   line-height: 1.45;
 }
 
@@ -128,8 +124,8 @@ const { t } = useI18n();
   height: 104px;
   overflow: hidden;
   border: 1px solid var(--tt-line-soft);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--tt-surface-raised) 82%, transparent);
+  border-radius: var(--tt-radius-md);
+  background: var(--tt-surface-subtle);
 }
 
 .overview-trend__bar-total,
@@ -148,7 +144,7 @@ const { t } = useI18n();
 
 .overview-trend__bar-failure {
   height: var(--failure-pct);
-  background: color-mix(in srgb, #d03050 78%, transparent);
+  background: var(--tt-danger);
 }
 
 @media (max-width: 760px) {

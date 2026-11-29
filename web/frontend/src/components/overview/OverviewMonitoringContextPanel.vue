@@ -103,7 +103,7 @@ function statusLabel(type: TagProps["type"]) {
 .overview-monitoring-panel {
   display: grid;
   min-width: 0;
-  padding: 16px;
+  padding: 18px 20px;
   gap: 14px;
 }
 
@@ -117,9 +117,8 @@ function statusLabel(type: TagProps["type"]) {
 
 .overview-monitoring-panel h2 {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 760;
+  font-size: var(--tt-font-md);
+  font-weight: 640;
 }
 
 .overview-monitoring-panel__grid {
@@ -147,7 +146,7 @@ function statusLabel(type: TagProps["type"]) {
 .overview-monitoring-item__header > span {
   overflow: hidden;
   color: var(--tt-muted);
-  font-size: 12px;
+  font-size: var(--tt-font-xs);
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -157,14 +156,16 @@ function statusLabel(type: TagProps["type"]) {
   display: block;
   margin-top: 10px;
   overflow-wrap: anywhere;
-  font-size: 18px;
+  font-size: var(--tt-font-lg);
   line-height: 1.25;
+  font-weight: 680;
+  font-family: var(--tt-font-mono);
 }
 
 .overview-monitoring-item p {
   margin: 10px 0 0;
   color: var(--tt-muted);
-  font-size: 12px;
+  font-size: var(--tt-font-xs);
   line-height: 1.5;
 }
 
