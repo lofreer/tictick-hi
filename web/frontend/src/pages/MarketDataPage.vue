@@ -34,7 +34,7 @@
         v-else
         :columns="columns"
         :data="filteredSeries"
-        :row-key="seriesKey"
+        :row-key="marketSeriesKey"
         :pagination="{ pageSize: 15 }"
         :bordered="false"
         :scroll-x="1180"
@@ -101,7 +101,7 @@ import MarketSymbolAutoComplete from "@/components/market/MarketSymbolAutoComple
 import { dataHealthFilterFromQuery, taskMatchesDataHealthFilter } from "@/composables/researchTaskFilters";
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
 import type { DataSyncTask } from "@/types/app";
-import { marketIntervalOptions } from "@/utils/marketIntervals";
+import { marketSeriesKey, marketIntervalOptions } from "@/utils/marketIntervals";
 import { dataApi } from "@/services/api/data";
 import type { MarketCandleSeries } from "@/types/api.generated";
 
@@ -133,10 +133,10 @@ const exchangeOptions = computed(() => [
 const rows = computed(() => {
   const byKey = new Map<string, DatasetRow>();
   for (const inventory of series.value) {
-    byKey.set(seriesKey(inventory), { ...inventory, inventory, tasks: [] });
+    byKey.set(marketSeriesKey(inventory), { ...inventory, inventory, tasks: [] });
   }
   for (const task of tasks.value) {
-    const key = seriesKey(task);
+    const key = marketSeriesKey(task);
     const row = byKey.get(key);
     if (row) {
       row.tasks.push(task);
@@ -300,10 +300,6 @@ function rowButton(
 
 function searchableSymbol(value: string) {
   return value.replace(/[^a-z0-9]/gi, "").toUpperCase();
-}
-
-function seriesKey(row: Pick<DatasetRow, "exchange" | "symbol" | "interval">) {
-  return [row.exchange.toLowerCase(), row.symbol.toUpperCase(), row.interval.toLowerCase()].join(":");
 }
 
 function datasetResearchRoute(row: DatasetRow) {

@@ -80,8 +80,10 @@ describe("useOverviewWorkspace", () => {
     });
     apiMocks.listDataTasks.mockResolvedValue([
       task("sync_1", "running", isoMinutesAgo(11), { dataHealth: "gap", realtimeEnabled: true }),
-      task("sync_2", "failed", isoMinutesAgo(10)),
-      task("sync_3", "succeeded", isoMinutesAgo(9), { dataHealth: "invalid" }),
+      task("sync_2", "failed", isoMinutesAgo(10), { symbol: "ETHUSDT" }),
+      task("sync_3", "succeeded", isoMinutesAgo(9), { dataHealth: "invalid", interval: "1M" }),
+      task("sync_legacy", "paused", isoMinutesAgo(13)),
+      task("sync_running_duplicate", "running", isoMinutesAgo(14), { realtimeEnabled: true }),
     ]);
     apiMocks.listBacktests.mockResolvedValue([
       task("bt_1", "succeeded", isoMinutesAgo(8), { name: "Baseline" }),
@@ -124,7 +126,7 @@ describe("useOverviewWorkspace", () => {
     expect(systemApi.listNotifications).toHaveBeenCalledTimes(1);
     expect(workspace.hasLoaded.value).toBe(true);
     expect(workspace.summaryCards.value.find((card) => card.key === "sync")?.value).toBe(3);
-    expect(workspace.summaryCards.value.find((card) => card.key === "sync")?.detail).toContain("异常 1");
+    expect(workspace.summaryCards.value.find((card) => card.key === "sync")?.detail).toBe("运行 1 / 失败 1 / 异常 1 / 实时 1");
     expect(workspace.summaryCards.value.find((card) => card.key === "workers")?.detail).toContain("过期锁 1");
     expect(workspace.summaryCards.value.map((card) => ({ key: card.key, to: card.to }))).toEqual([
       { key: "sync", to: { name: "data", query: { dataHealth: "failed" } } },
@@ -134,8 +136,8 @@ describe("useOverviewWorkspace", () => {
       { key: "workers", to: { name: "system-health", query: { focus: "stale" } } },
     ]);
     expect(workspace.depthMetrics.value.map((metric) => ({ key: metric.key, value: metric.value, statusType: metric.statusType, to: metric.to }))).toEqual([
-      { key: "data-quality", value: "0/3", statusType: "error", to: { name: "data", query: { dataHealth: "failed" } } },
-      { key: "automation", value: "1/3", statusType: "error", to: { name: "system-health", query: { focus: "stale" } } },
+      { key: "data-quality", value: "2/5", statusType: "error", to: { name: "data", query: { dataHealth: "failed" } } },
+      { key: "automation", value: "2/5", statusType: "error", to: { name: "system-health", query: { focus: "stale" } } },
       { key: "execution", value: "1/4", statusType: "error", to: { name: "trading", query: { status: "failed" } } },
       { key: "delivery", value: "0/1", statusType: "error", to: { name: "system-notifications", query: { status: "failed" } } },
     ]);

@@ -17,6 +17,7 @@ import {
 } from "@/composables/overviewFacts";
 import { buildOverviewDepthMetrics } from "@/composables/overviewDepthMetrics";
 import type { BacktestTask, DataSyncTask, Notification, ServiceHealth, SystemHealth, TaskStatus, TradingTask } from "@/types/app";
+import { summarizeSyncSeries } from "@/composables/overviewSyncSeries";
 
 type SummaryCard = {
   key: string;
@@ -95,18 +96,19 @@ export function useOverviewWorkspace() {
   });
 
   const summaryCards = computed<SummaryCard[]>(() => {
+    const sync = summarizeSyncSeries(dataSyncTasks.value);
     const cards: SummaryCard[] = [
       {
         key: "sync",
         label: t("overview.dataSync"),
-        value: dataSyncTasks.value.length,
+        value: sync.total,
         detail: t("overview.dataSyncDetail", {
-          running: countStatus(dataSyncTasks.value, "running"),
-          failed: countStatus(dataSyncTasks.value, "failed"),
-          invalid: countDataHealth(dataSyncTasks.value, "invalid"),
-          realtime: dataSyncTasks.value.filter((task) => task.realtimeEnabled).length,
+          running: sync.running,
+          failed: sync.failed,
+          invalid: sync.invalid,
+          realtime: sync.realtime,
         }),
-        to: { name: "data", query: { dataHealth: countStatus(dataSyncTasks.value, "failed") > 0 ? "failed" : countDataHealth(dataSyncTasks.value, "invalid") > 0 ? "invalid" : countDataHealth(dataSyncTasks.value, "gap") > 0 ? "gap" : "all" } },
+        to: { name: "data", query: { dataHealth: sync.failed ? "failed" : sync.invalid ? "invalid" : sync.gap ? "gap" : "all" } },
       },
       {
         key: "backtests",

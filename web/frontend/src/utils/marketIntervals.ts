@@ -24,3 +24,7 @@ export function nextMarketCandleTime(time: number, interval: string) {
   }
   return time + marketIntervalSeconds(interval);
 }
+
+export function marketSeriesKey({ exchange, symbol, interval }: { exchange: string; symbol: string; interval: string }) {
+  return [exchange.toLowerCase(), symbol.toUpperCase(), interval].join(":");
+}
