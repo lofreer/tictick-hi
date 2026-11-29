@@ -1,16 +1,17 @@
 <template>
   <div v-if="tops.volume !== undefined" class="trading-chart__pane-readout" :style="{ top: tops.volume + 'px' }">
-    {{ $t("research.volumeReadout") }}
+    <span class="trading-chart__pane-title">{{ $t("research.volumeReadout") }}</span>
     <span :class="`trading-chart__readout--${readout.direction}`">{{ readout.volume }}</span>
   </div>
   <div v-if="tops.macd !== undefined && macd" class="trading-chart__pane-readout" :style="{ top: tops.macd + 'px' }">
-    MACD {{ macd.fast }}/{{ macd.slow }}/{{ macd.signal }}
+    <span class="trading-chart__pane-title">MACD {{ macd.fast }}/{{ macd.slow }}/{{ macd.signal }}</span>
     <span v-for="point in macdPoints" :key="point.key" :style="{ color: point.color }">
       {{ point.label }} {{ displayValue(point.value) }}
     </span>
   </div>
   <div v-if="tops.rsi !== undefined && rsi" class="trading-chart__pane-readout" :style="{ top: tops.rsi + 'px' }">
-    {{ rsi.label }} <span :style="{ color: rsi.color }">{{ displayValue(rsi.value) }}</span>
+    <span class="trading-chart__pane-title">{{ rsi.label }}</span>
+    <span :style="{ color: rsi.color }">{{ displayValue(rsi.value) }}</span>
   </div>
 </template>
 
