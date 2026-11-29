@@ -57,6 +57,7 @@ describe("MarketDataPage", () => {
       const tasksLabel = i18n.global.t("research.syncTasks");
       expect(wrapper.find(`button[aria-label="${tasksLabel}"]`).exists()).toBe(false);
       expect(candles).not.toHaveBeenCalled();
+      expect(tasks).toHaveBeenCalledWith("state");
       const realtimeLabel = i18n.global.t("research.startRealtime");
       const deleteLabel = i18n.global.t("research.deleteTask");
       expect(wrapper.find(`button[aria-label="${deleteLabel}"]`).exists()).toBe(true);

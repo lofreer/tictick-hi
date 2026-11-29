@@ -48,8 +48,8 @@ export const dataApi = {
   listCandleSeries() {
     return apiClient.get<MarketCandleSeries[]>("/market/candle-series");
   },
-  async listTasks() {
-    const response = await apiClient.get<DataSyncTaskResponse[]>("/data/tasks");
+  async listTasks(view?: "state") {
+    const response = await apiClient.get<DataSyncTaskResponse[]>(view === "state" ? "/data/tasks?view=state" : "/data/tasks");
     return response.map(normalizeTask);
   },
 

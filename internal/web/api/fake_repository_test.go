@@ -92,6 +92,10 @@ func newFakeRepository() *fakeRepository {
 	return repository
 }
 
+func (repository *fakeRepository) ListDataSyncTaskStates(ctx context.Context) ([]data.DataSyncTask, error) {
+	return repository.ListDataSyncTasks(ctx)
+}
+
 func (repository *fakeRepository) ListDataSyncTasks(context.Context) ([]data.DataSyncTask, error) {
 	tasks := make([]data.DataSyncTask, len(repository.tasks))
 	for index, task := range repository.tasks {

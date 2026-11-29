@@ -147,6 +147,18 @@ func (store *Store) ListDataSyncTasks(ctx context.Context) ([]data.DataSyncTask,
 	return pgx.CollectRows(rows, scanDataSyncTask)
 }
 
+func (store *Store) ListDataSyncTaskStates(ctx context.Context) ([]data.DataSyncTask, error) {
+	rows, err := store.pool.Query(ctx, fmt.Sprintf(`
+		SELECT %s FROM data_sync_tasks AS t
+		WHERE t.deleted_at IS NULL
+		ORDER BY t.created_at DESC`, dataSyncTaskScanColumns("t", dataSyncTaskStateHealthSQL("t"), dataSyncTaskEmptyGapSummarySQL(), dataSyncTaskEmptyInvalidSummarySQL())))
+	if err != nil {
+		return nil, fmt.Errorf("list data sync task states: %w", err)
+	}
+	defer rows.Close()
+	return pgx.CollectRows(rows, scanDataSyncTask)
+}
+
 func (store *Store) GetDataSyncTask(ctx context.Context, id string) (data.DataSyncTask, error) {
 	return getDataSyncTask(ctx, store.pool, id)
 }

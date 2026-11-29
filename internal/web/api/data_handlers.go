@@ -107,7 +107,16 @@ func (server *Server) handleDataTasks(w http.ResponseWriter, r *http.Request) {
 func (server *Server) handleTaskCollection(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		tasks, err := server.repository.ListDataSyncTasks(r.Context())
+		list := server.repository.ListDataSyncTasks
+		switch r.URL.Query().Get("view") {
+		case "state":
+			list = server.repository.ListDataSyncTaskStates
+		case "":
+		default:
+			writeError(w, http.StatusBadRequest, "view must be state")
+			return
+		}
+		tasks, err := list(r.Context())
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return

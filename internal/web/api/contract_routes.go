@@ -68,6 +68,8 @@ func addAuthContractPaths(paths map[string]apiPathItem) {
 func addDataContractPaths(paths map[string]apiPathItem) {
 	addOperation(paths, "/api/data/tasks", http.MethodGet, operation(
 		"data", "listDataSyncTasks", "List data sync tasks", http.StatusOK, arraySchema(schemaRef("DataSyncTask")),
+		withParameters(queryParam("view", false, "Use state to omit candle quality scans", map[string]any{"type": "string", "enum": []string{"state"}})),
+		withErrors(http.StatusBadRequest),
 	))
 	addOperation(paths, "/api/data/tasks", http.MethodPost, operation(
 		"data", "createDataSyncTask", "Create a data sync task", http.StatusCreated, schemaRef("DataSyncTask"),

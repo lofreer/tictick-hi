@@ -129,16 +129,24 @@ export function useResearchWorkspace({ dataOnly = false } = {}) {
       void Promise.all([loadTasks(), loadCandles(), loadMarketInstrumentSyncStatuses()]);
     }
   });
+  if (dataOnly) watch(() => route.query.dataHealth, () => { void loadTasks(); });
+  let taskListRequest = 0;
   async function loadTasks() {
+    const request = ++taskListRequest;
     tasksLoading.value = true;
     tasksError.value = "";
     try {
-      tasks.value = await dataApi.listTasks();
+      const health = dataHealthFilterFromQuery(route.query.dataHealth);
+      const result = dataOnly && (health === "all" || health === "failed")
+        ? await dataApi.listTasks("state")
+        : await dataApi.listTasks();
+      if (request === taskListRequest) tasks.value = result;
       return tasks.value;
     } catch (error) {
-      tasksError.value = errorMessage(error, t("research.tasksLoadFailed")); return tasks.value;
+      if (request === taskListRequest) tasksError.value = errorMessage(error, t("research.tasksLoadFailed"));
+      return tasks.value;
     } finally {
-      tasksLoading.value = false;
+      if (request === taskListRequest) tasksLoading.value = false;
     }
   }
 
