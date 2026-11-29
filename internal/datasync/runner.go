@@ -51,6 +51,8 @@ func (lockErr dataSyncExchangeFetchLockError) Unwrap() error {
 	return lockErr.err
 }
 
+const DefaultPollInterval = 3 * time.Second
+
 func NewRunner(repository data.SyncRepository, registry exchange.Registry, config Config) *Runner {
 	if config.LeaseTTL <= 0 {
 		config.LeaseTTL = 30 * time.Second
@@ -62,7 +64,7 @@ func NewRunner(repository data.SyncRepository, registry exchange.Registry, confi
 		config.HeartbeatInterval = 10 * time.Second
 	}
 	if config.PollInterval <= 0 {
-		config.PollInterval = 10 * time.Second
+		config.PollInterval = DefaultPollInterval
 	}
 	if config.BatchLimit <= 0 {
 		config.BatchLimit = 500

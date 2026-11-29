@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lofreer/tictick-hi/internal/data"
+	"github.com/lofreer/tictick-hi/internal/datasync"
 	"github.com/lofreer/tictick-hi/internal/store/postgres"
 )
 
@@ -159,7 +160,7 @@ func loadSyncCommandConfig(args []string) (syncCommandConfig, error) {
 	if heartbeatInterval > leaseTTL {
 		return syncCommandConfig{}, fmt.Errorf("SYNC_HEARTBEAT_INTERVAL must be less than or equal to SYNC_LEASE_TTL")
 	}
-	pollInterval, err := durationEnvStrict("SYNC_POLL_INTERVAL", 10*time.Second)
+	pollInterval, err := durationEnvStrict("SYNC_POLL_INTERVAL", datasync.DefaultPollInterval)
 	if err != nil {
 		return syncCommandConfig{}, err
 	}
