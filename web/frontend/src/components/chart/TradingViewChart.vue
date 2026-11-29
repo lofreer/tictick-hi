@@ -51,10 +51,11 @@ const props = defineProps<{
   indicators?: ResearchIndicators;
   live?: boolean;
   historyPaging?: boolean;
+  latestPaging?: boolean;
   fillViewport?: boolean;
 }>();
 
-const emit = defineEmits<{ "load-earlier": [] }>();
+const emit = defineEmits<{ "load-earlier": []; "load-later": [] }>();
 let historyEdge: ReturnType<typeof observeHistoryEdge> | undefined;
 const themeStore = useThemeStore();
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -132,7 +133,12 @@ onMounted(() => {
   window.addEventListener("resize", handleWindowResize);
 
   syncData();
-  if (props.historyPaging) historyEdge = observeHistoryEdge(chart, rootRef.value, () => emit("load-earlier"));
+  if (props.historyPaging) {
+    historyEdge = observeHistoryEdge(chart, rootRef.value, () => emit("load-earlier"), props.latestPaging ? {
+      lastIndex: () => props.data.length - 1,
+      load: () => emit("load-later"),
+    } : undefined);
+  }
   scheduleResize();
 });
 onBeforeUnmount(() => {

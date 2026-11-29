@@ -1,17 +1,22 @@
 import type { IChartApi, LogicalRange } from "lightweight-charts";
 
-export function observeHistoryEdge(chart: IChartApi, host: HTMLElement, load: () => void) {
+export function observeHistoryEdge(chart: IChartApi, host: HTMLElement, load: () => void, right?: { lastIndex: () => number; load: () => void }) {
   const scale = chart.timeScale();
   let lastInteraction = -Infinity;
-  let previousFrom = scale.getVisibleLogicalRange()?.from;
+  let previousRange = scale.getVisibleLogicalRange();
   function recordInteraction(event: Event) {
     if (event.type !== "pointermove" || (event as PointerEvent).buttons) lastInteraction = performance.now();
   }
   function handleRange(range: LogicalRange | null) {
-    const from = range?.from;
-    const movedLeft = from !== undefined && previousFrom !== undefined && from < previousFrom;
-    previousFrom = from;
-    if (movedLeft && from <= 12 && performance.now() - lastInteraction <= 500) load();
+    const previous = previousRange;
+    previousRange = range;
+    if (!range || !previous || performance.now() - lastInteraction > 500) return;
+
+    if (range.from < previous.from && range.from <= 12) load();
+    if (right) {
+      const edge = right.lastIndex() - 1;
+      if (previous.to < edge && range.to >= edge) right.load();
+    }
   }
 
   const events = ["pointerdown", "pointermove", "wheel"];

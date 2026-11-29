@@ -32,7 +32,17 @@
       <RouterLink v-if="!loading && !error" class="overview-market__link" :to="{ name: 'data' }">{{ t("marketData.nav") }}</RouterLink>
     </div>
     <div v-else class="overview-market__chart" data-chart-viewport="fixed">
-      <TradingViewChart :data="candles" :indicators="indicators" live :empty-title="t('overview.marketChartEmpty')" />
+      <TradingViewChart
+        :data="candles"
+        :indicators="indicators"
+        live
+        history-paging
+        latest-paging
+        :empty-title="t('overview.marketChartEmpty')"
+        @load-earlier="loadEarlierCandles"
+        @load-later="loadLatestCandles"
+      />
+      <span v-if="historyLoading" class="overview-market__history-loading" role="status">{{ t("research.loadingEarlierCandles") }}</span>
     </div>
   </section>
 </template>
@@ -48,9 +58,9 @@ import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import { useCandlePolling } from "@/composables/useCandlePolling";
+import { useResearchCandles } from "@/composables/useResearchCandles";
 import { dataApi } from "@/services/api/data";
 import type { MarketCandleSeries } from "@/types/api.generated";
-import type { ChartCandle } from "@/types/app";
 import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 
 const props = defineProps<{ refreshKey: number }>();
@@ -58,10 +68,19 @@ const { locale, t, te } = useI18n();
 const series = ref<MarketCandleSeries[]>([]);
 const selection = ref<MarketCandleSeries>();
 const interval = ref("");
-const candles = ref<ChartCandle[]>([]);
-const loading = ref(true);
-const error = ref("");
-let requestId = 0;
+const inventoryLoading = ref(true);
+const inventoryError = ref("");
+let inventoryRequest = 0;
+const { candles, candlesLoading, candlesError, historyLoading, loadCandles, loadEarlierCandles, loadLatestCandles } = useResearchCandles({
+  query: () => {
+    const row = selection.value;
+    return row ? { exchange: row.exchange, symbol: row.symbol, interval: interval.value, limit: 320, includeCurrent: true } : null;
+  },
+  shouldPoll: () => Boolean(selection.value) && !inventoryLoading.value,
+  t,
+});
+const loading = computed(() => inventoryLoading.value || candlesLoading.value);
+const error = computed(() => inventoryError.value || (selection.value && candlesError.value) || "");
 
 const options = computed(() => [...new Map(series.value.map((row) => [
   instrumentKey(row),
@@ -105,57 +124,50 @@ function availablePeriods(instrument: MarketCandleSeries) {
 
 async function loadPeriod(value: string) {
   if (selection.value && availablePeriods(selection.value).includes(value)) {
-    await loadMarket(false, selection.value, false, value);
+    await selectMarket(selection.value, value);
   }
 }
 
 async function loadSelection(key: string) {
   const selected = series.value.find((row) => instrumentKey(row) === key);
-  if (selected) await loadMarket(false, selected);
+  if (selected) await selectMarket(selected);
 }
 
-async function reload() {
-  await loadMarket(true, selection.value);
+async function selectMarket(selected?: MarketCandleSeries, requestedPeriod = interval.value) {
+  selection.value = selected;
+  interval.value = selected
+    ? (availablePeriods(selected).includes(requestedPeriod) ? requestedPeriod : selected.interval)
+    : "";
+  await loadCandles();
 }
 
-async function loadMarket(refreshInventory: boolean, selected?: MarketCandleSeries, background = false, requestedPeriod = interval.value) {
-  const id = ++requestId;
+async function reload(background = false) {
+  const id = ++inventoryRequest;
   if (!background) {
-    loading.value = true;
-    error.value = "";
+    inventoryLoading.value = true;
+    inventoryError.value = "";
   }
   try {
-    if (refreshInventory) {
-      const inventory = await dataApi.listCandleSeries();
-      if (id !== requestId) return;
-      series.value = inventory;
-      selected = inventory.find((row) => selected && instrumentKey(row) === instrumentKey(selected)) ??
-        inventory.find((row) => row.exchange === "binance" && row.symbol === "BTCUSDT") ??
-        inventory[0];
-    }
-    selection.value = selected;
-    interval.value = selected
-      ? (availablePeriods(selected).includes(requestedPeriod) ? requestedPeriod : selected.interval)
-      : "";
-    const result = selected ? await dataApi.getCandles({
-      exchange: selected.exchange, symbol: selected.symbol, interval: interval.value, limit: 320,
-    }) : null;
-    if (id === requestId) {
-      error.value = "";
-      const next = result?.candles ?? [];
-      if (!background || JSON.stringify(next) !== JSON.stringify(candles.value)) candles.value = next;
-    }
+    const inventory = await dataApi.listCandleSeries();
+    if (id !== inventoryRequest) return;
+    const current = selection.value;
+    series.value = inventory;
+    const selected = inventory.find((row) => current && instrumentKey(row) === instrumentKey(current)) ??
+      inventory.find((row) => row.exchange === "binance" && row.symbol === "BTCUSDT") ??
+      inventory[0];
+    inventoryLoading.value = false;
+    if (selected || current) await selectMarket(selected);
   } catch {
-    if (id === requestId && !background) error.value = t("overview.marketChartLoadFailed");
+    if (id === inventoryRequest && !background) inventoryError.value = t("overview.marketChartLoadFailed");
   } finally {
-    if (id === requestId && !background) loading.value = false;
+    if (id === inventoryRequest && !background) inventoryLoading.value = false;
   }
 }
 
-watch(() => props.refreshKey, reload, { immediate: true });
-onBeforeUnmount(() => { requestId++; });
+watch(() => props.refreshKey, () => reload(), { immediate: true });
+onBeforeUnmount(() => { inventoryRequest++; });
 useCandlePolling(async () => {
-  if (!loading.value) await loadMarket(!selection.value, selection.value, true);
+  if (!loading.value && !selection.value) await reload(true);
 });
 </script>
 
@@ -215,6 +227,7 @@ useCandlePolling(async () => {
 }
 
 .overview-market__chart {
+  position: relative;
   height: clamp(460px, 56dvh, 600px);
   min-width: 0;
   overflow: hidden;
@@ -223,6 +236,20 @@ useCandlePolling(async () => {
 .overview-market__chart :deep(.trading-chart) {
   height: 100%;
   max-height: 100%;
+}
+
+.overview-market__history-loading {
+  position: absolute;
+  z-index: 3;
+  bottom: 32px;
+  left: 12px;
+  padding: 4px 8px;
+  border: 1px solid var(--tt-line);
+  border-radius: 6px;
+  background: var(--tt-surface);
+  color: var(--tt-text-soft);
+  font-size: var(--tt-font-xs);
+  pointer-events: none;
 }
 
 .overview-market__state {

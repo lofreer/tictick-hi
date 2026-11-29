@@ -25,9 +25,18 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
   const candlesError = ref("");
   let requestId = 0;
 
-  useCandlePolling(async () => {
-    if (shouldPoll() && !candlesLoading.value) await fetchCandles(true);
-  });
+  let pendingLatest = false;
+  async function loadLatestCandles() {
+    if (!shouldPoll() || candlesLoading.value || pendingLatest) return;
+    pendingLatest = true;
+    try {
+      await fetchCandles(true);
+    } finally {
+      pendingLatest = false;
+    }
+  }
+
+  useCandlePolling(loadLatestCandles);
   onUnmounted(() => { requestId++; historyGeneration++; });
 
   async function loadCandles() {
@@ -151,5 +160,5 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
     if (JSON.stringify(merged) !== JSON.stringify(candles.value)) candles.value = merged;
   }
 
-  return { candleResult, candles, candlesError, candlesLoading, historyLoading, loadCandles, loadEarlierCandles };
+  return { candleResult, candles, candlesError, candlesLoading, historyLoading, loadCandles, loadEarlierCandles, loadLatestCandles };
 }
