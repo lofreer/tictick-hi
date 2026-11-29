@@ -30,7 +30,6 @@ vi.mock("lightweight-charts", () => ({
   HistogramSeries: "HistogramSeries",
   TickMarkType: { Year: 0, Month: 1, DayOfMonth: 2, Time: 3, TimeWithSeconds: 4 },
 }));
-
 const mockedCreateChart = vi.mocked(createChart);
 const researchViewportSize = { width: 1180, height: 700 };
 const researchRenderSize = { ...researchViewportSize };
@@ -337,8 +336,8 @@ describe("TradingViewChart", () => {
       }),
     );
     expect(chartMocks.setVolumeData).toHaveBeenCalledWith([
-      { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.28)" },
-      { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.28)" },
+      { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.24)" },
+      { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.24)" },
     ]);
     expect(chartMocks.priceScale).toHaveBeenCalledWith("right");
     expect(chartMocks.priceScale).toHaveBeenCalledWith("volume");

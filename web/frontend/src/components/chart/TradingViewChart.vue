@@ -89,8 +89,8 @@ const maxTimeAxisEdgePaddingPixels = 48;
 const timeAxisLabelInsetBars = 0;
 const timeAxisEdgePaddingRatio = 0.025;
 const volumePriceScaleId = "volume";
-const volumeUpColor = "rgba(14, 203, 129, 0.28)";
-const volumeDownColor = "rgba(246, 70, 93, 0.28)";
+const volumeUpColor = "rgba(14, 203, 129, 0.24)";
+const volumeDownColor = "rgba(246, 70, 93, 0.24)";
 onMounted(() => {
   if (!rootRef.value || !containerRef.value) return;
 

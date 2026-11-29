@@ -3,12 +3,12 @@ import type { GlobalThemeOverrides } from "naive-ui";
 import type { ThemeMode } from "@/types/app";
 
 export const appColors = {
-  gold: "#e8a700",
-  goldDark: "#ad7a00",
-  success: "#0f9f6e",
-  danger: "#d93a4a",
-  warning: "#e88700",
-  info: "#246b8f",
+  gold: "#f0b90b",
+  goldDark: "#c99400",
+  success: "#0ecb81",
+  danger: "#f6465d",
+  warning: "#f0a32a",
+  info: "#3099e6",
 };
 
 export const chartAxisFontSize = 13;
@@ -22,33 +22,58 @@ export const chartRightPriceScaleWidth = {
 const baseThemeOverrides: GlobalThemeOverrides = {
   common: {
     primaryColor: appColors.gold,
-    primaryColorHover: "#f0b90b",
+    primaryColorHover: "#f5c525",
     primaryColorPressed: appColors.goldDark,
-    primaryColorSuppl: "#f4c542",
+    primaryColorSuppl: "#f8d33a",
     successColor: appColors.success,
     warningColor: appColors.warning,
     errorColor: appColors.danger,
     infoColor: appColors.info,
-    borderRadius: "8px",
-    borderRadiusSmall: "6px",
+    borderRadius: "6px",
+    borderRadiusSmall: "4px",
+    fontSizeSmall: "12px",
+    fontSizeMedium: "13px",
+    fontSizeLarge: "14px",
     fontFamily:
       "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
   },
   Button: {
-    borderRadiusMedium: "8px",
-    fontWeightStrong: "650",
+    borderRadiusSmall: "4px",
+    borderRadiusMedium: "6px",
+    borderRadiusLarge: "8px",
+    fontWeightStrong: "600",
+    heightSmall: "28px",
+    heightMedium: "32px",
+    heightLarge: "36px",
   },
   Card: {
-    borderRadius: "8px",
-    paddingMedium: "24px",
+    borderRadius: "10px",
+    paddingMedium: "20px",
+    borderColor: "var(--tt-line)",
   },
   DataTable: {
-    thFontWeight: "650",
-    thColor: "var(--tt-surface-raised)",
-    tdColorHover: "var(--tt-surface-raised)",
+    thFontWeight: "600",
+    thFontSizeSmall: "11px",
   },
   Tag: {
+    borderRadius: "4px",
+    fontSizeSmall: "11px",
+    fontSizeMedium: "12px",
+  },
+  Input: {
     borderRadius: "6px",
+    heightMedium: "34px",
+    heightLarge: "38px",
+  },
+  Select: {
+    peers: {
+      InternalSelection: {
+        heightMedium: "34px",
+      },
+    },
+  },
+  Modal: {
+    borderRadius: "10px",
   },
 };
 
@@ -95,26 +120,27 @@ export function chartTheme(mode: ThemeMode) {
 
   return {
     layout: {
-      background: { color: dark ? "#181a20" : "#ffffff" },
-      fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+      background: { color: dark ? "#0b0e11" : "#ffffff" },
+      fontFamily:
+        "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
       fontSize: chartAxisFontSize,
-      textColor: dark ? "#b7bdc6" : "#474d57",
+      textColor: dark ? "#5e6673" : "#76808f",
     },
     grid: {
-      vertLines: { color: dark ? "#252930" : "#eff0f2" },
-      horzLines: { color: dark ? "#252930" : "#eff0f2" },
+      vertLines: { color: dark ? "#1e2329" : "#f0f1f3" },
+      horzLines: { color: dark ? "#1e2329" : "#f0f1f3" },
     },
     rightPriceScale: {
-      borderColor: dark ? "#2b3139" : "#eaecef",
+      borderColor: dark ? "#2b3139" : "#e6e8ec",
       minimumWidth: chartRightPriceScaleWidth.desktop,
     },
     timeScale: {
-      borderColor: dark ? "#2b3139" : "#eaecef",
+      borderColor: dark ? "#2b3139" : "#e6e8ec",
       timeVisible: true,
     },
     crosshair: {
-      vertLine: { color: appColors.info },
-      horzLine: { color: appColors.info },
+      vertLine: { color: "#3099e6" },
+      horzLine: { color: "#3099e6" },
     },
   };
 }

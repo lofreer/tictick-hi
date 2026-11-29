@@ -1,61 +1,138 @@
 :root {
   color-scheme: light;
-  --tt-bg: #eef1f4;
+
+  --tt-bg: #f5f6f8;
   --tt-surface: #ffffff;
-  --tt-surface-raised: #f8fafc;
-  --tt-surface-subtle: #f4f6f8;
-  --tt-ink: #1b222c;
-  --tt-text: #1b222c;
-  --tt-text-soft: #46515f;
-  --tt-muted: #728093;
-  --tt-line: #dce2e8;
-  --tt-line-soft: #edf1f5;
-  --tt-primary: #e8a700;
-  --tt-primary-strong: #ad7a00;
-  --tt-primary-soft: #fff4cf;
-  --tt-success: #0f9f6e;
-  --tt-success-soft: #e4f7ef;
-  --tt-warning: #e88700;
-  --tt-warning-soft: #fff1dc;
-  --tt-danger: #d93a4a;
-  --tt-danger-soft: #ffe8eb;
-  --tt-info: #246b8f;
-  --tt-info-soft: #e2f2f8;
-  --tt-header-bg: rgba(255, 255, 255, 0.92);
-  --tt-logo-bg: #17202b;
-  --tt-logo-stroke: #ffc62b;
-  --tt-shadow: 0 18px 42px rgba(27, 34, 44, 0.08);
-  --tt-shadow-soft: 0 8px 20px rgba(27, 34, 44, 0.06);
+  --tt-surface-raised: #fafbfc;
+  --tt-surface-subtle: #f0f1f3;
+  --tt-surface-elevated: #ffffff;
+
+  --tt-ink: #0f1117;
+  --tt-text: #1e2329;
+  --tt-text-soft: #5e6673;
+  --tt-muted: #929aa5;
+  --tt-text-disabled: #c4c8cf;
+
+  --tt-line: #e6e8ec;
+  --tt-line-soft: #f0f1f3;
+
+  --tt-primary: #c99400;
+  --tt-primary-strong: #9e7300;
+  --tt-primary-soft: #fef6d8;
+  --tt-primary-hover: #e8a800;
+
+  --tt-success: #02a971;
+  --tt-success-soft: #e6f7f1;
+  --tt-success-dim: #d4f0e5;
+  --tt-warning: #d98b07;
+  --tt-warning-soft: #fef5e8;
+  --tt-warning-dim: #fde9cc;
+  --tt-danger: #d8343e;
+  --tt-danger-soft: #fef0f1;
+  --tt-danger-dim: #fcd9dd;
+  --tt-info: #3099e6;
+  --tt-info-soft: #eaf5fd;
+  --tt-info-dim: #d6ebfa;
+
+  --tt-header-bg: rgba(255, 255, 255, 0.86);
+  --tt-header-border: rgba(0, 0, 0, 0.06);
+
+  --tt-logo-bg: #1e2329;
+  --tt-logo-stroke: #f0b90b;
+
+  --tt-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --tt-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.04);
+  --tt-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
+  --tt-shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.08);
+  --tt-shadow-xl: 0 16px 44px rgba(0, 0, 0, 0.1);
+
   --tt-chart-bg: #ffffff;
+  --tt-chart-grid: #f0f1f3;
+  --tt-chart-text: #76808f;
+  --tt-chart-border: #e6e8ec;
+
+  --tt-radius-xs: 4px;
+  --tt-radius-sm: 6px;
+  --tt-radius-md: 8px;
+  --tt-radius-lg: 10px;
+  --tt-radius-xl: 14px;
+  --tt-radius-full: 9999px;
+
+  --tt-font-xs: 11px;
+  --tt-font-sm: 12px;
+  --tt-font-base: 13px;
+  --tt-font-md: 14px;
+  --tt-font-lg: 16px;
+  --tt-font-xl: 20px;
+  --tt-font-2xl: 24px;
+  --tt-font-3xl: 30px;
+
+  --tt-space-xs: 4px;
+  --tt-space-sm: 8px;
+  --tt-space-md: 12px;
+  --tt-space-lg: 16px;
+  --tt-space-xl: 24px;
+  --tt-space-2xl: 32px;
+  --tt-space-3xl: 48px;
+
+  --tt-transition-fast: 0.12s ease;
+  --tt-transition-base: 0.16s ease;
+  --tt-transition-slow: 0.24s ease;
+
+  --tt-font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --tt-max-width: 1440px;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --tt-bg: #111821;
-  --tt-surface: #17202a;
-  --tt-surface-raised: #1d2834;
-  --tt-surface-subtle: #141c25;
-  --tt-ink: #edf2f7;
-  --tt-text: #edf2f7;
-  --tt-text-soft: #c1cad6;
-  --tt-muted: #8794a5;
-  --tt-line: #2a3746;
-  --tt-line-soft: #223040;
+
+  --tt-bg: #0b0e11;
+  --tt-surface: #1e2329;
+  --tt-surface-raised: #252a31;
+  --tt-surface-subtle: #13161a;
+  --tt-surface-elevated: #2b3139;
+
+  --tt-ink: #f0f3f5;
+  --tt-text: #eaecef;
+  --tt-text-soft: #848e9c;
+  --tt-muted: #5e6673;
+  --tt-text-disabled: #3e4652;
+
+  --tt-line: #2b3139;
+  --tt-line-soft: #1e2329;
+
   --tt-primary: #f0b90b;
-  --tt-primary-strong: #c99300;
-  --tt-primary-soft: #382b09;
-  --tt-success: #22b983;
-  --tt-success-soft: #123829;
-  --tt-warning: #f0a23a;
-  --tt-warning-soft: #3b2815;
-  --tt-danger: #f25a68;
-  --tt-danger-soft: #3b1f26;
-  --tt-info: #72b8d7;
-  --tt-info-soft: #18313f;
-  --tt-header-bg: rgba(17, 24, 33, 0.92);
-  --tt-logo-bg: #111821;
+  --tt-primary-strong: #d4a60a;
+  --tt-primary-soft: #2b2620;
+  --tt-primary-hover: #f5c525;
+
+  --tt-success: #0ecb81;
+  --tt-success-soft: #162d21;
+  --tt-success-dim: #1a3326;
+  --tt-warning: #f0a32a;
+  --tt-warning-soft: #2d2318;
+  --tt-warning-dim: #332919;
+  --tt-danger: #f6465d;
+  --tt-danger-soft: #2d1f23;
+  --tt-danger-dim: #332427;
+  --tt-info: #3099e6;
+  --tt-info-soft: #152738;
+  --tt-info-dim: #1a2d40;
+
+  --tt-header-bg: rgba(11, 14, 17, 0.86);
+  --tt-header-border: rgba(255, 255, 255, 0.05);
+
+  --tt-logo-bg: #1e2329;
   --tt-logo-stroke: #f0b90b;
-  --tt-shadow: 0 18px 46px rgba(0, 0, 0, 0.34);
-  --tt-shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.24);
-  --tt-chart-bg: #181a20;
+
+  --tt-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --tt-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --tt-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --tt-shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --tt-shadow-xl: 0 16px 44px rgba(0, 0, 0, 0.4);
+
+  --tt-chart-bg: #0b0e11;
+  --tt-chart-grid: #1e2329;
+  --tt-chart-text: #5e6673;
+  --tt-chart-border: #2b3139;
 }
