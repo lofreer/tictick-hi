@@ -91,3 +91,32 @@ func TestIntegrationListMarketCandleSeries(t *testing.T) {
 	}
 	assertMinuteInventory(0, time.Time{}, time.Time{})
 }
+
+func TestIntegrationHistoricalCandleRevisionIgnoresLiveTail(t *testing.T) {
+	store := openIntegrationStore(t)
+	ctx, cancel := testContext(t)
+	defer cancel()
+	start := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	symbol := integrationSymbol("REV")
+	cleanupMarketCandles(t, store, symbol)
+	insertIntegrationCandle(t, ctx, store, integrationGapScanCandle(symbol, start, 0))
+	insertIntegrationCandle(t, ctx, store, integrationGapScanCandle(symbol, start, 1440))
+	query := data.CandleQuery{Exchange: "binance", Symbol: symbol, Interval: "1d", To: &start}
+	revision := func() string {
+		t.Helper()
+		token, err := store.HistoricalCandleRevision(ctx, query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	before := revision()
+	insertIntegrationCandle(t, ctx, store, integrationGapScanCandle(symbol, start, 1441))
+	if after := revision(); after != before {
+		t.Fatalf("new tail candle changed historical revision: %q -> %q", before, after)
+	}
+	insertIntegrationCandle(t, ctx, store, integrationGapScanCandle(symbol, start, 1))
+	if after := revision(); after == before {
+		t.Fatal("historical repair did not change revision")
+	}
+}

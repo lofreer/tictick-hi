@@ -34,6 +34,7 @@ type Server struct {
 	sessionTTL         time.Duration
 	cookieSecure       bool
 	loginLimiter       *loginLimiter
+	historicalCandles  historicalCandleCache
 }
 
 func NewServer(repository data.Repository, staticRoot string) http.Handler {

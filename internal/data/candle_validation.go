@@ -3,6 +3,7 @@ package data
 import (
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 )
 
@@ -147,6 +148,9 @@ func (err candleSeriesIssueError) Error() string {
 }
 
 func validateCandleValues(candle Candle) error {
+	if validFixedScaleCandle(candle) {
+		return nil
+	}
 	open, err := parseCandleDecimal(candle, "open", candle.Open)
 	if err != nil {
 		return err
@@ -193,6 +197,35 @@ func validateCandleValues(candle Candle) error {
 		return fmt.Errorf("candle %s low value is above OHLC bounds", candleIdentity(candle))
 	}
 	return nil
+}
+
+// Canonical database numerics can be checked exactly as decimal strings.
+// Other representations and invalid values use the detailed validator.
+func validFixedScaleCandle(candle Candle) bool {
+	prices := [4]string{candle.Open, candle.High, candle.Low, candle.Close}
+	var points [4]int
+	scale := 0
+	for index, price := range prices {
+		point := canonicalPositiveDecimalPoint(price)
+		if point < 0 || strings.Trim(price, "0.") == "" {
+			return false
+		}
+		if index == 0 {
+			scale = len(price) - point
+		} else if len(price)-point != scale {
+			return false
+		}
+		points[index] = point
+	}
+	if canonicalPositiveDecimalPoint(candle.Volume) < 0 {
+		return false
+	}
+	const high, low = 1, 2
+	return compareFixedDecimals(prices[high], prices[low], points[high], points[low]) >= 0 &&
+		compareFixedDecimals(prices[high], prices[0], points[high], points[0]) >= 0 &&
+		compareFixedDecimals(prices[high], prices[3], points[high], points[3]) >= 0 &&
+		compareFixedDecimals(prices[low], prices[0], points[low], points[0]) <= 0 &&
+		compareFixedDecimals(prices[low], prices[3], points[low], points[3]) <= 0
 }
 
 func parseCandleDecimal(candle Candle, field string, value string) (*big.Rat, error) {

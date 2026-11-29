@@ -76,11 +76,26 @@ func (provider *CandleProvider) aggregateBaseCandles(
 	return provider.aggregateForwardBaseCandles(ctx, query, window.Limit, targetInterval)
 }
 
+// AggregationBaseReader lets SQL stores project bounds and stream once, without changing
+// the provider's validation or pagination behavior for other stores.
+type AggregationBaseReader interface {
+	LatestAggregationBounds(ctx context.Context, query CandleQuery, limit int) (first, last *time.Time, err error)
+	VisitAggregationBasePages(ctx context.Context, query CandleQuery, limit int, visit func([]Candle) bool) error
+}
+
 func (provider *CandleProvider) latestAggregationStreamQuery(
 	ctx context.Context,
 	query CandleQuery,
 	limit int,
 ) (CandleQuery, error) {
+	if reader, ok := provider.store.(AggregationBaseReader); ok {
+		first, last, err := reader.LatestAggregationBounds(ctx, query, limit)
+		query.From, query.Limit = first, limit
+		if query.To == nil {
+			query.To = last
+		}
+		return query, err
+	}
 	var to *time.Time
 	if query.To != nil {
 		value := query.To.UTC()
@@ -144,6 +159,36 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 	aggregator := newCandleAggregator(targetInterval)
 	var previousOpen *time.Time
 
+	consume := func(page []Candle) bool {
+		if err := validateAggregationBasePage(page, previousOpen); err != nil {
+			result.InvalidCandles = page
+			result.InvalidErr = err
+			return false
+		}
+
+		for _, candle := range page {
+			gapTracker.Add(candle)
+			if err := aggregator.Add(candle); err != nil {
+				result.InvalidCandles = page
+				result.InvalidErr = err
+				return false
+			}
+		}
+		lastOpen := page[len(page)-1].OpenTime.UTC()
+		previousOpen = &lastOpen
+		result.ReturnedBaseCandles += len(page)
+		return true
+	}
+
+	if reader, ok := provider.store.(AggregationBaseReader); ok {
+		if err := reader.VisitAggregationBasePages(ctx, query, limit, consume); err != nil {
+			return aggregationBuildResult{}, err
+		}
+		result.Candles = aggregator.Flush()
+		result.Gaps = gapTracker.Finish()
+		return result, nil
+	}
+
 	for result.ReturnedBaseCandles < limit {
 		pageLimit := aggregationPageLimit(limit - result.ReturnedBaseCandles)
 		pageQuery := query
@@ -158,23 +203,10 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 			break
 		}
 
-		if err := validateAggregationBasePage(page, previousOpen); err != nil {
-			result.InvalidCandles = page
-			result.InvalidErr = err
+		if !consume(page) {
 			return result, nil
 		}
-
-		for _, candle := range page {
-			gapTracker.Add(candle)
-			if err := aggregator.Add(candle); err != nil {
-				result.InvalidCandles = page
-				result.InvalidErr = err
-				return result, nil
-			}
-		}
 		lastOpen := page[len(page)-1].OpenTime.UTC()
-		previousOpen = &lastOpen
-		result.ReturnedBaseCandles += len(page)
 		if len(page) < pageLimit {
 			break
 		}

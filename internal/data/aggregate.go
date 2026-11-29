@@ -94,7 +94,6 @@ func (aggregator *candleAggregator) add(candle Candle) error {
 		return err
 	}
 	aggregator.current.volume.Add(aggregator.current.volume, volume)
-	aggregator.current.candle.Volume = formatDecimal(aggregator.current.volume)
 	return nil
 }
 
@@ -103,6 +102,9 @@ func (aggregator *candleAggregator) flush() {
 		return
 	}
 	if !aggregator.current.hasGap {
+		if aggregator.current.count > 1 {
+			aggregator.current.candle.Volume = formatDecimal(aggregator.current.volume)
+		}
 		window := aggregator.current.candle
 		expectedCount := int(window.CloseTime.Sub(window.OpenTime) / aggregator.baseDuration)
 		aggregator.current.candle.IsClosed = aggregator.current.count == expectedCount &&
@@ -149,12 +151,42 @@ func alignTime(value time.Time, duration time.Duration) time.Time {
 }
 
 func compareDecimal(left string, right string) int {
+	// PostgreSQL returns fixed-scale positive prices. Their decimal digits can
+	// be compared exactly without constructing rationals for each aggregation.
+	leftPoint, rightPoint := canonicalPositiveDecimalPoint(left), canonicalPositiveDecimalPoint(right)
+	if leftPoint > 0 && rightPoint > 0 && len(left)-leftPoint == len(right)-rightPoint {
+		return compareFixedDecimals(left, right, leftPoint, rightPoint)
+	}
+
 	leftValue, leftErr := parseDecimal(left)
 	rightValue, rightErr := parseDecimal(right)
 	if leftErr != nil || rightErr != nil {
 		return strings.Compare(left, right)
 	}
 	return leftValue.Cmp(rightValue)
+}
+
+func compareFixedDecimals(left, right string, leftPoint, rightPoint int) int {
+	if leftPoint != rightPoint {
+		return leftPoint - rightPoint
+	}
+	return strings.Compare(left, right)
+}
+
+func canonicalPositiveDecimalPoint(value string) int {
+	if len(value) < 3 || (value[0] == '0' && value[1] != '.') {
+		return -1
+	}
+	point := -1
+	for index := range len(value) {
+		char := value[index]
+		if char == '.' && point == -1 && index > 0 && index < len(value)-1 {
+			point = index
+		} else if char < '0' || char > '9' {
+			return -1
+		}
+	}
+	return point
 }
 
 func parseDecimal(value string) (*big.Rat, error) {
