@@ -24,7 +24,7 @@
       <RouterLink v-if="!loading && !error" class="overview-market__link" :to="{ name: 'data' }">{{ t("marketData.nav") }}</RouterLink>
     </div>
     <div v-else class="overview-market__chart" data-chart-viewport="fixed">
-      <TradingViewChart :data="candles" live :empty-title="t('overview.marketChartEmpty')" />
+      <TradingViewChart :data="candles" :indicators="indicators" live :empty-title="t('overview.marketChartEmpty')" />
     </div>
   </section>
 </template>
@@ -34,6 +34,7 @@ import { NSelect } from "naive-ui";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { defaultMACDPeriods } from "@/components/chart/researchIndicators";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -56,6 +57,12 @@ const options = computed(() => series.value.map((row) => ({
   value: seriesKey(row),
   label: `${row.symbol} · ${row.interval} · ${row.exchange === "okx" ? "OKX" : "Binance"}`,
 })));
+const indicators = computed(() => selection.value && ({
+  interval: selection.value.interval,
+  macd: defaultMACDPeriods,
+  rsi: null,
+  previewLast: true,
+}));
 const coverageEnd = computed(() => {
   const latest = candles.value.at(-1);
   const date = latest ? new Date(latest.time * 1000) : null;
@@ -174,7 +181,7 @@ useCandlePolling(async () => {
 }
 
 .overview-market__chart {
-  height: clamp(360px, 46dvh, 500px);
+  height: clamp(460px, 56dvh, 600px);
   min-width: 0;
   overflow: hidden;
 }

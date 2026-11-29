@@ -191,7 +191,7 @@ function syncData(previous?: ChartCandle[]) {
 function syncIndicators() {
   indicatorSeries?.sync(props.data, props.indicators);
   syncMarkers();
-  paneReadouts.value = { volume: volumeSeries?.getPane?.().getHTMLElement(), ...indicatorSeries?.readoutPanes() };
+  scheduleResize();
   updateReadout(chartCandleForTime(props.data, hoveredCandleTime) ?? props.data.at(-1));
 }
 function handleCrosshairMove(param: MouseEventParams<Time>) {
@@ -338,6 +338,9 @@ function scheduleResize() {
 function resizeChart() {
   resizeFrame = 0;
   if (!chart) return;
+
+  // Pane elements are created by the chart on its next render frame.
+  paneReadouts.value = { volume: volumeSeries?.getPane?.().getHTMLElement(), ...indicatorSeries?.readoutPanes() };
 
   const nextMeasurement = readHostSize();
   if (!nextMeasurement) return;

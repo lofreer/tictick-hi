@@ -13,7 +13,7 @@ describe("OverviewMarketPanel", () => {
     const stored = { interval: "1m", count: 1, from: "2026-11-24T04:00:00Z", to: "2026-11-24T04:01:00Z", updatedAt: "2026-11-24T04:01:00Z" };
     const list = vi.spyOn(dataApi, "listCandleSeries").mockResolvedValue([
       { ...stored, exchange: "binance", symbol: "BTCUSDT" },
-      { ...stored, exchange: "okx", symbol: "ETH-USDT" },
+      { ...stored, exchange: "okx", symbol: "ETH-USDT", interval: "5m" },
     ]);
     let finishFirst!: (result: CandleResult) => void;
     const first = new Promise<CandleResult>((resolve) => { finishFirst = resolve; });
@@ -29,12 +29,18 @@ describe("OverviewMarketPanel", () => {
       await flushPromises();
       expect(get).toHaveBeenCalledWith({ exchange: "binance", symbol: "BTCUSDT", interval: "1m", limit: 320 });
 
-      wrapper.getComponent(NSelect).vm.$emit("update:value", "okx:ETH-USDT:1m");
+      wrapper.getComponent(NSelect).vm.$emit("update:value", "okx:ETH-USDT:5m");
       await flushPromises();
       finishFirst(candlesAt(90000));
       await flushPromises();
 
-      expect(wrapper.getComponent(TradingViewChart).props("data")).toEqual(candlesAt(3000).candles);
+      const chart = wrapper.getComponent(TradingViewChart);
+      expect(chart.props("data")).toEqual(candlesAt(3000).candles);
+      expect(chart.props("indicators")).toMatchObject({
+        interval: "5m",
+        macd: { fast: 12, slow: 26, signal: 9 },
+        rsi: null,
+      });
     } finally {
       wrapper.unmount();
       get.mockRestore();
