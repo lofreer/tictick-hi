@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChartCandle } from "@/types/app";
-import { calculateIndicator, movingAveragePresets } from "./researchIndicators";
+import { calculateIndicator, calculateMACD, movingAveragePresets } from "./researchIndicators";
 
 function candle(minute: number, close: number, isClosed = true): ChartCandle {
   return { time: minute * 60, open: close, high: close, low: close, close, volume: 0, isClosed };
@@ -26,6 +26,23 @@ describe("research indicators", () => {
     expect(calculateIndicator(candles, "1m", 2, "ema")).toEqual([
       { time: 0 }, { time: 60, value: 4.5 }, { time: 120, value: 7.5 }, { time: 240 },
       { time: 300 }, { time: 360 }, { time: 420, value: 19.5 },
+    ]);
+  });
+
+  it("computes MACD and its signal and resets after a gap", () => {
+    const candles = [1, 2, 3, 4, 7].map((close, index) => candle(index, close));
+    candles.push(candle(6, 10), candle(7, 11), candle(8, 12), candle(9, 13));
+    const result = calculateMACD(candles, "1m", { fast: 2, slow: 3, signal: 2 });
+    expect(result.slice(0, 4)).toEqual([
+      { time: 0 }, { time: 60 }, { time: 120, macd: 0.5 },
+      { time: 180, macd: 0.5, signal: 0.5, histogram: 0 },
+    ]);
+    expect(result[4].macd).toBeCloseTo(5 / 6);
+    expect(result[4].signal).toBeCloseTo(13 / 18);
+    expect(result[4].histogram).toBeCloseTo(1 / 9);
+    expect(result.slice(5)).toEqual([
+      { time: 360 }, { time: 420 }, { time: 480, macd: 0.5 },
+      { time: 540, macd: 0.5, signal: 0.5, histogram: 0 },
     ]);
   });
 

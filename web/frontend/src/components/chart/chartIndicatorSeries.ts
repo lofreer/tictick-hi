@@ -1,12 +1,13 @@
-import { LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
+import { HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 
 import type { ChartCandle } from "@/types/app";
-import { calculateIndicator, movingAveragePresets, type ResearchIndicators } from "./researchIndicators";
+import { calculateIndicator, calculateMACD, movingAveragePresets, type IndicatorPoint, type ResearchIndicators } from "./researchIndicators";
+
+const macdColor = "#6366f1";
+const signalColor = "#d99117";
 
 const definitions = [
   ...movingAveragePresets.map(({ key, color }) => ({ key, color, kind: "ma", name: "MA", pane: 0 } as const)),
-  { key: "fastEMA", kind: "ema", name: "EMA", color: "#6366f1", pane: 0 },
-  { key: "slowEMA", kind: "ema", name: "EMA", color: "#d99117", pane: 0 },
   { key: "rsi", kind: "rsi", name: "RSI", color: "#a855f7", pane: 1 },
 ] as const;
 
@@ -14,7 +15,12 @@ type IndicatorKey = (typeof definitions)[number]["key"];
 
 export function createChartIndicators(chart: IChartApi) {
   const seriesByKey = new Map<IndicatorKey, ISeriesApi<"Line">>();
-  const readouts = new Map<IndicatorKey, { label: string; color: string; values: Map<number, number> }>();
+  let macdSeries: {
+    macd: ISeriesApi<"Line">;
+    signal: ISeriesApi<"Line">;
+    histogram: ISeriesApi<"Histogram">;
+  } | undefined;
+  const readouts = new Map<string, { label: string; color: string; values: Map<number, number> }>();
 
   function sync(candles: ChartCandle[], options?: ResearchIndicators) {
     for (const { key, kind, name, color, pane } of definitions) {
@@ -29,28 +35,63 @@ export function createChartIndicators(chart: IChartApi) {
 
       const label = `${name} ${period}`;
       if (!series) {
+        const paneIndex = pane === 0 ? 0 : chart.panes().length;
         series = chart.addSeries(LineSeries, {
           color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
           ...(pane === 1 ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) } : {}),
-        }, pane);
+        }, paneIndex);
         seriesByKey.set(key, series);
         if (pane === 1) {
-          chart.panes()[pane]?.setStretchFactor(0.26);
+          series.getPane().setStretchFactor(0.26);
           for (const price of [30, 70]) {
             series.createPriceLine({ price, color: "#787f8b", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
           }
         }
       }
 
-      const points = calculateIndicator(candles, options.interval, period, kind);
-      const values = new Map<number, number>();
-      series.setData(points.map(({ time, value }) => {
-        if (value === undefined) return { time: time as Time };
-        values.set(time, value);
-        return { time: time as Time, value };
-      }));
-      readouts.set(key, { label, color, values });
+      setLine(key, label, color, series, calculateIndicator(candles, options.interval, period, kind));
     }
+    syncMACD(candles, options);
+  }
+
+  function syncMACD(candles: ChartCandle[], options?: ResearchIndicators) {
+    if (!options?.macd) {
+      if (macdSeries) {
+        for (const series of Object.values(macdSeries)) chart.removeSeries(series);
+        macdSeries = undefined;
+      }
+      readouts.delete("macd");
+      readouts.delete("macdSignal");
+      return;
+    }
+
+    if (!macdSeries) {
+      const paneIndex = chart.panes().length;
+      const lineOptions = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false } as const;
+      macdSeries = {
+        histogram: chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, paneIndex),
+        macd: chart.addSeries(LineSeries, { ...lineOptions, color: macdColor }, paneIndex),
+        signal: chart.addSeries(LineSeries, { ...lineOptions, color: signalColor }, paneIndex),
+      };
+      macdSeries.macd.getPane().setStretchFactor(0.3);
+    }
+
+    const points = calculateMACD(candles, options.interval, options.macd);
+    setLine("macd", "MACD", macdColor, macdSeries.macd, points.map(({ time, macd }) => ({ time, value: macd })));
+    setLine("macdSignal", "Signal", signalColor, macdSeries.signal, points.map(({ time, signal }) => ({ time, value: signal })));
+    macdSeries.histogram.setData(points.map(({ time, histogram }) => histogram === undefined
+      ? { time: time as Time }
+      : { time: time as Time, value: histogram, color: histogram >= 0 ? "#0ecb81" : "#f6465d" }));
+  }
+
+  function setLine(key: string, label: string, color: string, series: ISeriesApi<"Line">, points: IndicatorPoint[]) {
+    const values = new Map<number, number>();
+    series.setData(points.map(({ time, value }) => {
+      if (value === undefined) return { time: time as Time };
+      values.set(time, value);
+      return { time: time as Time, value };
+    }));
+    readouts.set(key, { label, color, values });
   }
 
   function at(time?: number) {

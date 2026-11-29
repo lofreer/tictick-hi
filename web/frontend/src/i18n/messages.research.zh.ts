@@ -4,8 +4,6 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.dataDetails": "图表数据详情",
     "research.loadingEarlierCandles": "正在加载更早的 K 线…",
     "research.indicators": "指标",
-    "research.fastEMA": "快线 EMA",
-    "research.slowEMA": "慢线 EMA",
     "research.interval": "周期",
     "research.marketStatus": "市场状态",
     "research.marketStatus.active": "可用",

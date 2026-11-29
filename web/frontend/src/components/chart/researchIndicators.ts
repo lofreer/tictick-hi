@@ -12,12 +12,14 @@ type MovingAverageKey = (typeof movingAveragePresets)[number]["key"];
 
 export type ResearchIndicators = Partial<Record<MovingAverageKey, number | null>> & {
   interval: string;
-  fastEMA: number | null;
-  slowEMA: number | null;
+  macd?: MACDPeriods | null;
   rsi: number | null;
 };
 
-type IndicatorPoint = { time: number; value?: number };
+export type MACDPeriods = { fast: number; slow: number; signal: number };
+export const defaultMACDPeriods: MACDPeriods = { fast: 12, slow: 26, signal: 9 };
+
+export type IndicatorPoint = { time: number; value?: number };
 type IndicatorKind = "ma" | "ema" | "rsi";
 
 export function calculateIndicator(
@@ -71,5 +73,27 @@ export function calculateIndicator(
     }
     if (count <= period) return { time: candle.time };
     return { time: candle.time, value: gain + loss === 0 ? 50 : (100 * gain) / (gain + loss) };
+  });
+}
+
+export function calculateMACD(candles: readonly ChartCandle[], interval: string, { fast, slow, signal }: MACDPeriods) {
+  if (fast >= slow || ![fast, slow, signal].every((period) => Number.isInteger(period) && period >= 2)) return [];
+  const fastLine = calculateIndicator(candles, interval, fast, "ema");
+  const slowLine = calculateIndicator(candles, interval, slow, "ema");
+  const weight = 2 / (signal + 1);
+  let count = 0;
+  let average = 0;
+
+  return slowLine.map(({ time, value: slowValue }, index) => {
+    const fastValue = fastLine[index].value;
+    if (fastValue === undefined || slowValue === undefined) {
+      count = average = 0;
+      return { time };
+    }
+
+    const macd = fastValue - slowValue;
+    count++;
+    average = count <= signal ? average + macd / signal : average + (macd - average) * weight;
+    return count < signal ? { time, macd } : { time, macd, signal: average, histogram: macd - average };
   });
 }
