@@ -207,7 +207,7 @@ func (client *MarketClient) fetchCandlesFrom(
 				lastPlaceholder = candle.OpenTime
 				continue
 			}
-			candles = append(candles, candle)
+			candles = append(candles, row.normalizeShortClosedCandle(candle, now))
 		}
 		if len(candles) > 0 || len(rows) < pageLimit || !lastPlaceholder.Before(request.To) {
 			return candles, nil

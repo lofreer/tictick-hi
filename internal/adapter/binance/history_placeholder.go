@@ -23,3 +23,20 @@ func (row binanceKline) isHistoricalPlaceholder(candle data.Candle, now time.Tim
 	zero := decimal.Zero()
 	return err == nil && !volume.GreaterThan(zero) && !zero.GreaterThan(volume)
 }
+
+// Binance may end a bar early when trading is interrupted within a bucket.
+func (row binanceKline) normalizeShortClosedCandle(candle data.Candle, now time.Time) data.Candle {
+	if len(row) < 9 || !candle.CloseTime.After(candle.OpenTime) {
+		return candle
+	}
+	open, end, err := data.CandleWindowAt(candle.Interval, candle.OpenTime)
+	if err != nil || !open.Equal(candle.OpenTime) || end.After(now) || !candle.CloseTime.Before(end) {
+		return candle
+	}
+	trades, err := decodeInt64(row[8])
+	if err == nil && trades > 0 {
+		candle.CloseTime = end
+		candle.IsClosed = true
+	}
+	return candle
+}
