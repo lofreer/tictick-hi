@@ -1,4 +1,5 @@
 import type { ChartCandle } from "@/types/app";
+import { marketIntervalSeconds } from "@/utils/marketIntervals";
 
 export type ResearchIndicators = {
   interval: string;
@@ -10,15 +11,13 @@ export type ResearchIndicators = {
 type IndicatorPoint = { time: number; value?: number };
 type IndicatorKind = "ema" | "rsi";
 
-const secondsPerUnit: Record<string, number> = { m: 60, h: 3600, d: 86400 };
-
 export function calculateIndicator(
   candles: readonly ChartCandle[],
   interval: string,
   period: number,
   kind: IndicatorKind,
 ): IndicatorPoint[] {
-  const step = Number(interval.slice(0, -1)) * secondsPerUnit[interval.slice(-1)];
+  const step = marketIntervalSeconds(interval);
   if (!Number.isInteger(period) || period < 2 || !step) return [];
 
   const weight = 2 / (period + 1);

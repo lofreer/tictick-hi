@@ -1,9 +1,10 @@
-import { computed, onUnmounted, ref } from "vue";
+import { onUnmounted, ref } from "vue";
 
 import { errorMessage, previousCandleWindow } from "@/composables/researchWorkspaceHelpers";
 import { useCandlePolling } from "@/composables/useCandlePolling";
 import { dataApi } from "@/services/api/data";
 import type { CandleResult, ChartCandle } from "@/types/app";
+import { marketIntervalSeconds } from "@/utils/marketIntervals";
 
 type Options = {
   query: () => Parameters<typeof dataApi.getCandles>[0] | null;
@@ -13,9 +14,7 @@ type Options = {
 
 export function useResearchCandles({ query, shouldPoll, t }: Options) {
   const candleResult = ref<CandleResult | null>(null);
-  const currentCandles = ref<ChartCandle[]>([]);
-  const earlierCandles = ref<ChartCandle[]>([]);
-  const candles = computed(() => earlierCandles.value.concat(currentCandles.value));
+  const candles = ref<ChartCandle[]>([]);
   const historyLoading = ref(false);
   let historyPage: CandleResult | null = null;
   let exhaustedHistory = false;
@@ -32,7 +31,6 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
   async function loadCandles() {
     historyGeneration++;
     historyLoading.value = false;
-    earlierCandles.value = [];
     historyPage = null;
     exhaustedHistory = false;
     await fetchCandles(false);
@@ -51,9 +49,8 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
       const result = await dataApi.getCandles({ exchange, symbol, interval, ...previous });
       if (generation !== historyGeneration) return;
 
-      const first = candles.value[0]?.time ?? Infinity;
-      const older = result.candles.filter((candle) => candle.time < first);
-      earlierCandles.value = older.concat(earlierCandles.value);
+      // A delayed historical response must not replace a more recent snapshot.
+      mergeCandles(result.candles, candles.value);
       historyPage = result;
       const nextWindow = previousCandleWindow(result);
       exhaustedHistory = !nextWindow || JSON.stringify(nextWindow) === JSON.stringify(previous);
@@ -74,7 +71,7 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
       const request = query();
       if (!request) {
         if (!background) {
-          currentCandles.value = [];
+          candles.value = [];
           candleResult.value = null;
           candlesError.value = t("research.invalidSymbolFormat");
         }
@@ -84,23 +81,57 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
       const result = await dataApi.getCandles(request);
       if (id !== requestId) return;
       candlesError.value = "";
-      if (!background || JSON.stringify(result) !== JSON.stringify(candleResult.value)) {
-        candleResult.value = result;
-        if (background && earlierCandles.value.length && result.candles.length) {
-          const firstNew = result.candles[0].time;
-          earlierCandles.value = earlierCandles.value.concat(currentCandles.value)
-            .filter((candle) => candle.time < firstNew);
-        }
-        currentCandles.value = result.candles;
+      let missed: ChartCandle[] = [];
+      const newestLoadedTime = candles.value.at(-1)?.time;
+      if (background && newestLoadedTime !== undefined) {
+        missed = await readPollingGap(request, result, newestLoadedTime, id);
+        if (id !== requestId) return;
+      }
+      candleResult.value = result;
+      if (!background) {
+        historyPage = result;
+        mergeCandles([], result.candles);
+      } else {
+        mergeCandles(candles.value, missed.concat(result.candles));
       }
     } catch (error) {
       if (id !== requestId || background) return;
-      currentCandles.value = [];
+      candles.value = [];
       candleResult.value = null;
       candlesError.value = errorMessage(error, t("research.candlesLoadFailed"));
     } finally {
       if (id === requestId && !background) candlesLoading.value = false;
     }
+  }
+
+  async function readPollingGap(
+    { exchange, symbol, interval }: NonNullable<ReturnType<Options["query"]>>,
+    result: CandleResult,
+    newestLoadedTime: number,
+    id: number,
+  ) {
+    // Catch up through stored pages if a suspended tab missed an entire latest window.
+    const missed: ChartCandle[][] = [];
+    const seen = new Set<string>();
+    const nextExpectedTime = newestLoadedTime + marketIntervalSeconds(interval);
+    let page = result;
+    while (id === requestId && (page.candles[0]?.time ?? -Infinity) > nextExpectedTime) {
+      const previous = previousCandleWindow(page);
+      const key = JSON.stringify(previous);
+      if (!previous || seen.has(key)) break;
+      seen.add(key);
+      page = await dataApi.getCandles({ exchange, symbol, interval, ...previous });
+      missed.push(page.candles.filter((candle) => candle.time > newestLoadedTime));
+    }
+    return missed.reverse().flat();
+  }
+
+  function mergeCandles(olderSnapshot: ChartCandle[], newerSnapshot: ChartCandle[]) {
+    const byTime = new Map<number, ChartCandle>();
+    for (const candle of olderSnapshot) byTime.set(candle.time, candle);
+    for (const candle of newerSnapshot) byTime.set(candle.time, candle);
+    const merged = Array.from(byTime.values()).sort((left, right) => left.time - right.time);
+    if (JSON.stringify(merged) !== JSON.stringify(candles.value)) candles.value = merged;
   }
 
   return { candleResult, candles, candlesError, candlesLoading, historyLoading, loadCandles, loadEarlierCandles };
