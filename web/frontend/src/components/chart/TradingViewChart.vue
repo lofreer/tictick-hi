@@ -37,7 +37,7 @@ import type { ChartCandle, ChartMarker } from "@/types/app";
 import { currentDevicePixelRatio, devicePixelRatioChanged, hasDistortedChartCanvasGeometry } from "./chartCanvasGeometry";
 import { createChartIndicators } from "./chartIndicatorSeries";
 import type { ResearchIndicators } from "./researchIndicators";
-import { chartCandleForTime, chartReadoutFromCandle, type ChartReadout } from "./chartReadout";
+import { chartCandleForTime, chartReadoutFromCandle, formatChartPrice, type ChartReadout } from "./chartReadout";
 import { movePointerCrosshair, pointerCrosshairOptions } from "./pointerCrosshair";
 import { observeHistoryEdge } from "./chartHistoryEdge";
 import { liveChartRange } from "./liveChartRange";
@@ -302,21 +302,6 @@ function rightPriceScaleMinimumWidth() {
   if (lastSize.width <= 480) return chartRightPriceScaleWidth.mobile;
   if (lastSize.width <= 980) return chartRightPriceScaleWidth.narrowDesktop;
   return chartRightPriceScaleWidth.desktop;
-}
-
-function formatChartPrice(price: number) {
-  if (!Number.isFinite(price)) return "";
-  const absolutePrice = Math.abs(price);
-  if (absolutePrice === 0) return "0";
-  if (absolutePrice >= 1000) return price.toFixed(0);
-  if (absolutePrice >= 100) return trimTrailingZeros(price.toFixed(1));
-  if (absolutePrice >= 1) return trimTrailingZeros(price.toFixed(2));
-  if (absolutePrice >= 0.01) return trimTrailingZeros(price.toFixed(4));
-  return price.toPrecision(4);
-}
-
-function trimTrailingZeros(value: string) {
-  return value.replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
 }
 
 function formatChartTickMark(time: Time, tickMarkType: TickMarkType) {

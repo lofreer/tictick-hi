@@ -254,14 +254,14 @@ describe("TradingViewChart", () => {
       localization: { priceFormatter: (price: number) => string };
     };
 
-    expect(options.localization.priceFormatter(1_234_567.8)).toBe("1234568");
-    expect(options.localization.priceFormatter(60_664.22)).toBe("60664");
-    expect(options.localization.priceFormatter(59_454)).toBe("59454");
+    expect(options.localization.priceFormatter(1_234_567.8)).toBe("1234567.80");
+    expect(options.localization.priceFormatter(60_664.22)).toBe("60664.22");
+    expect(options.localization.priceFormatter(59_454)).toBe("59454.00");
     expect(options.localization.priceFormatter(59_454)).not.toMatch(/[kKmMbB]/);
-    expect(options.localization.priceFormatter(9_999.4)).toBe("9999");
-    expect(options.localization.priceFormatter(248.5)).toBe("248.5");
+    expect(options.localization.priceFormatter(9_999.4)).toBe("9999.40");
+    expect(options.localization.priceFormatter(248.5)).toBe("248.50");
     expect(options.localization.priceFormatter(99.123)).toBe("99.12");
-    expect(options.localization.priceFormatter(0.012_3)).toBe("0.0123");
+    expect(options.localization.priceFormatter(0.001_234)).toBe("0.001234");
     expect(chartMocks.addSeries).toHaveBeenCalledWith("CandlestickSeries", expect.objectContaining({ priceFormat: { formatter: options.localization.priceFormatter, minMove: 0.00000001, type: "custom" } }));
 
     wrapper.unmount();

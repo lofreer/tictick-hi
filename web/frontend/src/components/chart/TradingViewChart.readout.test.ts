@@ -77,12 +77,12 @@ describe("TradingViewChart readout", () => {
     await nextTick();
 
     expect(wrapper.get(".trading-chart__readout").text()).toContain("2026-06-28 00:01 UTC");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("O 104");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("H 110");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("L 101");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 99");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("O 104.00");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("H 110.00");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("L 101.00");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 99.00");
     expect(wrapper.get(".trading-chart__readout").text()).toContain("V 2,500.5");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("-5 / -4.81%");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("-5.00 / -4.81%");
     expect(wrapper.get(".trading-chart__readout").classes()).toContain("trading-chart__readout--down");
 
     wrapper.unmount();
@@ -95,16 +95,16 @@ describe("TradingViewChart readout", () => {
     await nextTick();
 
     expect(wrapper.get(".trading-chart__readout").text()).toContain("2026-06-28 00:00 UTC");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("O 100");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 104");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("+4 / +4%");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("O 100.00");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 104.00");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("+4.00 / +4%");
     expect(wrapper.get(".trading-chart__readout").classes()).toContain("trading-chart__readout--up");
 
     crosshairHandler?.({});
     await nextTick();
 
     expect(wrapper.get(".trading-chart__readout").text()).toContain("2026-06-28 00:01 UTC");
-    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 99");
+    expect(wrapper.get(".trading-chart__readout").text()).toContain("C 99.00");
 
     wrapper.unmount();
     expect(chartMocks.unsubscribeCrosshairMove).toHaveBeenCalled();

@@ -22,14 +22,14 @@ export function chartReadoutFromCandle(candle: ChartCandle | null | undefined): 
   const change = candle.close - candle.open;
   const changePct = candle.open === 0 ? 0 : (change / candle.open) * 100;
   return {
-    change: signed(formatChartReadoutPrice(change)),
+    change: signed(formatChartPrice(change)),
     changePct: `${signed(formatChartReadoutPercent(changePct))}%`,
-    close: formatChartReadoutPrice(candle.close),
+    close: formatChartPrice(candle.close),
     direction: readoutDirection(change),
     ...(candle.isClosed === false ? { isForming: true } : {}),
-    high: formatChartReadoutPrice(candle.high),
-    low: formatChartReadoutPrice(candle.low),
-    open: formatChartReadoutPrice(candle.open),
+    high: formatChartPrice(candle.high),
+    low: formatChartPrice(candle.low),
+    open: formatChartPrice(candle.open),
     timeLabel: formatReadoutTime(candle.time),
     volume: formatChartReadoutVolume(candle.volume),
   };
@@ -47,7 +47,7 @@ function readoutDirection(change: number): ChartReadoutDirection {
 }
 
 function signed(value: string) {
-  if (value === "0" || value.startsWith("-")) return value;
+  if (Number(value) === 0 || value.startsWith("-")) return value;
   return `+${value}`;
 }
 
@@ -57,14 +57,10 @@ function formatReadoutTime(time: number) {
   return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())} ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())} UTC`;
 }
 
-function formatChartReadoutPrice(value: number) {
-  if (!Number.isFinite(value)) return "-";
-  const absolute = Math.abs(value);
-  if (absolute === 0) return "0";
-  if (absolute >= 1000) return trimTrailingZeros(value.toFixed(2));
-  if (absolute >= 1) return trimTrailingZeros(value.toFixed(4));
-  if (absolute >= 0.01) return trimTrailingZeros(value.toFixed(6));
-  return trimTrailingZeros(value.toPrecision(4));
+export function formatChartPrice(value: number) {
+  if (!Number.isFinite(value)) return "—";
+  if (value !== 0 && Math.abs(value) < 0.01) return trimTrailingZeros(value.toPrecision(4));
+  return value.toFixed(2);
 }
 
 function formatChartReadoutPercent(value: number) {
