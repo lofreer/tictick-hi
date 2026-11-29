@@ -8,8 +8,17 @@ export function marketIntervalOptions(intervals: readonly string[] = FIRST_VERSI
   return intervals.map((interval) => ({ label: interval, value: interval }));
 }
 
-const secondsPerUnit: Record<string, number> = { m: 60, h: 3600, d: 86400 };
+const secondsPerUnit: Record<string, number> = { m: 60, h: 3600, d: 86400, w: 604800 };
 
 export function marketIntervalSeconds(interval: string) {
   return Number(interval.slice(0, -1)) * secondsPerUnit[interval.slice(-1)];
+}
+
+export function nextMarketCandleTime(time: number, interval: string) {
+  if (interval === "1M") {
+    const open = new Date(time * 1000);
+    open.setUTCMonth(open.getUTCMonth() + 1, 1);
+    return open.getTime() / 1000;
+  }
+  return time + marketIntervalSeconds(interval);
 }

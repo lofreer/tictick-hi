@@ -88,7 +88,7 @@ func DetectCandleGaps(candles []Candle, interval string) ([]CandleGap, error) {
 }
 
 func DetectCandleGapsInRange(candles []Candle, interval string, from *time.Time, to *time.Time) ([]CandleGap, error) {
-	duration, err := IntervalDuration(interval)
+	period, err := parseCandleInterval(interval)
 	if err != nil {
 		return nil, err
 	}
@@ -96,37 +96,37 @@ func DetectCandleGapsInRange(candles []Candle, interval string, from *time.Time,
 		if from == nil || to == nil {
 			return nil, nil
 		}
-		firstExpected := firstExpectedOpen(*from, duration)
-		lastExpected := alignTime(*to, duration)
+		firstExpected := period.firstOpen(*from)
+		lastExpected := period.align(*to)
 		if lastExpected.Before(firstExpected) {
 			return nil, nil
 		}
-		return []CandleGap{newCandleGap(firstExpected, lastExpected.Add(duration), duration)}, nil
+		return []CandleGap{period.gap(firstExpected, period.shift(lastExpected, 1))}, nil
 	}
 
 	ordered := sortedCandles(candles)
 	gaps := make([]CandleGap, 0)
 	if from != nil {
-		firstExpected := firstExpectedOpen(*from, duration)
+		firstExpected := period.firstOpen(*from)
 		firstOpen := ordered[0].OpenTime.UTC()
 		if firstOpen.After(firstExpected) {
-			gaps = append(gaps, newCandleGap(firstExpected, firstOpen, duration))
+			gaps = append(gaps, period.gap(firstExpected, firstOpen))
 		}
 	}
 	for index := 1; index < len(ordered); index++ {
-		expected := ordered[index-1].OpenTime.UTC().Add(duration)
+		expected := period.shift(ordered[index-1].OpenTime.UTC(), 1)
 		actual := ordered[index].OpenTime.UTC()
 		if !actual.After(expected) {
 			continue
 		}
-		gaps = append(gaps, newCandleGap(expected, actual, duration))
+		gaps = append(gaps, period.gap(expected, actual))
 	}
 	if to != nil {
 		lastOpen := ordered[len(ordered)-1].OpenTime.UTC()
-		lastExpected := alignTime(*to, duration)
-		nextExpected := lastOpen.Add(duration)
+		lastExpected := period.align(*to)
+		nextExpected := period.shift(lastOpen, 1)
 		if !lastExpected.Before(nextExpected) {
-			gaps = append(gaps, newCandleGap(nextExpected, lastExpected.Add(duration), duration))
+			gaps = append(gaps, period.gap(nextExpected, period.shift(lastExpected, 1)))
 		}
 	}
 	return gaps, nil
@@ -279,7 +279,7 @@ func (provider *CandleProvider) pagination(
 		return CandlePagination{}, nil
 	}
 
-	intervalDuration, err := IntervalDuration(query.Interval)
+	period, err := parseCandleInterval(query.Interval)
 	if err != nil {
 		return CandlePagination{}, err
 	}
@@ -287,10 +287,14 @@ func (provider *CandleProvider) pagination(
 	firstOpen := result.Candles[0].OpenTime.UTC()
 	lastOpen := result.Candles[len(result.Candles)-1].OpenTime.UTC()
 
-	previousTo := firstOpen.Add(-intervalDuration)
-	previousFrom := previousTo.Add(-time.Duration(limit-1) * intervalDuration)
-	nextFrom := lastOpen.Add(intervalDuration)
-	nextTo := nextFrom.Add(time.Duration(limit-1) * intervalDuration)
+	if result.Source == CandleSourceAggregated && period.fixed == 0 {
+		baseCapacity := MaxCandleLimit * maxAggregationBasePages
+		limit = min(limit, max(1, baseCapacity/int(period.maxDuration()/time.Minute)))
+	}
+	previousTo := period.shift(firstOpen, -1)
+	previousFrom := period.shift(previousTo, 1-limit)
+	nextFrom := period.shift(lastOpen, 1)
+	nextTo := period.shift(nextFrom, limit-1)
 
 	probeInterval := query.Interval
 	probePreviousTo := previousTo

@@ -9,7 +9,7 @@ import (
 )
 
 func AggregateCandles(baseCandles []Candle, targetInterval string) ([]Candle, error) {
-	targetDuration, err := IntervalDuration(targetInterval)
+	target, err := parseCandleInterval(targetInterval)
 	if err != nil {
 		return nil, err
 	}
@@ -17,7 +17,7 @@ func AggregateCandles(baseCandles []Candle, targetInterval string) ([]Candle, er
 	if err != nil {
 		return nil, err
 	}
-	if targetDuration <= baseDuration || targetDuration%baseDuration != 0 {
+	if target.maxDuration() <= baseDuration || target.maxDuration()%baseDuration != 0 {
 		return nil, fmt.Errorf("target interval %q cannot be aggregated from 1m", targetInterval)
 	}
 	if len(baseCandles) == 0 {
@@ -25,10 +25,8 @@ func AggregateCandles(baseCandles []Candle, targetInterval string) ([]Candle, er
 	}
 
 	aggregator := candleAggregator{
-		targetInterval: targetInterval,
-		targetDuration: targetDuration,
-		baseDuration:   baseDuration,
-		expectedCount:  int(targetDuration / baseDuration),
+		target:       target,
+		baseDuration: baseDuration,
 	}
 	for _, candle := range sortedCandles(baseCandles) {
 		if err := aggregator.add(candle); err != nil {
@@ -49,12 +47,10 @@ func sortedCandles(candles []Candle) []Candle {
 }
 
 type candleAggregator struct {
-	targetInterval string
-	targetDuration time.Duration
-	baseDuration   time.Duration
-	expectedCount  int
-	current        *aggregateWindow
-	result         []Candle
+	target       candleInterval
+	baseDuration time.Duration
+	current      *aggregateWindow
+	result       []Candle
 }
 
 type aggregateWindow struct {
@@ -67,10 +63,10 @@ type aggregateWindow struct {
 }
 
 func (aggregator *candleAggregator) add(candle Candle) error {
-	windowStart := alignTime(candle.OpenTime, aggregator.targetDuration)
+	windowStart := aggregator.target.align(candle.OpenTime)
 	if aggregator.current == nil || !aggregator.current.candle.OpenTime.Equal(windowStart) {
 		aggregator.flush()
-		window, err := newWindow(candle, windowStart, aggregator.targetDuration, aggregator.targetInterval)
+		window, err := newWindow(candle, windowStart, aggregator.target.shift(windowStart, 1), aggregator.target.name)
 		if err != nil {
 			return err
 		}
@@ -107,7 +103,9 @@ func (aggregator *candleAggregator) flush() {
 		return
 	}
 	if !aggregator.current.hasGap {
-		aggregator.current.candle.IsClosed = aggregator.current.count == aggregator.expectedCount &&
+		window := aggregator.current.candle
+		expectedCount := int(window.CloseTime.Sub(window.OpenTime) / aggregator.baseDuration)
+		aggregator.current.candle.IsClosed = aggregator.current.count == expectedCount &&
 			aggregator.current.allClosed
 		aggregator.result = append(aggregator.result, aggregator.current.candle)
 	}
@@ -117,7 +115,7 @@ func (aggregator *candleAggregator) flush() {
 func newWindow(
 	candle Candle,
 	windowStart time.Time,
-	targetDuration time.Duration,
+	windowEnd time.Time,
 	targetInterval string,
 ) (*aggregateWindow, error) {
 	volume, err := parseDecimal(candle.Volume)
@@ -130,7 +128,7 @@ func newWindow(
 			Symbol:    candle.Symbol,
 			Interval:  targetInterval,
 			OpenTime:  windowStart,
-			CloseTime: windowStart.Add(targetDuration),
+			CloseTime: windowEnd,
 			Open:      candle.Open,
 			High:      candle.High,
 			Low:       candle.Low,

@@ -4,7 +4,7 @@ import { errorMessage, previousCandleWindow } from "@/composables/researchWorksp
 import { useCandlePolling } from "@/composables/useCandlePolling";
 import { dataApi } from "@/services/api/data";
 import type { CandleResult, ChartCandle } from "@/types/app";
-import { marketIntervalSeconds } from "@/utils/marketIntervals";
+import { nextMarketCandleTime } from "@/utils/marketIntervals";
 
 type Options = {
   query: () => Parameters<typeof dataApi.getCandles>[0] | null;
@@ -113,7 +113,7 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
     // Catch up through stored pages if a suspended tab missed an entire latest window.
     const missed: ChartCandle[][] = [];
     const seen = new Set<string>();
-    const nextExpectedTime = newestLoadedTime + marketIntervalSeconds(interval);
+    const nextExpectedTime = nextMarketCandleTime(newestLoadedTime, interval);
     let page = result;
     while (id === requestId && (page.candles[0]?.time ?? -Infinity) > nextExpectedTime) {
       const previous = previousCandleWindow(page);

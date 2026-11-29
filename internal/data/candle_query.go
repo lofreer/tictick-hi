@@ -53,14 +53,14 @@ func ValidateCandleQueryTarget(query CandleQuery) error {
 		strings.TrimSpace(query.Interval) == "" {
 		return fmt.Errorf("exchange, symbol and interval are required")
 	}
-	if _, err := IntervalDuration(query.Interval); err != nil {
+	if _, err := parseCandleInterval(query.Interval); err != nil {
 		return err
 	}
 	return nil
 }
 
 func ValidateCandleQueryRange(query CandleQuery) error {
-	intervalDuration, err := IntervalDuration(query.Interval)
+	period, err := parseCandleInterval(query.Interval)
 	if err != nil {
 		return err
 	}
@@ -72,8 +72,11 @@ func ValidateCandleQueryRange(query CandleQuery) error {
 		return fmt.Errorf("from must be before or equal to to")
 	}
 
-	maxSpan := MaxCandleQuerySpan(intervalDuration)
-	if query.To.Sub(*query.From) > maxSpan {
+	from, to := query.From.UTC(), query.To.UTC()
+	if period.fixed == 0 {
+		from, to = period.align(from), period.align(to)
+	}
+	if to.After(period.shift(from, MaxCandleLimit-1)) {
 		return fmt.Errorf("time range must cover at most %d candles for interval %s", MaxCandleLimit, query.Interval)
 	}
 	return nil

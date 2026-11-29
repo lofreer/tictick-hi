@@ -118,8 +118,8 @@
                     <NTag v-if="candleResult && candleResult.gaps.length > 0" :bordered="false" size="small" type="warning">
                       {{ gapCountLabel }}
                     </NTag>
-                    <MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />
-                    <MarketCandleInvalidIssueTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshAfterMarketCandleQuarantine" />
+                    <MarketCandleGapTag :exchange="exchange" :interval="chartInspectionInterval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />
+                    <MarketCandleInvalidIssueTag :exchange="exchange" :interval="chartInspectionInterval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshAfterMarketCandleQuarantine" />
                     <NTag v-if="coverageVisible" :bordered="false" size="small" :type="coverageTagType">
                       {{ coverageLabel }}
                     </NTag>
@@ -268,7 +268,13 @@ const exchangeOptions = computed<SelectOption[]>(() => [
   { label: "OKX", value: "okx" },
 ]);
 
-const intervalOptions = computed<SelectOption[]>(() => marketIntervalOptions());
+const intervalOptions = computed<SelectOption[]>(() => [
+  ...marketIntervalOptions(),
+  ...marketIntervalOptions(["1w", "1M"]),
+]);
+const chartInspectionInterval = computed(() => (
+  interval.value === "1w" || interval.value === "1M" ? candleResult.value?.baseInterval || "1m" : interval.value
+));
 
 
 async function repairFirstChartGap() {

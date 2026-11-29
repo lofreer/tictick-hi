@@ -76,19 +76,19 @@ func DetectCandleIssue(candle Candle) *CandleIssue {
 }
 
 func detectCandleTimeIssue(candle Candle, interval string) *CandleIssue {
-	duration, err := IntervalDuration(interval)
+	period, err := parseCandleInterval(interval)
 	if err != nil {
 		return nil
 	}
 	openTime := candle.OpenTime.UTC()
-	if !alignTime(openTime, duration).Equal(openTime) {
+	if !period.align(openTime).Equal(openTime) {
 		return candleIssue(
 			candle,
 			CandleIssueInvalidOpenTime,
 			fmt.Sprintf("open time %s is not aligned to interval %s", openTime.Format(time.RFC3339), interval),
 		)
 	}
-	expectedClose := openTime.Add(duration)
+	expectedClose := period.shift(openTime, 1)
 	closeTime := candle.CloseTime.UTC()
 	if !closeTime.Equal(expectedClose) {
 		return candleIssue(
@@ -101,7 +101,7 @@ func detectCandleTimeIssue(candle Candle, interval string) *CandleIssue {
 }
 
 func validateCandleSeries(candles []Candle, interval string) error {
-	duration, err := IntervalDuration(interval)
+	period, err := parseCandleInterval(interval)
 	if err != nil {
 		return err
 	}
@@ -113,10 +113,10 @@ func validateCandleSeries(candles []Candle, interval string) error {
 		if err := validateCandleValues(candle); err != nil {
 			return err
 		}
-		if !alignTime(openTime, duration).Equal(openTime) {
+		if !period.align(openTime).Equal(openTime) {
 			return fmt.Errorf("candle %s open time %s is not aligned to interval %s", candleIdentity(candle), openTime.Format(time.RFC3339), interval)
 		}
-		expectedClose := openTime.Add(duration)
+		expectedClose := period.shift(openTime, 1)
 		if !closeTime.Equal(expectedClose) {
 			return fmt.Errorf("candle %s close time %s does not match expected %s for interval %s", candleIdentity(candle), closeTime.Format(time.RFC3339), expectedClose.Format(time.RFC3339), interval)
 		}

@@ -13,7 +13,7 @@ const (
 var maxAggregationBasePages = defaultMaxAggregationBasePages
 
 func newAggregationBaseQuery(query CandleQuery) (CandleQuery, aggregationBaseWindow, error) {
-	targetDuration, err := IntervalDuration(query.Interval)
+	target, err := parseCandleInterval(query.Interval)
 	if err != nil {
 		return CandleQuery{}, aggregationBaseWindow{}, err
 	}
@@ -25,12 +25,12 @@ func newAggregationBaseQuery(query CandleQuery) (CandleQuery, aggregationBaseWin
 	baseQuery := query
 	baseQuery.Interval = baseCandleInterval
 	if query.From != nil {
-		from := firstExpectedOpen(*query.From, targetDuration)
+		from := target.firstOpen(*query.From)
 		baseQuery.From = &from
 	}
 	if query.To != nil {
-		targetTo := alignTime(*query.To, targetDuration)
-		to := targetTo.Add(targetDuration - baseDuration)
+		targetTo := target.align(*query.To)
+		to := target.shift(targetTo, 1).Add(-baseDuration)
 		baseQuery.To = &to
 	}
 
@@ -40,11 +40,11 @@ func newAggregationBaseQuery(query CandleQuery) (CandleQuery, aggregationBaseWin
 }
 
 func baseWindowForAggregation(interval string, limit int) aggregationBaseWindow {
-	duration, err := IntervalDuration(interval)
+	target, err := parseCandleInterval(interval)
 	if err != nil {
 		return aggregationBaseWindow{Required: limit, Limit: limit}
 	}
-	ratio := int(duration / time.Minute)
+	ratio := int(target.maxDuration() / time.Minute)
 	if ratio < 1 {
 		ratio = 1
 	}
@@ -238,14 +238,12 @@ type streamingCandleAggregator struct {
 }
 
 func newCandleAggregator(targetInterval string) *streamingCandleAggregator {
-	targetDuration, _ := IntervalDuration(targetInterval)
+	target, _ := parseCandleInterval(targetInterval)
 	baseDuration, _ := IntervalDuration(baseCandleInterval)
 	return &streamingCandleAggregator{
 		inner: candleAggregator{
-			targetInterval: targetInterval,
-			targetDuration: targetDuration,
-			baseDuration:   baseDuration,
-			expectedCount:  int(targetDuration / baseDuration),
+			target:       target,
+			baseDuration: baseDuration,
 		},
 	}
 }

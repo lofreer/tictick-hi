@@ -223,7 +223,7 @@ describe("ResearchPage chart layout contract", () => {
 
   it("shows full-history market gap scan metadata for the selected chart source", () => {
     expect(source).toContain('import MarketCandleGapTag from "@/components/research/MarketCandleGapTag.vue";');
-    expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
+    expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="chartInspectionInterval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
   });
 
   it("shows full-history invalid candle scan metadata for the selected chart source", () => {
@@ -317,7 +317,7 @@ describe("ResearchPage chart layout contract", () => {
     expect(source).toContain("snapshotTaskIds: [result.sourceTaskId, options.refreshGapDetailsTask?.id]");
     expect(source).toContain("onSettled: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
     expect(source).toContain("onExhausted: () => refreshAfterRepairPolling({ gapDetailsTask, loadCandles, task: options.refreshGapDetailsTask, viewTaskGaps })");
-    expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
+    expect(source).toContain('<MarketCandleGapTag :exchange="exchange" :interval="chartInspectionInterval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />');
   });
 });
 

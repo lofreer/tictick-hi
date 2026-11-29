@@ -1,5 +1,5 @@
 import type { ChartCandle } from "@/types/app";
-import { marketIntervalSeconds } from "@/utils/marketIntervals";
+import { nextMarketCandleTime } from "@/utils/marketIntervals";
 
 export const movingAveragePresets = [
   { key: "ma20", period: 20, color: "#0284c7" },
@@ -29,8 +29,7 @@ export function calculateIndicator(
   period: number,
   kind: IndicatorKind,
 ): IndicatorPoint[] {
-  const step = marketIntervalSeconds(interval);
-  if (!Number.isInteger(period) || period < 2 || !step) return [];
+  if (!Number.isInteger(period) || period < 2 || !(nextMarketCandleTime(0, interval) > 0)) return [];
 
   const weight = 2 / (period + 1);
   let previous: ChartCandle | undefined;
@@ -41,7 +40,7 @@ export function calculateIndicator(
   let loss = 0;
 
   return candles.map((candle, index) => {
-    if (!previous || candle.time - previous.time !== step) {
+    if (!previous || candle.time !== nextMarketCandleTime(previous.time, interval)) {
       count = 0;
       sum = ema = gain = loss = 0;
       previous = undefined;
