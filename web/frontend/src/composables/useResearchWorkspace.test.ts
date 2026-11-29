@@ -1,11 +1,12 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { dataSyncTask } from "./researchWorkspace.fixtures";
+
 import { useResearchWorkspace } from "@/composables/useResearchWorkspace";
 import { i18n } from "@/i18n";
 import { dataApi } from "@/services/api/data";
 import { marketApi } from "@/services/api/market";
-import type { DataSyncTask } from "@/types/app";
 
 const dataApiMocks = vi.hoisted(() => ({
   createTask: vi.fn(),
@@ -625,30 +626,4 @@ function chartCandle(time: string) {
 
 function utcSeconds(value: string) {
   return Math.floor(Date.parse(value) / 1000);
-}
-
-function dataSyncTask(overrides: Partial<DataSyncTask>): DataSyncTask {
-  return {
-    id: "dst_1",
-    exchange: "binance",
-    symbol: "BTCUSDT",
-    interval: "1m",
-    realtimeEnabled: false,
-    syncEnabled: false,
-    status: "succeeded",
-    marketStatus: "active",
-    dataHealth: "gap",
-    gapSummary: {
-      count: 1,
-      firstGap: {
-        from: "2026-06-27T03:02:00Z",
-        to: "2026-06-27T03:03:00Z",
-        missingCandles: 1,
-      },
-    },
-    attemptCount: 0,
-    createdAt: "2026-06-28T00:00:00Z",
-    updatedAt: "2026-06-28T00:00:00Z",
-    ...overrides,
-  };
 }
