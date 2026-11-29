@@ -97,7 +97,7 @@
     </header>
 
     <div class="research-workspace">
-      <section class="surface research-chart-panel">
+      <section class="surface research-chart-panel" :class="{ 'research-chart-panel--expanded': chartExpanded }">
         <div class="research-toolbar">
           <div class="research-toolbar-main">
             <div class="research-source-controls">
@@ -137,6 +137,21 @@
                 size="small"
               />
             </div>
+            <NButton
+              class="research-expand-button"
+              circle
+              secondary
+              size="small"
+              :aria-label="expandChartLabel"
+              :aria-pressed="chartExpanded"
+              :title="expandChartLabel"
+              @click="chartExpanded = !chartExpanded"
+            >
+              <template #icon>
+                <Minimize2 v-if="chartExpanded" :size="15" />
+                <Maximize2 v-else :size="15" />
+              </template>
+            </NButton>
           </div>
         </div>
         <div class="kline-chart-frame research-chart-body">
@@ -149,7 +164,7 @@
               @retry="loadCandles"
             />
             <LoadingState v-else-if="candlesLoading" />
-            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :live="followsLatest" history-paging @load-earlier="loadEarlierCandles" :empty-title="t('research.chartEmpty')" />
+            <TradingViewChart v-else :data="candles" :markers="chartMarkers" :indicators="indicators" :live="followsLatest" :fill-viewport="chartExpanded" history-paging @load-earlier="loadEarlierCandles" :empty-title="t('research.chartEmpty')" />
           </div>
         </div>
       </section>
@@ -159,7 +174,7 @@
 </template>
 
 <script setup lang="ts">
-import { Info, RefreshCw } from "@lucide/vue";
+import { Info, Maximize2, Minimize2, RefreshCw } from "@lucide/vue";
 import {
   NButton,
   NCheckbox,
@@ -172,7 +187,7 @@ import {
   type SelectOption,
   type TagProps,
 } from "naive-ui";
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
@@ -194,6 +209,13 @@ import "./ResearchPage.css";
 import "./klineChartLayout.css";
 
 const { t, te } = useI18n();
+const chartExpanded = ref(false);
+const expandChartLabel = computed(() => t(chartExpanded.value ? "research.exitChartFullscreen" : "research.chartFullscreen"));
+function exitChartFullscreen(event: KeyboardEvent) {
+  if (event.key === "Escape" && !event.defaultPrevented) chartExpanded.value = false;
+}
+onMounted(() => window.addEventListener("keydown", exitChartFullscreen));
+onUnmounted(() => window.removeEventListener("keydown", exitChartFullscreen));
 const chartGapRepairResult = ref<DataSyncGapRepairResult | null>(null);
 const {
   canRepairGap,

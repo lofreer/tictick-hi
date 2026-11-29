@@ -153,6 +153,8 @@ export const enUSResearchMessages: Record<string, string> = {
     "research.taskGapRepairResultLimited": "Result limited",
     "research.taskGapRepairTaskWindow": "{id} / {window}",
     "research.taskGapRepairTaskMore": "{count} more repair tasks",
+    "research.chartFullscreen": "Expand chart",
+    "research.exitChartFullscreen": "Exit expanded chart",
     "research.refreshChart": "Refresh chart",
     "research.refreshInstruments": "Refresh instruments",
     "research.coverageLimited": "Window {returned}/{requested}",

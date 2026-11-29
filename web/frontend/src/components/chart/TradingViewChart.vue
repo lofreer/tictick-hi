@@ -57,6 +57,7 @@ const props = defineProps<{
   indicators?: ResearchIndicators;
   live?: boolean;
   historyPaging?: boolean;
+  fillViewport?: boolean;
 }>();
 
 const emit = defineEmits<{ "load-earlier": [] }>();
@@ -156,7 +157,6 @@ onBeforeUnmount(() => {
   volumeSeries = null;
   markerPlugin = null;
 });
-
 watch(() => props.data, (_, previous) => syncData(previous), { deep: true });
 
 watch(() => props.indicators, syncIndicators, { deep: true });
@@ -406,7 +406,7 @@ function readHostSize(): { width: number; height: number } | null {
 
   const bounds = host.getBoundingClientRect();
   const measuredWidth = readHostWidth(host, bounds);
-  const measuredHeight = readHostHeight(host, bounds);
+  const measuredHeight = props.fillViewport ? readClientHeight(host) ?? bounds.height : readHostHeight(host, bounds);
   const width = measuredWidth === null ? null : positiveFloor(measuredWidth);
   const height = measuredHeight === null ? null : positiveFloor(measuredHeight);
   if (width === null && height === null) return { ...fallbackSize };
@@ -444,7 +444,7 @@ function readResizeHost() {
 function normalizeRenderSize(width: number, height: number) {
   return {
     width,
-    height: Math.min(maxRenderHeight, Math.max(minRenderHeight, height)),
+    height: props.fillViewport ? height : Math.min(maxRenderHeight, Math.max(minRenderHeight, height)),
   };
 }
 </script>

@@ -153,6 +153,8 @@ export const zhCNResearchMessages: Record<string, string> = {
     "research.taskGapRepairResultLimited": "结果受限",
     "research.taskGapRepairTaskWindow": "{id} / {window}",
     "research.taskGapRepairTaskMore": "另有 {count} 个补同步任务",
+    "research.chartFullscreen": "图表全屏",
+    "research.exitChartFullscreen": "退出图表全屏",
     "research.refreshChart": "刷新图表",
     "research.refreshInstruments": "刷新交易对",
     "research.coverageLimited": "窗口受限 {returned}/{requested}",
