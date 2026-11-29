@@ -336,8 +336,8 @@ describe("TradingViewChart", () => {
       }),
     );
     expect(chartMocks.setVolumeData).toHaveBeenCalledWith([
-      { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.24)" },
-      { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.24)" },
+      { time: 1, value: 1200, color: "rgba(14, 203, 129, 0.6)" },
+      { time: 2, value: 1800, color: "rgba(246, 70, 93, 0.6)" },
     ]);
     expect(chartMocks.priceScale).toHaveBeenCalledWith("right");
     expect(chartMocks.priceScale).toHaveBeenCalledWith("volume");
