@@ -14,6 +14,16 @@ const definitions = [
 
 type IndicatorKey = (typeof definitions)[number]["key"];
 
+function configureIndicatorScale(series?: ISeriesApi<"Line">) {
+  series?.priceScale().applyOptions({
+    visible: true,
+    ticksVisible: true,
+    tickMarkDensity: 1.3,
+    ensureEdgeTickMarksVisible: true,
+    scaleMargins: { top: 0.1, bottom: 0.1 },
+  });
+}
+
 export function createChartIndicators(chart: IChartApi) {
   const seriesByKey = new Map<IndicatorKey, ISeriesApi<"Line">>();
   let highLowLine: ISeriesApi<"Line"> | undefined;
@@ -47,6 +57,7 @@ export function createChartIndicators(chart: IChartApi) {
         seriesByKey.set(key, series);
         if (pane === 1) {
           series.getPane().setStretchFactor(0.26);
+          configureIndicatorScale(series);
           for (const price of [30, 70]) {
             series.createPriceLine({ price, color: "#787f8b", lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
           }
@@ -89,6 +100,7 @@ export function createChartIndicators(chart: IChartApi) {
         signal: chart.addSeries(LineSeries, { ...lineOptions, color: signalColor }, paneIndex),
       };
       macdSeries.macd.getPane().setStretchFactor(0.3);
+      configureIndicatorScale(macdSeries.macd);
     }
 
     const points = calculateMACD(candles, options.interval, options.macd, options.previewLast);
@@ -128,5 +140,10 @@ export function createChartIndicators(chart: IChartApi) {
     };
   }
 
-  return { sync, at, readoutPanes, markers: () => highLowMarkers };
+  function configureScales() {
+    configureIndicatorScale(seriesByKey.get("rsi"));
+    configureIndicatorScale(macdSeries?.macd);
+  }
+
+  return { sync, at, readoutPanes, configureScales, markers: () => highLowMarkers };
 }

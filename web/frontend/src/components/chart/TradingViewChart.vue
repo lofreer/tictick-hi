@@ -204,6 +204,7 @@ function updateReadout(candle?: ChartCandle) {
   indicatorReadout.value = indicatorSeries?.at(candle?.time) ?? [];
 }
 function configurePriceScales() {
+  indicatorSeries?.configureScales();
   chart?.priceScale("right").applyOptions({
     scaleMargins: {
       top: 0.08,
@@ -368,6 +369,7 @@ function resizeChart() {
   lastSize = { width: nextMeasurement.width, height: nextMeasurement.height };
   chart.applyOptions(responsiveChartOptions());
   chart.resize(nextMeasurement.width, nextMeasurement.height);
+  indicatorSeries?.configureScales();
   fitChartContent(props.data.length);
 }
 
