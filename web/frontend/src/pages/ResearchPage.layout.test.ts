@@ -78,8 +78,7 @@ describe("ResearchPage chart layout contract", () => {
     expect(controlsStyle).toContain("width: max-content;");
     expect(controlsStyle).not.toContain("overflow-x: auto;");
     expect(statusStyle).toContain("overflow: auto;");
-    expect(source.indexOf('class="research-toolbar-status"')).toBeLessThan(source.indexOf('class="research-toolbar"'));
-    expect(source).toContain('class="research-data-details"');
+    expect(source).toMatch(/class="research-toolbar-actions"[\s\S]*?marketData.title[\s\S]*?class="research-data-details"/);
     expect(pageStyles).toContain(".research-toolbar-main");
     expect(pageStyles).toContain(".research-current-source");
     expect(pageStyles).toContain(".research-meta .n-tag__content");

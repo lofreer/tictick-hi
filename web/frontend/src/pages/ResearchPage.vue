@@ -5,79 +5,6 @@
         <h1 class="page-title">{{ t("page.research.title") }}</h1>
         <p class="page-subtitle">{{ t("page.research.subtitle") }}</p>
       </div>
-      <NSpace align="center" :size="10">
-        <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
-        <NPopover trigger="click" placement="bottom-end">
-          <template #trigger>
-            <NButton
-              quaternary circle size="small" class="research-data-details"
-              :title="t('research.dataDetails')" :aria-label="t('research.dataDetails')"
-            >
-              <template #icon><Info :size="16" /></template>
-            </NButton>
-          </template>
-          <div class="research-toolbar-status">
-            <NText class="research-current-source" depth="3">
-              {{ t("research.currentDataSource") }}: {{ exchange }} / {{ symbol }} / {{ interval }}
-            </NText>
-            <div v-if="candleResult || currentMarketInstrumentSyncStatus || marketInstrumentSyncStatusError" class="research-meta">
-              <NTag
-                v-if="currentMarketInstrumentSyncStatus"
-                :bordered="false"
-                size="small"
-                :title="catalogStatusDetail(currentMarketInstrumentSyncStatus)"
-                :type="catalogStatusTagType(currentMarketInstrumentSyncStatus)"
-              >
-                {{ t("research.instrumentCatalog") }}: {{ catalogStatusLabel(currentMarketInstrumentSyncStatus) }}
-              </NTag>
-              <NTag
-                v-else-if="marketInstrumentSyncStatusError"
-                :bordered="false"
-                size="small"
-                type="warning"
-                :title="marketInstrumentSyncStatusError"
-              >
-                {{ t("research.instrumentCatalog") }}: {{ t("research.instrumentCatalogUnknown") }}
-              </NTag>
-              <NTag v-if="candleResult" :bordered="false" size="small" :type="sourceTagType">
-                {{ t("research.candleSource") }}: {{ sourceLabel }}
-              </NTag>
-              <NTag v-if="candleResult" :bordered="false" size="small" :type="healthTagType">
-                {{ t("research.dataHealth") }}: {{ healthLabel }}
-              </NTag>
-              <NTag v-if="firstCandleIssue" :bordered="false" size="small" type="error" :title="candleIssueTitle">
-                {{ candleIssueLabel }}
-              </NTag>
-              <NTag v-if="candleResult" :bordered="false" size="small">
-                {{ t("research.baseInterval") }}: {{ baseIntervalText }}
-              </NTag>
-              <NTag v-if="windowLabel" :bordered="false" size="small">
-                {{ windowLabel }}
-              </NTag>
-              <NTag v-if="candleResult && candleResult.gaps.length > 0" :bordered="false" size="small" type="warning">
-                {{ gapCountLabel }}
-              </NTag>
-              <MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />
-              <MarketCandleInvalidIssueTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshAfterMarketCandleQuarantine" />
-              <NTag v-if="coverageVisible" :bordered="false" size="small" :type="coverageTagType">
-                {{ coverageLabel }}
-              </NTag>
-              <NButton
-                v-if="canRepairGap"
-                size="tiny"
-                secondary
-                type="warning"
-                :loading="repairGapLoading"
-                @click="repairFirstChartGap"
-              >
-                {{ t("research.repairFirstGap") }}
-              </NButton>
-              <MarketRepairResultTags :candle-result="candleResult" :result="chartGapRepairResult" :tasks="tasks" />
-              <ChartInvalidIssueRepairAction :candle-result="candleResult" :exchange="exchange" :interval="candleResult?.baseInterval || interval" :issue="firstCandleIssue" :load-candles="loadCandles" :load-tasks="loadTasks" :symbol="symbol" :tasks="tasks" @repaired="(result) => startRepairPollingForResult(result, { immediate: false })" />
-            </div>
-          </div>
-        </NPopover>
-      </NSpace>
     </header>
 
     <div class="research-workspace">
@@ -139,21 +66,94 @@
                 </div>
               </NPopover>
             </div>
-            <NButton
-              class="research-expand-button"
-              circle
-              secondary
-              size="small"
-              :aria-label="expandChartLabel"
-              :aria-pressed="chartExpanded"
-              :title="expandChartLabel"
-              @click="chartExpanded = !chartExpanded"
-            >
-              <template #icon>
-                <Minimize2 v-if="chartExpanded" :size="15" />
-                <Maximize2 v-else :size="15" />
-              </template>
-            </NButton>
+            <NSpace class="research-toolbar-actions" align="center" :size="8" :wrap="false">
+              <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
+              <NPopover trigger="click" placement="bottom-end">
+                <template #trigger>
+                  <NButton
+                    quaternary circle size="small" class="research-data-details"
+                    :title="t('research.dataDetails')" :aria-label="t('research.dataDetails')"
+                  >
+                    <template #icon><Info :size="16" /></template>
+                  </NButton>
+                </template>
+                <div class="research-toolbar-status">
+                  <NText class="research-current-source" depth="3">
+                    {{ t("research.currentDataSource") }}: {{ exchange }} / {{ symbol }} / {{ interval }}
+                  </NText>
+                  <div v-if="candleResult || currentMarketInstrumentSyncStatus || marketInstrumentSyncStatusError" class="research-meta">
+                    <NTag
+                      v-if="currentMarketInstrumentSyncStatus"
+                      :bordered="false"
+                      size="small"
+                      :title="catalogStatusDetail(currentMarketInstrumentSyncStatus)"
+                      :type="catalogStatusTagType(currentMarketInstrumentSyncStatus)"
+                    >
+                      {{ t("research.instrumentCatalog") }}: {{ catalogStatusLabel(currentMarketInstrumentSyncStatus) }}
+                    </NTag>
+                    <NTag
+                      v-else-if="marketInstrumentSyncStatusError"
+                      :bordered="false"
+                      size="small"
+                      type="warning"
+                      :title="marketInstrumentSyncStatusError"
+                    >
+                      {{ t("research.instrumentCatalog") }}: {{ t("research.instrumentCatalogUnknown") }}
+                    </NTag>
+                    <NTag v-if="candleResult" :bordered="false" size="small" :type="sourceTagType">
+                      {{ t("research.candleSource") }}: {{ sourceLabel }}
+                    </NTag>
+                    <NTag v-if="candleResult" :bordered="false" size="small" :type="healthTagType">
+                      {{ t("research.dataHealth") }}: {{ healthLabel }}
+                    </NTag>
+                    <NTag v-if="firstCandleIssue" :bordered="false" size="small" type="error" :title="candleIssueTitle">
+                      {{ candleIssueLabel }}
+                    </NTag>
+                    <NTag v-if="candleResult" :bordered="false" size="small">
+                      {{ t("research.baseInterval") }}: {{ baseIntervalText }}
+                    </NTag>
+                    <NTag v-if="windowLabel" :bordered="false" size="small">
+                      {{ windowLabel }}
+                    </NTag>
+                    <NTag v-if="candleResult && candleResult.gaps.length > 0" :bordered="false" size="small" type="warning">
+                      {{ gapCountLabel }}
+                    </NTag>
+                    <MarketCandleGapTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" />
+                    <MarketCandleInvalidIssueTag :exchange="exchange" :interval="interval" :symbol="symbol" :tasks="tasks" @repaired="startRepairPollingForResult" @quarantined="refreshAfterMarketCandleQuarantine" />
+                    <NTag v-if="coverageVisible" :bordered="false" size="small" :type="coverageTagType">
+                      {{ coverageLabel }}
+                    </NTag>
+                    <NButton
+                      v-if="canRepairGap"
+                      size="tiny"
+                      secondary
+                      type="warning"
+                      :loading="repairGapLoading"
+                      @click="repairFirstChartGap"
+                    >
+                      {{ t("research.repairFirstGap") }}
+                    </NButton>
+                    <MarketRepairResultTags :candle-result="candleResult" :result="chartGapRepairResult" :tasks="tasks" />
+                    <ChartInvalidIssueRepairAction :candle-result="candleResult" :exchange="exchange" :interval="candleResult?.baseInterval || interval" :issue="firstCandleIssue" :load-candles="loadCandles" :load-tasks="loadTasks" :symbol="symbol" :tasks="tasks" @repaired="(result) => startRepairPollingForResult(result, { immediate: false })" />
+                  </div>
+                </div>
+              </NPopover>
+              <NButton
+                class="research-expand-button"
+                circle
+                secondary
+                size="small"
+                :aria-label="expandChartLabel"
+                :aria-pressed="chartExpanded"
+                :title="expandChartLabel"
+                @click="chartExpanded = !chartExpanded"
+              >
+                <template #icon>
+                  <Minimize2 v-if="chartExpanded" :size="15" />
+                  <Maximize2 v-else :size="15" />
+                </template>
+              </NButton>
+            </NSpace>
           </div>
         </div>
         <div class="kline-chart-frame research-chart-body">
