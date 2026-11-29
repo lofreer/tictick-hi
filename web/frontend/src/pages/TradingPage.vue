@@ -212,9 +212,6 @@ function errorMessage(loadError: unknown, fallback: string) {
 <style scoped>
 .trading-panel {
   overflow: hidden;
-  background:
-    linear-gradient(180deg, var(--tt-surface) 0, color-mix(in srgb, var(--tt-surface-raised) 48%, var(--tt-surface)) 100%),
-    var(--tt-surface);
 }
 
 .trading-panel__header {
@@ -223,16 +220,16 @@ function errorMessage(loadError: unknown, fallback: string) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 16px 16px 14px;
-  margin-bottom: 0;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--tt-line);
+  background: var(--tt-surface-subtle);
 }
 
 .trading-panel__header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--tt-font-md);
   line-height: 1.35;
-  font-weight: 760;
+  font-weight: 640;
 }
 
 .trading-panel__header :deep(.n-radio-button) {
@@ -242,44 +239,44 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .trading-table-wrap {
   overflow-x: auto;
-  background: var(--tt-surface);
 }
 
 .trading-table {
   width: 100%;
-  min-width: 1120px;
-  border-collapse: collapse;
+  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .trading-table th,
 .trading-table td {
-  padding: 13px 14px;
-  border-bottom: 1px solid var(--tt-line);
-  font-size: 13px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--tt-line-soft);
+  font-size: var(--tt-font-sm);
   line-height: 1.5;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .trading-table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--tt-surface-raised);
+  background: var(--tt-surface-subtle);
   color: var(--tt-muted);
-  font-weight: 720;
+  font-size: var(--tt-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .trading-table tbody tr {
-  transition: background 0.14s ease;
-}
-
-.trading-table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--tt-surface-raised) 42%, transparent);
+  transition: background var(--tt-transition-fast);
 }
 
 .trading-table tbody tr:hover {
-  background: color-mix(in srgb, var(--tt-primary-soft) 46%, var(--tt-surface));
+  background: color-mix(in srgb, var(--tt-primary-soft) 28%, transparent);
 }
 
 .trading-table tbody tr:last-child td {
@@ -291,7 +288,7 @@ function errorMessage(loadError: unknown, fallback: string) {
   max-width: 260px;
   margin-right: 8px;
   overflow-wrap: anywhere;
-  font-weight: 720;
+  font-weight: 600;
 }
 
 .trading-table__name:hover {
