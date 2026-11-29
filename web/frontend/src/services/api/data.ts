@@ -32,6 +32,8 @@ export type CandleQuery = {
   interval: string;
   from?: string;
   includeCurrent?: boolean;
+  resumeFrom?: string;
+  historyRevision?: string;
   limit?: number;
   to?: string;
 };
@@ -135,6 +137,8 @@ export const dataApi = {
     } else {
       params.set("limit", String(query.limit ?? 1000));
       if (query.includeCurrent) params.set("includeCurrent", "true");
+      if (query.resumeFrom) params.set("resumeFrom", query.resumeFrom);
+      if (query.historyRevision) params.set("historyRevision", query.historyRevision);
       if (query.from) {
         params.set("from", query.from);
       }
@@ -266,6 +270,9 @@ function normalizeCandleResult(response: CandleResultResponse, requestedInterval
     source: response.source ?? "none",
     requestedInterval: response.requestedInterval ?? requestedInterval,
     baseInterval: response.baseInterval,
+    historyBefore: response.historyBefore,
+    historyRevision: response.historyRevision,
+    resumed: response.resumed,
     health: response.health ?? (candles.length > 0 ? "ok" : "insufficient"),
     gaps: response.gaps ?? [],
     issues: response.issues ?? [],

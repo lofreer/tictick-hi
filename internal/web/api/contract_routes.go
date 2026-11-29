@@ -474,6 +474,8 @@ func candleQueryParameters() []apiParameter {
 		queryParam("to", false, "Inclusive end time", map[string]any{"type": "string", "format": "date-time"}),
 		queryParam("limit", false, "Maximum candle count", map[string]any{"type": "integer", "minimum": 1, "maximum": data.MaxCandleLimit}),
 		queryParam("includeCurrent", false, "Include the forming candle in a window without an ending time", map[string]any{"type": "boolean"}),
+		queryParam("resumeFrom", false, "Start of the chart tail to refresh when its historical revision still matches", map[string]any{"type": "string", "format": "date-time"}),
+		queryParam("historyRevision", false, "Historical revision previously returned for resumeFrom", map[string]any{"type": "string"}),
 		queryParam("cursor", false, "Opaque adjacent-window cursor returned by CandlePagination", map[string]any{"type": "string"}),
 	}
 }

@@ -185,3 +185,47 @@ function result(time: number): CandleResult {
     window: { count: 1 }, pagination: { hasPrevious: false, hasNext: false },
   };
 }
+
+it("restores a previously opened daily window and replaces its tail without a full request", async () => {
+  const period = ref("1d");
+  const before = "2026-11-29T00:00:00Z";
+  const current = Date.parse(before) / 1000;
+  const older = current - 86400;
+  const initial = {
+    ...result(current),
+    source: "aggregated" as const,
+    historyBefore: before,
+    historyRevision: "history-v1",
+    candles: [result(older).candles[0], result(current).candles[0]],
+  };
+  const tail = { ...result(current), resumed: true };
+  tail.candles[0].close = 42;
+  const get = vi.spyOn(dataApi, "getCandles").mockResolvedValueOnce(initial)
+    .mockResolvedValueOnce(result(60)).mockResolvedValueOnce(tail);
+  let panel!: ReturnType<typeof useResearchCandles>;
+  const wrapper = mount({
+    template: "<div />",
+    setup() {
+      panel = useResearchCandles({
+        query: () => ({ exchange: "binance", symbol: "BTCUSDT", interval: period.value, includeCurrent: true }),
+        shouldPoll: () => false,
+        t: (key) => key,
+      });
+    },
+  });
+  try {
+    await panel.loadCandles();
+    period.value = "1m";
+    await panel.loadCandles();
+    period.value = "1d";
+    await panel.loadCandles();
+    expect(get).toHaveBeenLastCalledWith(expect.objectContaining({
+      interval: "1d", resumeFrom: before, historyRevision: "history-v1",
+    }));
+    expect(panel.candles.value.map(({ time }) => time)).toEqual([older, current]);
+    expect(panel.candles.value.at(-1)?.close).toBe(42);
+  } finally {
+    wrapper.unmount();
+    get.mockRestore();
+  }
+});

@@ -20,7 +20,7 @@ func (server *Server) handleCandles(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	result, err := server.readCandles(r.Context(), query)
+	result, err := server.readChartCandles(r, query)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

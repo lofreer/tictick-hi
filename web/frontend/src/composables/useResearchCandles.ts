@@ -7,6 +7,7 @@ import type { CandleResult, ChartCandle } from "@/types/app";
 import { nextMarketCandleTime } from "@/utils/marketIntervals";
 
 const incrementalCandleLimit = 16;
+const maxChartSnapshots = 8;
 
 type Options = {
   query: () => Parameters<typeof dataApi.getCandles>[0] | null;
@@ -24,6 +25,8 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
   const candlesLoading = ref(false);
   const candlesError = ref("");
   let requestId = 0;
+  let activeSnapshotKey: string | undefined;
+  const chartSnapshots = new Map<string, CandleResult>();
 
   let pendingLatest = false;
   async function loadLatestCandles() {
@@ -89,6 +92,15 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
         return;
       }
 
+      const snapshotKey = request.includeCurrent && !request.from && !request.to &&
+        !request.cursor && request.interval !== "1m"
+        ? JSON.stringify([request.exchange, request.symbol, request.interval, request.limit])
+        : undefined;
+      const cached = !background && snapshotKey && snapshotKey !== activeSnapshotKey
+        ? chartSnapshots.get(snapshotKey)
+        : undefined;
+      if (!background) activeSnapshotKey = snapshotKey;
+
       const last = background ? candles.value.at(-1) : undefined;
       const priorClosed = last ? candles.value.filter((candle) => candle.isClosed !== false) : [];
       const newestLoadedTime = priorClosed.at(-1)?.time;
@@ -96,6 +108,7 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
       const incremental = start !== undefined && Number.isFinite(start);
       const result = await dataApi.getCandles(incremental
         ? { ...request, from: new Date(start * 1000).toISOString(), limit: incrementalCandleLimit }
+        : cached ? { ...request, resumeFrom: cached.historyBefore, historyRevision: cached.historyRevision }
         : request);
       if (id !== requestId) return;
       candlesError.value = "";
@@ -105,9 +118,33 @@ export function useResearchCandles({ query, shouldPoll, t }: Options) {
         if (id !== requestId) return;
       }
       if (!incremental) {
-        candleResult.value = result;
-        historyPage = result;
-        mergeCandles([], result.candles);
+        if (cached && result.resumed) {
+          const before = Date.parse(cached.historyBefore ?? "") / 1000;
+          mergeCandles(cached.candles.filter((candle) => candle.time < before), result.candles);
+          const gaps = cached.gaps.filter((gap) => Date.parse(gap.to) / 1000 <= before).concat(result.gaps);
+          candleResult.value = {
+            ...cached,
+            candles: candles.value,
+            gaps,
+            health: gaps.length > 0 ? "gap" : result.health,
+            window: { from: cached.window.from, to: result.window.to, count: candles.value.length },
+          };
+          historyPage = cached;
+        } else {
+          candleResult.value = result;
+          historyPage = result;
+          mergeCandles([], result.candles);
+          if (snapshotKey) {
+            chartSnapshots.delete(snapshotKey);
+            if (result.historyBefore && result.historyRevision && result.candles.some(
+              (candle) => candle.time < Date.parse(result.historyBefore ?? "") / 1000,
+            )) {
+              chartSnapshots.set(snapshotKey, result);
+              const oldest = chartSnapshots.keys().next().value;
+              if (chartSnapshots.size > maxChartSnapshots && oldest) chartSnapshots.delete(oldest);
+            }
+          }
+        }
       } else {
         mergeCandles(candles.value.filter((candle) => candle.isClosed !== false), missed.concat(result.candles));
         const snapshot = candleResult.value;

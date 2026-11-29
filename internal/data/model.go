@@ -454,6 +454,9 @@ type CandleResult struct {
 	Coverage          CandleCoverage   `json:"coverage"`
 	Window            CandleWindow     `json:"window"`
 	Pagination        CandlePagination `json:"pagination"`
+	HistoryBefore     *time.Time       `json:"historyBefore,omitempty"`
+	HistoryRevision   string           `json:"historyRevision,omitempty"`
+	Resumed           bool             `json:"resumed,omitempty"`
 }
 
 type NativeCandleStore interface {

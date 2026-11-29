@@ -129,6 +129,9 @@ export type CandleResult = {
   source: CandleSource;
   requestedInterval: string;
   baseInterval?: string;
+  historyBefore?: string;
+  historyRevision?: string;
+  resumed?: boolean;
   health: CandleHealth;
   gaps: CandleGap[];
   issues: CandleIssue[];
