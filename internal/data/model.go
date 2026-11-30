@@ -366,17 +366,18 @@ type ServiceHealth struct {
 }
 
 type Candle struct {
-	Exchange  string    `json:"exchange"`
-	Symbol    string    `json:"symbol"`
-	Interval  string    `json:"interval"`
-	OpenTime  time.Time `json:"openTime"`
-	CloseTime time.Time `json:"closeTime"`
-	Open      string    `json:"open"`
-	High      string    `json:"high"`
-	Low       string    `json:"low"`
-	Close     string    `json:"close"`
-	Volume    string    `json:"volume"`
-	IsClosed  bool      `json:"isClosed"`
+	Exchange      string    `json:"exchange"`
+	Symbol        string    `json:"symbol"`
+	Interval      string    `json:"interval"`
+	OpenTime      time.Time `json:"openTime"`
+	CloseTime     time.Time `json:"closeTime"`
+	Open          string    `json:"open"`
+	High          string    `json:"high"`
+	Low           string    `json:"low"`
+	Close         string    `json:"close"`
+	Volume        string    `json:"volume"`
+	IsClosed      bool      `json:"isClosed"`
+	FilledMinutes int       `json:"-"`
 }
 
 type CandleSource string

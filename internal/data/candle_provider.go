@@ -24,6 +24,10 @@ func (provider *CandleProvider) GetCandles(ctx context.Context, query CandleQuer
 		return CandleResult{}, err
 	}
 
+	if query.FillMissingMinutes && (query.From == nil || query.To == nil || query.IncludeCurrent) {
+		return CandleResult{}, errors.New("gap filling requires a bounded closed-candle window")
+	}
+
 	var nativeCandles []Candle
 	var nativeGaps []CandleGap
 	if !query.AggregateFromMinutes || query.Interval == baseCandleInterval {
@@ -39,6 +43,13 @@ func (provider *CandleProvider) GetCandles(ctx context.Context, query CandleQuer
 		nativeGaps, err = DetectCandleGapsInRange(nativeCandles, query.Interval, query.From, query.To)
 		if err != nil {
 			return CandleResult{}, err
+		}
+		if query.FillMissingMinutes && query.Interval == baseCandleInterval && len(nativeGaps) > 0 {
+			nativeCandles, err = provider.fillNativeMinuteGaps(ctx, query, nativeCandles)
+			if err != nil {
+				return CandleResult{}, err
+			}
+			nativeGaps = nil
 		}
 		if query.Interval == baseCandleInterval || len(nativeCandles) > 0 && len(nativeGaps) == 0 {
 			return provider.withPagination(ctx, query, candleResult(query, nativeCandles, CandleSourceNative, query.Interval, nativeGaps))
@@ -75,7 +86,7 @@ func (provider *CandleProvider) GetCandles(ctx context.Context, query CandleQuer
 	if result.Coverage.LimitedByBaseWindow && len(aggregated) < result.Coverage.RequestedLimit {
 		result.Health = CandleHealthInsufficient
 	}
-	if aggregation.ReturnedBaseCandles == 0 {
+	if aggregation.ReturnedBaseCandles == 0 && len(aggregated) == 0 {
 		if len(nativeCandles) > 0 {
 			return provider.withPagination(ctx, query, candleResult(query, nativeCandles, CandleSourceNative, query.Interval, nativeGaps))
 		}

@@ -80,6 +80,7 @@ func (aggregator *candleAggregator) add(candle Candle) error {
 	aggregator.current.lastOpenTime = candle.OpenTime
 	aggregator.current.count++
 	aggregator.current.candle.Close = candle.Close
+	aggregator.current.candle.FilledMinutes += candle.FilledMinutes
 	aggregator.current.allClosed = aggregator.current.allClosed && candle.IsClosed
 
 	if compareDecimal(candle.High, aggregator.current.candle.High) > 0 {
@@ -126,17 +127,18 @@ func newWindow(
 	}
 	return &aggregateWindow{
 		candle: Candle{
-			Exchange:  candle.Exchange,
-			Symbol:    candle.Symbol,
-			Interval:  targetInterval,
-			OpenTime:  windowStart,
-			CloseTime: windowEnd,
-			Open:      candle.Open,
-			High:      candle.High,
-			Low:       candle.Low,
-			Close:     candle.Close,
-			Volume:    candle.Volume,
-			IsClosed:  false,
+			Exchange:      candle.Exchange,
+			Symbol:        candle.Symbol,
+			Interval:      targetInterval,
+			OpenTime:      windowStart,
+			CloseTime:     windowEnd,
+			Open:          candle.Open,
+			High:          candle.High,
+			Low:           candle.Low,
+			Close:         candle.Close,
+			Volume:        candle.Volume,
+			IsClosed:      false,
+			FilledMinutes: candle.FilledMinutes,
 		},
 		count:        1,
 		volume:       volume,

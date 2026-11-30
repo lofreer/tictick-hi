@@ -159,6 +159,28 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 	aggregator := newCandleAggregator(targetInterval)
 	var previousOpen *time.Time
 
+	var filler *minuteGapFiller
+	if query.FillMissingMinutes {
+		filler = newMinuteGapFiller(provider.store, query)
+	}
+	var fillErr error
+	finish := func() (aggregationBuildResult, error) {
+		if fillErr != nil {
+			return aggregationBuildResult{}, fillErr
+		}
+		if filler != nil {
+			if result.InvalidErr == nil {
+				if err := filler.Finish(ctx, aggregator.Add); err != nil {
+					return aggregationBuildResult{}, err
+				}
+			}
+		} else {
+			result.Gaps = gapTracker.Finish()
+		}
+		result.Candles = aggregator.Flush()
+		return result, nil
+	}
+
 	consume := func(page []Candle) bool {
 		if err := validateAggregationBasePage(page, previousOpen); err != nil {
 			result.InvalidCandles = page
@@ -167,6 +189,12 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 		}
 
 		for _, candle := range page {
+			if filler != nil {
+				if fillErr = filler.Add(ctx, candle, aggregator.Add); fillErr != nil {
+					return false
+				}
+				continue
+			}
 			gapTracker.Add(candle)
 			if err := aggregator.Add(candle); err != nil {
 				result.InvalidCandles = page
@@ -184,9 +212,7 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 		if err := reader.VisitAggregationBasePages(ctx, query, limit, consume); err != nil {
 			return aggregationBuildResult{}, err
 		}
-		result.Candles = aggregator.Flush()
-		result.Gaps = gapTracker.Finish()
-		return result, nil
+		return finish()
 	}
 
 	for result.ReturnedBaseCandles < limit {
@@ -204,7 +230,7 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 		}
 
 		if !consume(page) {
-			return result, nil
+			return finish()
 		}
 		lastOpen := page[len(page)-1].OpenTime.UTC()
 		if len(page) < pageLimit {
@@ -217,9 +243,7 @@ func (provider *CandleProvider) aggregateForwardBaseCandles(
 		}
 		from = nextFrom
 	}
-	result.Candles = aggregator.Flush()
-	result.Gaps = gapTracker.Finish()
-	return result, nil
+	return finish()
 }
 
 func filterCandlesInRange(candles []Candle, from *time.Time, to *time.Time) []Candle {

@@ -154,6 +154,10 @@ const summaryRows = computed(() => {
     { label: t("strategy.triggerMode"), value: triggerModeLabel(task.value.triggerMode) },
     { label: t("backtests.executionInterval"), value: summaryValue("executionInterval") },
     { label: t("backtests.candleSource"), value: summaryValue("candleSource") },
+    ...(Number(task.value.resultSummary.filledMinuteCount) > 0 ? [
+      { label: t("backtests.filledMinutes"), value: summaryValue("filledMinuteCount") },
+      { label: t("backtests.filledExecutionCandles"), value: summaryValue("filledExecutionCandleCount") },
+    ] : []),
     { label: t("backtests.finalEquity"), value: summaryValue("finalEquity") },
     { label: t("backtests.returnPct"), value: summaryValue("returnPct") },
     { label: t("backtests.totalIntents"), value: summaryValue("totalIntents") },

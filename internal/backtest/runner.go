@@ -137,13 +137,13 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask, lease
 	executionInterval := data.BacktestExecutionInterval(task.Interval, triggerMode)
 	query := data.CandleQuery{
 		Exchange: task.Exchange, Symbol: task.Symbol, Interval: executionInterval,
-		From: task.StartTime, To: task.EndTime, Limit: runner.config.CandleLimit,
+		From: task.StartTime, To: task.EndTime, Limit: runner.config.CandleLimit, FillMissingMinutes: true,
 	}
 
 	var last data.Candle
 	var source data.CandleSource
 	var baseInterval string
-	var pageNumber, candleCount, intentCount int
+	var pageNumber, candleCount, intentCount, filledMinutes, affectedCandles int
 	createdAt := time.Now().UTC()
 	err = runner.visitCandles(ctx, query, func(page data.CandleResult) error {
 		source, baseInterval = page.Source, page.BaseInterval
@@ -151,6 +151,10 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask, lease
 		last = page.Candles[len(page.Candles)-1]
 		result := data.BacktestResult{TaskID: task.ID}
 		for _, candle := range page.Candles {
+			if candle.FilledMinutes > 0 {
+				filledMinutes += candle.FilledMinutes
+				affectedCandles++
+			}
 			if err := ctx.Err(); err != nil {
 				return err
 			}
@@ -167,6 +171,10 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask, lease
 			}
 			result.Intents = append(result.Intents, record)
 			intentCount++
+			if candle.FilledMinutes > 0 {
+				record.Payload["filledMinutes"] = candle.FilledMinutes
+				continue
+			}
 			order, err := portfolio.fill(task.ID, record.ID, intent)
 			if err != nil {
 				return err
@@ -192,6 +200,8 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask, lease
 	summary["baseInterval"] = baseInterval
 	summary["candleSource"] = string(source)
 	summary["candleHealth"] = string(data.CandleHealthOK)
+	summary["filledMinuteCount"] = filledMinutes
+	summary["filledExecutionCandleCount"] = affectedCandles
 	summary["inputCandleCount"] = candleCount
 	summary["strategyCandleCount"] = candleCount
 	summary["droppedOpenCandleCount"] = 0

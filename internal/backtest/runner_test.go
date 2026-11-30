@@ -401,3 +401,28 @@ func runnerTestCandles(closes []string) []data.Candle {
 func ptrTime(value time.Time) *time.Time {
 	return &value
 }
+
+func TestRunnerDoesNotFillOrdersOnCandlesWithRepairedMinutes(t *testing.T) {
+	candles := runnerTestCandles([]string{"10", "11"})
+	candles[1].FilledMinutes = 1
+	start := candles[0].OpenTime
+	repository := &fakeBacktestRepository{
+		task: data.BacktestTask{
+			ID: "bt_1", Exchange: "binance", Symbol: "BTCUSDT", Interval: "1m",
+			StartTime: &start, EndTime: ptrTime(start.Add(2 * time.Minute)),
+			StrategyID: "ema-cross", InitialBalance: "1000",
+		},
+		candles: candles,
+	}
+	runner := NewRunner(repository, strategy.BuiltinRegistry(), Config{})
+	if err := runner.RunOnce(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !repository.saved || len(repository.result.Intents) != 1 || len(repository.result.Orders) != 0 {
+		t.Fatalf("expected signal but no simulated order, got %+v", repository.result)
+	}
+	if repository.result.Intents[0].Payload["filledMinutes"] != 1 ||
+		repository.result.ResultSummary["filledMinuteCount"] != 1 {
+		t.Fatalf("missing fill metadata: %+v", repository.result)
+	}
+}

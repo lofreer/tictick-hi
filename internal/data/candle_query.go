@@ -15,6 +15,7 @@ type CandleQuery struct {
 	Limit                int
 	IncludeCurrent       bool
 	AggregateFromMinutes bool
+	FillMissingMinutes   bool
 }
 
 const (

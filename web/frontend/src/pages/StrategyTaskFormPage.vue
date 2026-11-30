@@ -110,6 +110,7 @@
                 </NFormItem>
               </template>
             </div>
+            <NText v-if="isBacktest" depth="3">{{ t("backtests.gapFillPolicy") }}</NText>
           </section>
 
           <section class="task-form-section">
