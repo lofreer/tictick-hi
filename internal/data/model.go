@@ -464,15 +464,6 @@ type SyncRepository interface {
 	ReleaseDataSyncTask(ctx context.Context, taskID string, workerID string) error
 }
 
-type BacktestRepository interface {
-	ClaimBacktestTask(ctx context.Context, workerID string, leaseTTL time.Duration) (BacktestTask, bool, error)
-	HeartbeatBacktestTask(ctx context.Context, taskID string, workerID string, leaseTTL time.Duration) error
-	SaveBacktestResult(ctx context.Context, result BacktestResult) error
-	MarkBacktestFailed(ctx context.Context, taskID string, err error) error
-	ReleaseBacktestTask(ctx context.Context, taskID string) error
-	GetCandles(ctx context.Context, query CandleQuery) (CandleResult, error)
-}
-
 type TradingRepository interface {
 	ClaimTradingTask(ctx context.Context, workerID string, leaseTTL time.Duration) (TradingTask, bool, error)
 	HeartbeatTradingTask(ctx context.Context, taskID string, workerID string, leaseTTL time.Duration) error

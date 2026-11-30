@@ -142,10 +142,11 @@ func (store *Store) ClaimBacktestTask(
 		tx,
 		leaseClaimQuery{
 			resource: backtestTaskLease,
-			where:    "status = $1",
+			where:    "status IN ($1, $2)",
 			orderBy:  "created_at ASC",
 			args: []any{
 				data.TaskStatusPending,
+				data.TaskStatusRunning,
 			},
 		},
 		leaseClaimUpdate{
@@ -172,163 +173,13 @@ func (store *Store) ClaimBacktestTask(
 	if err != nil {
 		return data.BacktestTask{}, false, fmt.Errorf("update claimed backtest task: %w", err)
 	}
+	if err := clearBacktestStaging(ctx, tx, task.ID); err != nil {
+		return data.BacktestTask{}, false, fmt.Errorf("clear previous backtest attempt: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return data.BacktestTask{}, false, fmt.Errorf("commit claim backtest task: %w", err)
 	}
 	return task, true, nil
-}
-
-func (store *Store) HeartbeatBacktestTask(
-	ctx context.Context,
-	taskID string,
-	workerID string,
-	leaseTTL time.Duration,
-) error {
-	alive, err := heartbeatLease(
-		ctx,
-		store.pool,
-		backtestTaskLease,
-		taskID,
-		workerID,
-		intervalLiteral(leaseTTL),
-		string(data.TaskStatusRunning),
-	)
-	if err != nil {
-		return fmt.Errorf("heartbeat backtest task: %w", err)
-	}
-	if !alive {
-		return fmt.Errorf("heartbeat backtest task: lease lost for %s", taskID)
-	}
-	return nil
-}
-
-func (store *Store) SaveBacktestResult(ctx context.Context, result data.BacktestResult) error {
-	summaryJSON, err := jsonText(result.ResultSummary)
-	if err != nil {
-		return err
-	}
-
-	tx, err := store.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin save backtest result: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := tx.Exec(ctx, `DELETE FROM backtest_orders WHERE backtest_id = $1`, result.TaskID); err != nil {
-		return fmt.Errorf("delete backtest orders: %w", err)
-	}
-	if _, err := tx.Exec(ctx, `
-		DELETE FROM strategy_intents
-		 WHERE task_id = $1
-		   AND task_type = 'backtest'`, result.TaskID); err != nil {
-		return fmt.Errorf("delete backtest intents: %w", err)
-	}
-	for _, intent := range result.Intents {
-		payloadJSON, err := jsonText(intent.Payload)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO strategy_intents (
-				id, task_id, task_type, strategy_id, intent_type, idempotency_key,
-				payload, policy, status, created_at
-			)
-			VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10)
-			ON CONFLICT (task_id, idempotency_key)
-			DO UPDATE SET payload = EXCLUDED.payload, policy = EXCLUDED.policy, status = EXCLUDED.status`,
-			intent.ID,
-			result.TaskID,
-			intent.TaskType,
-			intent.StrategyID,
-			intent.IntentType,
-			intent.IdempotencyKey,
-			payloadJSON,
-			intent.Policy,
-			intent.Status,
-			intent.CreatedAt,
-		); err != nil {
-			return fmt.Errorf("upsert backtest intent: %w", err)
-		}
-	}
-
-	for _, order := range result.Orders {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO backtest_orders (
-				id, backtest_id, intent_id, side, price, quantity, status, occurred_at
-			)
-			VALUES ($1, $2, $3, $4, $5::numeric, $6::numeric, $7, $8)`,
-			order.ID,
-			result.TaskID,
-			order.IntentID,
-			order.Side,
-			order.Price,
-			order.Quantity,
-			order.Status,
-			order.OccurredAt,
-		); err != nil {
-			return fmt.Errorf("insert backtest order: %w", err)
-		}
-	}
-
-	if _, err := tx.Exec(ctx, leaseTransitionUpdateSQL(leaseTransitionUpdate{
-		resource: backtestTaskLease,
-		assignments: []string{
-			"status = $2",
-			"result_summary = $3::jsonb",
-			"finished_at = now()",
-			"last_error = NULL",
-		},
-		where: "id = $1",
-	}),
-		result.TaskID,
-		data.TaskStatusSucceeded,
-		summaryJSON,
-	); err != nil {
-		return fmt.Errorf("update backtest result: %w", err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit backtest result: %w", err)
-	}
-	return nil
-}
-
-func (store *Store) MarkBacktestFailed(ctx context.Context, taskID string, taskErr error) error {
-	_, err := store.pool.Exec(ctx, leaseTransitionUpdateSQL(leaseTransitionUpdate{
-		resource: backtestTaskLease,
-		assignments: []string{
-			"status = $2",
-			"last_error = $3",
-			"finished_at = now()",
-		},
-		where: "id = $1",
-	}),
-		taskID,
-		data.TaskStatusFailed,
-		taskErr.Error(),
-	)
-	if err != nil {
-		return fmt.Errorf("mark backtest failed: %w", err)
-	}
-	return nil
-}
-
-func (store *Store) ReleaseBacktestTask(ctx context.Context, taskID string) error {
-	_, err := store.pool.Exec(ctx, leaseTransitionUpdateSQL(leaseTransitionUpdate{
-		resource: backtestTaskLease,
-		assignments: []string{
-			"status = $2",
-		},
-		where: "id = $1\n\t\t\t   AND status = $3",
-	}),
-		taskID,
-		data.TaskStatusPending,
-		data.TaskStatusRunning,
-	)
-	if err != nil {
-		return fmt.Errorf("release backtest task: %w", err)
-	}
-	return nil
 }
 
 func scanBacktestTask(row pgx.CollectableRow) (data.BacktestTask, error) {

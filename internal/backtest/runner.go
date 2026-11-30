@@ -2,13 +2,13 @@ package backtest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/lofreer/tictick-hi/internal/core"
 	"github.com/lofreer/tictick-hi/internal/data"
-	"github.com/lofreer/tictick-hi/internal/decimal"
 	"github.com/lofreer/tictick-hi/internal/strategy"
 	"github.com/lofreer/tictick-hi/internal/workerlease"
 	"github.com/lofreer/tictick-hi/internal/workerlog"
@@ -79,125 +79,135 @@ func (runner *Runner) RunOnce(ctx context.Context) error {
 		return nil
 	}
 
-	if err := runner.runTaskWithHeartbeat(ctx, task); err != nil {
+	lease := data.BacktestLease{TaskID: task.ID, WorkerID: runner.config.WorkerID, Attempt: task.AttemptCount}
+	if err := runner.runTaskWithHeartbeat(ctx, task, lease); err != nil {
 		if workerlease.IsShutdown(ctx, err) {
 			releaseCtx, cancel := workerlease.ReleaseContext(ctx)
 			defer cancel()
-			if releaseErr := runner.repository.ReleaseBacktestTask(releaseCtx, task.ID); releaseErr != nil {
+			if releaseErr := runner.repository.EndBacktestAttempt(releaseCtx, lease, data.TaskStatusPending, nil); releaseErr != nil && !errors.Is(releaseErr, data.ErrBacktestLeaseLost) {
 				return fmt.Errorf("release backtest task on shutdown: %w", releaseErr)
 			}
+			return nil
+		}
+		if errors.Is(err, data.ErrBacktestLeaseLost) {
 			return nil
 		}
 		slog.Error(
 			"backtest task failed",
 			workerlog.TaskTraceAttrs(task.ID, task.RequestID, task.TraceParent, "error", err)...,
 		)
-		if markErr := runner.repository.MarkBacktestFailed(ctx, task.ID, err); markErr != nil {
+		if markErr := runner.repository.EndBacktestAttempt(ctx, lease, data.TaskStatusFailed, err); markErr != nil && !errors.Is(markErr, data.ErrBacktestLeaseLost) {
 			return fmt.Errorf("mark backtest failed: %w", markErr)
 		}
 	}
 	return nil
 }
 
-func (runner *Runner) runTaskWithHeartbeat(ctx context.Context, task data.BacktestTask) (err error) {
+func (runner *Runner) runTaskWithHeartbeat(ctx context.Context, task data.BacktestTask, lease data.BacktestLease) (err error) {
 	return workerlease.RunWithHeartbeat(
 		ctx,
 		runner.config.HeartbeatInterval,
 		func(heartbeatCtx context.Context) error {
 			return runner.repository.HeartbeatBacktestTask(
 				heartbeatCtx,
-				task.ID,
-				runner.config.WorkerID,
+				lease,
 				runner.config.LeaseTTL,
 			)
 		},
 		func(runCtx context.Context) error {
-			return runner.runTask(runCtx, task)
+			return runner.runTask(runCtx, task, lease)
 		},
 	)
 }
 
-func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask) error {
+func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask, lease data.BacktestLease) error {
 	definition, err := runner.strategies.GetStrategy(ctx, task.StrategyID)
 	if err != nil {
 		return err
 	}
-
+	evaluator, err := strategy.NewCandleEvaluator(definition, task.StrategyParams)
+	if err != nil {
+		return err
+	}
+	portfolio, err := newPortfolio(task)
+	if err != nil {
+		return err
+	}
 	triggerMode := backtestTriggerMode(task)
 	executionInterval := data.BacktestExecutionInterval(task.Interval, triggerMode)
-	candleResult, err := runner.loadCandles(ctx, data.CandleQuery{
-		Exchange: task.Exchange,
-		Symbol:   task.Symbol,
-		Interval: executionInterval,
-		From:     task.StartTime,
-		To:       task.EndTime,
-		Limit:    runner.config.CandleLimit,
+	query := data.CandleQuery{
+		Exchange: task.Exchange, Symbol: task.Symbol, Interval: executionInterval,
+		From: task.StartTime, To: task.EndTime, Limit: runner.config.CandleLimit,
+	}
+
+	var last data.Candle
+	var source data.CandleSource
+	var baseInterval string
+	var pageNumber, candleCount, intentCount int
+	createdAt := time.Now().UTC()
+	err = runner.visitCandles(ctx, query, func(page data.CandleResult) error {
+		source, baseInterval = page.Source, page.BaseInterval
+		candleCount += len(page.Candles)
+		last = page.Candles[len(page.Candles)-1]
+		result := data.BacktestResult{TaskID: task.ID}
+		for _, candle := range page.Candles {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			intent, ok, err := evaluator.Next(candle)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				continue
+			}
+			record, err := backtestIntent(task, intent, createdAt)
+			if err != nil {
+				return err
+			}
+			result.Intents = append(result.Intents, record)
+			intentCount++
+			order, err := portfolio.fill(task.ID, record.ID, intent)
+			if err != nil {
+				return err
+			}
+			if order != nil {
+				result.Orders = append(result.Orders, *order)
+			}
+		}
+		pageNumber++
+		if len(result.Intents) == 0 {
+			return nil
+		}
+		return runner.repository.StageBacktestPage(ctx, lease, pageNumber, result)
 	})
 	if err != nil {
 		return err
 	}
-	if err := data.ValidateStrategyCandleResult(candleResult); err != nil {
-		return err
-	}
-	candles := candleResult.Candles
 
-	intents, err := strategy.GenerateIntents(ctx, definition, candles, task.StrategyParams)
-	if err != nil {
-		return err
-	}
-
-	backtestIntents, intentIDs, err := runner.resultIntents(task, intents)
-	if err != nil {
-		return err
-	}
-	orders, summary, err := runner.execute(task, candles, intents, intentIDs)
-	if err != nil {
-		return err
-	}
+	summary := portfolio.summary(lastClose([]data.Candle{last}), intentCount)
 	summary["triggerMode"] = triggerMode
 	summary["executionInterval"] = executionInterval
-	summary["requestedInterval"] = candleResult.RequestedInterval
-	summary["baseInterval"] = candleResult.BaseInterval
-	summary["candleSource"] = string(candleResult.Source)
-	summary["candleHealth"] = string(candleResult.Health)
-	summary["inputCandleCount"] = len(candleResult.Candles)
-	summary["strategyCandleCount"] = len(candles)
-	summary["droppedOpenCandleCount"] = len(candleResult.Candles) - len(candles)
-	return runner.repository.SaveBacktestResult(ctx, data.BacktestResult{
-		TaskID:        task.ID,
-		Intents:       backtestIntents,
-		Orders:        orders,
-		ResultSummary: summary,
-	})
+	summary["requestedInterval"] = executionInterval
+	summary["baseInterval"] = baseInterval
+	summary["candleSource"] = string(source)
+	summary["candleHealth"] = string(data.CandleHealthOK)
+	summary["inputCandleCount"] = candleCount
+	summary["strategyCandleCount"] = candleCount
+	summary["droppedOpenCandleCount"] = 0
+	return runner.repository.CompleteBacktest(ctx, lease, summary)
 }
 
-func (runner *Runner) resultIntents(
-	task data.BacktestTask,
-	intents []strategy.Intent,
-) ([]data.StrategyIntent, map[string]string, error) {
-	now := time.Now().UTC()
-	result := make([]data.StrategyIntent, 0, len(intents))
-	intentIDs := make(map[string]string, len(intents))
-	for _, intent := range intents {
-		intentID, err := core.NewPrefixedID("si")
-		if err != nil {
-			return nil, nil, err
-		}
-		intentIDs[intent.ID] = intentID
-		result = append(result, data.StrategyIntent{
-			ID:             intentID,
-			TaskID:         task.ID,
-			TaskType:       "backtest",
-			StrategyID:     task.StrategyID,
-			IntentType:     intent.Type,
-			IdempotencyKey: task.ID + ":" + intent.ID,
-			Payload:        intentPayload(task, intent),
-			Policy:         "simulate",
-			Status:         "accepted",
-			CreatedAt:      now,
-		})
+func backtestIntent(task data.BacktestTask, intent strategy.Intent, createdAt time.Time) (data.StrategyIntent, error) {
+	id, err := core.NewPrefixedID("si")
+	if err != nil {
+		return data.StrategyIntent{}, err
 	}
-	return result, intentIDs, nil
+	return data.StrategyIntent{
+		ID: id, TaskID: task.ID, TaskType: "backtest", StrategyID: task.StrategyID,
+		IntentType: intent.Type, IdempotencyKey: task.ID + ":" + intent.ID,
+		Payload: intentPayload(task, intent), Policy: "simulate", Status: "accepted", CreatedAt: createdAt,
+	}, nil
 }
 
 func intentPayload(task data.BacktestTask, intent strategy.Intent) map[string]any {
@@ -216,139 +226,4 @@ func backtestTriggerMode(task data.BacktestTask) string {
 		return "closed_candle"
 	}
 	return task.TriggerMode
-}
-
-func (runner *Runner) execute(
-	task data.BacktestTask,
-	candles []data.Candle,
-	intents []strategy.Intent,
-	intentIDs map[string]string,
-) ([]data.BacktestOrder, map[string]any, error) {
-	initialBalance, err := decimal.Parse(task.InitialBalance)
-	if err != nil {
-		return nil, nil, fmt.Errorf("parse initial balance: %w", err)
-	}
-	feeBps, feeRate, err := parseBacktestBps(task.FeeBps, "feeBps")
-	if err != nil {
-		return nil, nil, err
-	}
-	slippageBps, slippageRate, err := parseBacktestBps(task.SlippageBps, "slippageBps")
-	if err != nil {
-		return nil, nil, err
-	}
-
-	cash := initialBalance
-	position := decimal.Zero()
-	totalFees := decimal.Zero()
-	var orders []data.BacktestOrder
-	for _, intent := range intents {
-		if intent.Type != strategy.IntentTypeOrder {
-			continue
-		}
-		price, err := decimal.Parse(intent.Price)
-		if err != nil {
-			return nil, nil, fmt.Errorf("parse intent price: %w", err)
-		}
-		quantity, err := decimal.Parse(intent.Quantity)
-		if err != nil {
-			return nil, nil, fmt.Errorf("parse intent quantity: %w", err)
-		}
-		if !quantity.Positive() || !price.Positive() {
-			continue
-		}
-
-		switch intent.Side {
-		case "buy":
-		case "sell":
-			if !position.Positive() {
-				continue
-			}
-			if quantity.GreaterThan(position) {
-				quantity = position
-			}
-		default:
-			continue
-		}
-		fillPrice := applySlippage(price, intent.Side, slippageRate)
-		if !fillPrice.Positive() {
-			continue
-		}
-		notional := fillPrice.Mul(quantity)
-		fee := notional.Mul(feeRate)
-		if intent.Side == "buy" {
-			cash = cash.Sub(notional.Add(fee))
-			position = position.Add(quantity)
-		} else {
-			cash = cash.Add(notional.Sub(fee))
-			position = position.Sub(quantity)
-		}
-		totalFees = totalFees.Add(fee)
-
-		orderID, err := core.NewPrefixedID("bo")
-		if err != nil {
-			return nil, nil, err
-		}
-		orders = append(orders, data.BacktestOrder{
-			ID:         orderID,
-			BacktestID: task.ID,
-			IntentID:   intentIDs[intent.ID],
-			Side:       intent.Side,
-			Price:      fillPrice.String(),
-			Quantity:   quantity.String(),
-			Status:     "filled",
-			OccurredAt: intent.OccurredAt,
-		})
-	}
-
-	finalEquity := cash.Add(position.Mul(lastClose(candles)))
-	returnPct := decimal.Zero()
-	if initialBalance.Positive() {
-		returnPct = finalEquity.Sub(initialBalance).Quo(initialBalance).Mul(decimal.NewInt(100))
-	}
-	return orders, map[string]any{
-		"initialBalance": initialBalance.Format(4),
-		"feeBps":         feeBps.Format(4),
-		"slippageBps":    slippageBps.Format(4),
-		"totalFees":      totalFees.Format(4),
-		"finalEquity":    finalEquity.Format(4),
-		"returnPct":      returnPct.Format(4),
-		"totalIntents":   len(intents),
-		"totalOrders":    len(orders),
-	}, nil
-}
-
-func parseBacktestBps(value string, field string) (decimal.Decimal, decimal.Decimal, error) {
-	if value == "" {
-		return decimal.Zero(), decimal.Zero(), nil
-	}
-	bps, err := decimal.Parse(value)
-	if err != nil {
-		return decimal.Decimal{}, decimal.Decimal{}, fmt.Errorf("parse %s: %w", field, err)
-	}
-	if bps.GreaterThan(decimal.NewInt(10000)) {
-		return decimal.Decimal{}, decimal.Decimal{}, fmt.Errorf("%s must be <= 10000", field)
-	}
-	return bps, bps.Quo(decimal.NewInt(10000)), nil
-}
-
-func applySlippage(price decimal.Decimal, side string, slippageRate decimal.Decimal) decimal.Decimal {
-	if !slippageRate.Positive() {
-		return price
-	}
-	one := decimal.NewInt(1)
-	if side == "buy" {
-		return price.Mul(one.Add(slippageRate))
-	}
-	return price.Mul(one.Sub(slippageRate))
-}
-
-func lastClose(candles []data.Candle) decimal.Decimal {
-	if len(candles) == 0 {
-		return decimal.Zero()
-	}
-	price, err := decimal.Parse(candles[len(candles)-1].Close)
-	if err != nil {
-		return decimal.Zero()
-	}
-	return price
 }

@@ -19,7 +19,7 @@ export const zhCNStrategyMessages: Record<string, string> = {
     "strategy.marketCatalogInactive": "交易对不可用",
     "strategy.marketCatalogMissing": "交易对未入库",
     "strategy.marketCatalogUnknown": "待校验",
-    "strategy.backtestCandleLimit": "实际执行周期 {interval}，单次最多 {count} 根已收盘 K 线。",
+    "strategy.backtestExecutionInterval": "实际执行周期 {interval}，使用已收盘 K 线。",
     "strategy.minuteReplay": "分钟回放（策略按 1 分钟计算）",
     "strategy.noStrategies": "暂无策略",
     "strategy.paper": "模拟盘",

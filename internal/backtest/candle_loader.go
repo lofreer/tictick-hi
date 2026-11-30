@@ -8,20 +8,19 @@ import (
 	"github.com/lofreer/tictick-hi/internal/data"
 )
 
-func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (data.CandleResult, error) {
+func (runner *Runner) visitCandles(ctx context.Context, query data.CandleQuery, visit func(data.CandleResult) error) error {
 	window, err := data.PlanBacktestCandles(query.Interval, query.From, query.To)
 	if err != nil {
-		return data.CandleResult{}, err
+		return err
 	}
 	pageSize := window.PageSize(query.Limit)
 	if pageSize < 1 {
-		return data.CandleResult{}, fmt.Errorf("aggregation budget cannot cover one %s candle", query.Interval)
+		return fmt.Errorf("aggregation budget cannot cover one %s candle", query.Interval)
 	}
 	// Use one source across the whole run so changing the batch size cannot change the series.
 	query.AggregateFromMinutes = query.Interval != "1m"
 	query.IncludeCurrent = false
 
-	var combined data.CandleResult
 	for offset := 0; offset < window.Count; offset += pageSize {
 		count := min(pageSize, window.Count-offset)
 		start, end := window.OpenAt(offset), window.OpenAt(offset+count-1)
@@ -31,24 +30,13 @@ func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (
 			err = validateBacktestPage(result, window, offset, count)
 		}
 		if err != nil {
-			return data.CandleResult{}, fmt.Errorf("load %s candles %s to %s: %w", query.Interval, start.Format(time.RFC3339), end.Format(time.RFC3339), err)
+			return fmt.Errorf("load %s candles %s to %s: %w", query.Interval, start.Format(time.RFC3339), end.Format(time.RFC3339), err)
 		}
-		if offset == 0 {
-			combined = data.CandleResult{
-				Source: result.Source, BaseInterval: result.BaseInterval,
-				RequestedInterval: query.Interval, Health: data.CandleHealthOK,
-				Candles: make([]data.Candle, 0, window.Count),
-			}
+		if err := visit(result); err != nil {
+			return err
 		}
-		combined.Candles = append(combined.Candles, result.Candles...)
-		combined.Coverage.RequiredBaseCandles += result.Coverage.RequiredBaseCandles
-		combined.Coverage.BaseLimit += result.Coverage.BaseLimit
-		combined.Coverage.ReturnedBaseCandles += result.Coverage.ReturnedBaseCandles
 	}
-	combined.Window = data.CandleWindow{From: &window.FirstOpen, To: &window.LastOpen, Count: window.Count}
-	combined.Coverage.RequestedLimit = window.Count
-	combined.Coverage.ReturnedCandles = len(combined.Candles)
-	return combined, nil
+	return nil
 }
 
 func validateBacktestPage(result data.CandleResult, window data.BacktestCandleWindow, offset, count int) error {

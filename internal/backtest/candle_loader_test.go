@@ -113,3 +113,30 @@ func TestBacktestPagingPreservesSignalsOrdersAndSummary(t *testing.T) {
 		t.Fatal("changing page size changed the simulated results")
 	}
 }
+
+func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (data.CandleResult, error) {
+	var combined data.CandleResult
+	err := runner.visitCandles(ctx, query, func(page data.CandleResult) error {
+		combined.Candles = append(combined.Candles, page.Candles...)
+		return nil
+	})
+	return combined, err
+}
+
+func (runner *Runner) execute(task data.BacktestTask, candles []data.Candle, intents []strategy.Intent, intentIDs map[string]string) ([]data.BacktestOrder, map[string]any, error) {
+	portfolio, err := newPortfolio(task)
+	if err != nil {
+		return nil, nil, err
+	}
+	var orders []data.BacktestOrder
+	for _, intent := range intents {
+		order, err := portfolio.fill(task.ID, intentIDs[intent.ID], intent)
+		if err != nil {
+			return nil, nil, err
+		}
+		if order != nil {
+			orders = append(orders, *order)
+		}
+	}
+	return orders, portfolio.summary(lastClose(candles), len(intents)), nil
+}

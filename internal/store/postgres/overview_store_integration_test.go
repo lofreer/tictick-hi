@@ -62,10 +62,10 @@ func TestIntegrationListOverviewRecentFactsReturnsGlobalFacts(t *testing.T) {
 	if _, err := store.StartBacktestTask(ctx, backtest.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running' WHERE id = $1`, backtest.ID); err != nil {
+	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running', locked_by = 'overview-test', locked_until = now() + interval '5 minutes', heartbeat_at = now() WHERE id = $1`, backtest.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SaveBacktestResult(ctx, data.BacktestResult{
+	if err := publishOverviewBacktest(t, store, data.BacktestResult{
 		TaskID: backtest.ID,
 		Intents: []data.StrategyIntent{
 			overviewIntegrationIntent(backtestIntentID, backtest.ID, "backtest", now.Add(1*time.Hour)),
@@ -198,10 +198,10 @@ func TestIntegrationListOverviewTrendsReturnsDailyBuckets(t *testing.T) {
 	if _, err := store.StartBacktestTask(ctx, backtest.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running' WHERE id = $1`, backtest.ID); err != nil {
+	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running', locked_by = 'overview-test', locked_until = now() + interval '5 minutes', heartbeat_at = now() WHERE id = $1`, backtest.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SaveBacktestResult(ctx, data.BacktestResult{
+	if err := publishOverviewBacktest(t, store, data.BacktestResult{
 		TaskID: backtest.ID,
 		Intents: []data.StrategyIntent{
 			overviewIntegrationIntent(intentID, backtest.ID, "backtest", base.Add(2*time.Hour)),
@@ -256,4 +256,14 @@ func overviewIntegrationIntent(id string, taskID string, taskType string, create
 		Status:         "accepted",
 		CreatedAt:      createdAt,
 	}
+}
+
+func publishOverviewBacktest(t *testing.T, store *Store, result data.BacktestResult) error {
+	t.Helper()
+	ctx := t.Context()
+	lease := data.BacktestLease{TaskID: result.TaskID, WorkerID: "overview-test"}
+	if err := store.StageBacktestPage(ctx, lease, 1, result); err != nil {
+		return err
+	}
+	return store.CompleteBacktest(ctx, lease, result.ResultSummary)
 }

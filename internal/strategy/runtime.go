@@ -21,102 +21,137 @@ type Intent struct {
 	OccurredAt time.Time
 }
 
-func GenerateIntents(
-	_ context.Context,
-	definition Definition,
-	candles []data.Candle,
-	params map[string]any,
-) ([]Intent, error) {
-	normalizedParams, err := NormalizeParams(definition, params)
+// CandleEvaluator carries the strategy state between completed candles.
+type CandleEvaluator struct {
+	id, signalMode, quantity string
+	count                    int
+	step                     func(data.Candle) (string, error)
+}
+
+func NewCandleEvaluator(definition Definition, params map[string]any) (*CandleEvaluator, error) {
+	params, err := NormalizeParams(definition, params)
 	if err != nil {
 		return nil, err
 	}
-	params = normalizedParams
-
+	evaluator := &CandleEvaluator{
+		id: definition.ID, signalMode: textParam(params, "signalMode", IntentTypeOrder),
+		quantity: decimalParam(params, "orderSize", "0.01"),
+	}
 	switch definition.ID {
 	case "ema-cross":
-		return emaCrossIntents(candles, params)
+		evaluator.step, err = newEMAState(params)
 	case "breakout-range":
-		return breakoutRangeIntents(candles, params)
+		evaluator.step, err = newBreakoutState(params)
 	default:
 		return nil, data.ErrNotFound
 	}
+	return evaluator, err
 }
 
-func emaCrossIntents(candles []data.Candle, params map[string]any) ([]Intent, error) {
-	signalMode := textParam(params, "signalMode", IntentTypeOrder)
+func (evaluator *CandleEvaluator) Next(candle data.Candle) (Intent, bool, error) {
+	side, err := evaluator.step(candle)
+	if err != nil || side == "" {
+		return Intent{}, false, err
+	}
+	intent := signalIntent(evaluator.id, evaluator.count, evaluator.signalMode, side, candle, evaluator.quantity)
+	evaluator.count++
+	return intent, true, nil
+}
+
+func GenerateIntents(ctx context.Context, definition Definition, candles []data.Candle, params map[string]any) ([]Intent, error) {
+	evaluator, err := NewCandleEvaluator(definition, params)
+	if err != nil {
+		return nil, err
+	}
+	var intents []Intent
+	for _, candle := range candles {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		intent, ok, err := evaluator.Next(candle)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			intents = append(intents, intent)
+		}
+	}
+	return intents, nil
+}
+
+func newEMAState(params map[string]any) (func(data.Candle) (string, error), error) {
 	fastPeriod := intParamValue(params, "fastPeriod", 12)
 	slowPeriod := intParamValue(params, "slowPeriod", 26)
 	if fastPeriod <= 0 || slowPeriod <= fastPeriod {
 		return nil, errors.New("invalid ema periods")
 	}
-
-	closes, err := closePrices(candles)
-	if err != nil {
-		return nil, err
-	}
-	if len(closes) == 0 {
-		return nil, nil
-	}
-
-	fast := closes[0]
-	slow := closes[0]
 	fastAlpha := 2 / (float64(fastPeriod) + 1)
 	slowAlpha := 2 / (float64(slowPeriod) + 1)
-	quantity := decimalParam(params, "orderSize", "0.01")
-
-	var intents []Intent
-	for index := 1; index < len(closes); index++ {
-		previousFast := fast
-		previousSlow := slow
-		price := closes[index]
+	var fast, slow float64
+	initialized := false
+	return func(candle data.Candle) (string, error) {
+		price, err := strconv.ParseFloat(candle.Close, 64)
+		if err != nil {
+			return "", fmt.Errorf("parse close price: %w", err)
+		}
+		if !initialized {
+			fast, slow, initialized = price, price, true
+			return "", nil
+		}
+		previousFast, previousSlow := fast, slow
 		fast = ema(price, fast, fastAlpha)
 		slow = ema(price, slow, slowAlpha)
-
 		switch {
 		case previousFast <= previousSlow && fast > slow:
-			intents = append(intents, signalIntent("ema-cross", len(intents), signalMode, "buy", candles[index], quantity))
+			return "buy", nil
 		case previousFast >= previousSlow && fast < slow:
-			intents = append(intents, signalIntent("ema-cross", len(intents), signalMode, "sell", candles[index], quantity))
+			return "sell", nil
 		}
-	}
-	return intents, nil
+		return "", nil
+	}, nil
 }
 
-func breakoutRangeIntents(candles []data.Candle, params map[string]any) ([]Intent, error) {
+func newBreakoutState(params map[string]any) (func(data.Candle) (string, error), error) {
 	lookback := intParamValue(params, "lookback", 20)
 	if lookback <= 0 {
 		return nil, errors.New("invalid lookback")
 	}
 	buffer := numberParamValue(params, "breakoutBufferPct", 0.2) / 100
-	quantity := decimalParam(params, "orderSize", "0.01")
-	signalMode := textParam(params, "signalMode", IntentTypeOrder)
 	side := textParam(params, "side", "both")
-
-	var (
-		intents  []Intent
-		lastSide string
-	)
-	for index := lookback; index < len(candles); index++ {
-		high, low, err := rangeHighLow(candles[index-lookback : index])
+	highs := newExtremaQueue(lookback, true)
+	lows := newExtremaQueue(lookback, false)
+	index := 0
+	lastSide := ""
+	return func(candle data.Candle) (string, error) {
+		high, err := strconv.ParseFloat(candle.High, 64)
 		if err != nil {
-			return nil, err
+			return "", fmt.Errorf("parse high price: %w", err)
 		}
-		closePrice, err := strconv.ParseFloat(candles[index].Close, 64)
+		low, err := strconv.ParseFloat(candle.Low, 64)
 		if err != nil {
-			return nil, fmt.Errorf("parse close price: %w", err)
+			return "", fmt.Errorf("parse low price: %w", err)
 		}
-
-		if closePrice > high*(1+buffer) && side != "short" && lastSide != "buy" {
-			intents = append(intents, signalIntent("breakout-range", len(intents), signalMode, "buy", candles[index], quantity))
-			lastSide = "buy"
+		var signal string
+		if index >= lookback {
+			closePrice, err := strconv.ParseFloat(candle.Close, 64)
+			if err != nil {
+				return "", fmt.Errorf("parse close price: %w", err)
+			}
+			switch {
+			case closePrice > highs.front().price*(1+buffer) && side != "short" && lastSide != "buy":
+				signal = "buy"
+			case closePrice < lows.front().price*(1-buffer) && side != "long" && lastSide != "sell":
+				signal = "sell"
+			}
 		}
-		if closePrice < low*(1-buffer) && side != "long" && lastSide != "sell" {
-			intents = append(intents, signalIntent("breakout-range", len(intents), signalMode, "sell", candles[index], quantity))
-			lastSide = "sell"
+		highs.push(index, high)
+		lows.push(index, low)
+		index++
+		if signal != "" {
+			lastSide = signal
 		}
-	}
-	return intents, nil
+		return signal, nil
+	}, nil
 }
 
 func signalIntent(prefix string, index int, intentType string, side string, candle data.Candle, quantity string) Intent {
@@ -145,49 +180,6 @@ func signalIntent(prefix string, index int, intentType string, side string, cand
 		},
 		OccurredAt: candle.OpenTime,
 	}
-}
-
-func closePrices(candles []data.Candle) ([]float64, error) {
-	prices := make([]float64, 0, len(candles))
-	for _, candle := range candles {
-		price, err := strconv.ParseFloat(candle.Close, 64)
-		if err != nil {
-			return nil, fmt.Errorf("parse close price: %w", err)
-		}
-		prices = append(prices, price)
-	}
-	return prices, nil
-}
-
-func rangeHighLow(candles []data.Candle) (float64, float64, error) {
-	if len(candles) == 0 {
-		return 0, 0, errors.New("empty range")
-	}
-	high, err := strconv.ParseFloat(candles[0].High, 64)
-	if err != nil {
-		return 0, 0, fmt.Errorf("parse high price: %w", err)
-	}
-	low, err := strconv.ParseFloat(candles[0].Low, 64)
-	if err != nil {
-		return 0, 0, fmt.Errorf("parse low price: %w", err)
-	}
-	for _, candle := range candles[1:] {
-		nextHigh, err := strconv.ParseFloat(candle.High, 64)
-		if err != nil {
-			return 0, 0, fmt.Errorf("parse high price: %w", err)
-		}
-		nextLow, err := strconv.ParseFloat(candle.Low, 64)
-		if err != nil {
-			return 0, 0, fmt.Errorf("parse low price: %w", err)
-		}
-		if nextHigh > high {
-			high = nextHigh
-		}
-		if nextLow < low {
-			low = nextLow
-		}
-	}
-	return high, low, nil
 }
 
 func ema(price float64, previous float64, alpha float64) float64 {

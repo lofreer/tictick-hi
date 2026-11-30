@@ -5,9 +5,6 @@ import (
 	"time"
 )
 
-// MaxBacktestCandles bounds the in-memory simulation independently of the database page size.
-const MaxBacktestCandles = 1_500_000
-
 // BacktestCandleWindow describes the complete candles requested by a simulation.
 type BacktestCandleWindow struct {
 	FirstOpen time.Time
@@ -39,9 +36,6 @@ func PlanBacktestCandles(interval string, from, to *time.Time) (BacktestCandleWi
 	count := int((last.Unix()-first.Unix())/int64(period.maxDuration()/time.Second)) + 1
 	if interval == "1M" {
 		count = period.gap(first, period.shift(last, 1)).MissingCandles
-	}
-	if count > MaxBacktestCandles {
-		return BacktestCandleWindow{}, fmt.Errorf("backtest exceeds the limit of %d %s candles", MaxBacktestCandles, interval)
 	}
 	return BacktestCandleWindow{FirstOpen: first, LastOpen: last, Count: count, period: period}, nil
 }

@@ -324,31 +324,31 @@ func (repository *fakeBacktestRepository) ClaimBacktestTask(
 
 func (repository *fakeBacktestRepository) HeartbeatBacktestTask(
 	context.Context,
-	string,
-	string,
+	data.BacktestLease,
 	time.Duration,
 ) error {
 	repository.heartbeats++
 	return nil
 }
 
-func (repository *fakeBacktestRepository) SaveBacktestResult(
-	_ context.Context,
-	result data.BacktestResult,
-) error {
+func (repository *fakeBacktestRepository) StageBacktestPage(_ context.Context, lease data.BacktestLease, _ int, result data.BacktestResult) error {
+	repository.result.TaskID = lease.TaskID
+	repository.result.Intents = append(repository.result.Intents, result.Intents...)
+	repository.result.Orders = append(repository.result.Orders, result.Orders...)
+	return nil
+}
+
+func (repository *fakeBacktestRepository) CompleteBacktest(_ context.Context, lease data.BacktestLease, summary map[string]any) error {
 	repository.saved = true
-	repository.result = result
+	repository.result.TaskID = lease.TaskID
+	repository.result.ResultSummary = summary
 	return nil
 }
 
-func (repository *fakeBacktestRepository) MarkBacktestFailed(_ context.Context, _ string, err error) error {
-	repository.failed = true
+func (repository *fakeBacktestRepository) EndBacktestAttempt(_ context.Context, _ data.BacktestLease, status data.TaskStatus, err error) error {
+	repository.released = status == data.TaskStatusPending
+	repository.failed = status == data.TaskStatusFailed
 	repository.failedErr = err
-	return nil
-}
-
-func (repository *fakeBacktestRepository) ReleaseBacktestTask(context.Context, string) error {
-	repository.released = true
 	return nil
 }
 
