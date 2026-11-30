@@ -24,20 +24,25 @@ func (provider *CandleProvider) GetCandles(ctx context.Context, query CandleQuer
 		return CandleResult{}, err
 	}
 
-	nativeCandles, err := provider.store.ListNativeCandles(ctx, query)
-	if err != nil {
-		return CandleResult{}, err
-	}
-	if err := validateCandleSeries(nativeCandles, query.Interval); err != nil {
-		return invalidCandleResult(query, CandleSourceNative, query.Interval, nativeCandles, query.Interval, "invalid_native_series", err), nil
-	}
+	var nativeCandles []Candle
+	var nativeGaps []CandleGap
+	if !query.AggregateFromMinutes || query.Interval == baseCandleInterval {
+		var err error
+		nativeCandles, err = provider.store.ListNativeCandles(ctx, query)
+		if err != nil {
+			return CandleResult{}, err
+		}
+		if err := validateCandleSeries(nativeCandles, query.Interval); err != nil {
+			return invalidCandleResult(query, CandleSourceNative, query.Interval, nativeCandles, query.Interval, "invalid_native_series", err), nil
+		}
 
-	nativeGaps, err := DetectCandleGapsInRange(nativeCandles, query.Interval, query.From, query.To)
-	if err != nil {
-		return CandleResult{}, err
-	}
-	if query.Interval == baseCandleInterval || len(nativeCandles) > 0 && len(nativeGaps) == 0 {
-		return provider.withPagination(ctx, query, candleResult(query, nativeCandles, CandleSourceNative, query.Interval, nativeGaps))
+		nativeGaps, err = DetectCandleGapsInRange(nativeCandles, query.Interval, query.From, query.To)
+		if err != nil {
+			return CandleResult{}, err
+		}
+		if query.Interval == baseCandleInterval || len(nativeCandles) > 0 && len(nativeGaps) == 0 {
+			return provider.withPagination(ctx, query, candleResult(query, nativeCandles, CandleSourceNative, query.Interval, nativeGaps))
+		}
 	}
 
 	baseQuery, baseWindow, err := newAggregationBaseQuery(query)

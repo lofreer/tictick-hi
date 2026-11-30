@@ -20,7 +20,7 @@ func TestRunnerRunOnceSavesOrders(t *testing.T) {
 			Symbol:         "BTCUSDT",
 			Interval:       "1m",
 			StartTime:      &start,
-			EndTime:        ptrTime(start.Add(10 * time.Minute)),
+			EndTime:        ptrTime(start.Add(7 * time.Minute)),
 			StrategyID:     "ema-cross",
 			StrategyParams: map[string]any{"fastPeriod": 2, "slowPeriod": 3, "orderSize": 0.1, "signalMode": "order"},
 			InitialBalance: "1000",
@@ -71,7 +71,7 @@ func TestRunnerRunOnceStoresNotificationIntentsWithoutOrders(t *testing.T) {
 			Symbol:         "BTCUSDT",
 			Interval:       "1m",
 			StartTime:      &start,
-			EndTime:        ptrTime(start.Add(10 * time.Minute)),
+			EndTime:        ptrTime(start.Add(7 * time.Minute)),
 			StrategyID:     "ema-cross",
 			StrategyParams: map[string]any{"fastPeriod": 2, "slowPeriod": 3, "orderSize": 0.1, "signalMode": "notification"},
 			InitialBalance: "1000",
@@ -106,7 +106,7 @@ func TestRunnerRunOnceUsesOneMinuteExecutionForMinuteReplay(t *testing.T) {
 			Symbol:         "BTCUSDT",
 			Interval:       "5m",
 			StartTime:      &start,
-			EndTime:        ptrTime(start.Add(10 * time.Minute)),
+			EndTime:        ptrTime(start.Add(7 * time.Minute)),
 			StrategyID:     "ema-cross",
 			StrategyParams: map[string]any{"fastPeriod": 2, "slowPeriod": 3, "orderSize": 0.1, "signalMode": "order"},
 			InitialBalance: "1000",
@@ -132,9 +132,12 @@ func TestRunnerRunOnceUsesOneMinuteExecutionForMinuteReplay(t *testing.T) {
 	}
 }
 
-func TestRunnerRunOnceIgnoresUnclosedCandleSignals(t *testing.T) {
+func TestRunnerRunOnceRejectsUnclosedCandleInsideWindow(t *testing.T) {
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	candles := runnerTestCandles([]string{"10", "10", "10", "10", "10", "12"})
+	for index := range candles {
+		candles[index].OpenTime = start.Add(time.Duration(index) * 5 * time.Minute)
+	}
 	candles[len(candles)-1].IsClosed = false
 	repository := &fakeBacktestRepository{
 		task: data.BacktestTask{
@@ -159,16 +162,8 @@ func TestRunnerRunOnceIgnoresUnclosedCandleSignals(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(repository.result.Intents) != 0 {
-		t.Fatalf("unclosed candle should not create intents: %#v", repository.result.Intents)
-	}
-	if len(repository.result.Orders) != 0 {
-		t.Fatalf("unclosed candle should not create orders: %#v", repository.result.Orders)
-	}
-	if repository.result.ResultSummary["inputCandleCount"] != 6 ||
-		repository.result.ResultSummary["strategyCandleCount"] != 5 ||
-		repository.result.ResultSummary["droppedOpenCandleCount"] != 1 {
-		t.Fatalf("unexpected candle count summary: %#v", repository.result.ResultSummary)
+	if repository.saved || repository.failedErr == nil || !strings.Contains(repository.failedErr.Error(), "expected a closed candle") {
+		t.Fatalf("unclosed candle should fail the run: %v", repository.failedErr)
 	}
 }
 

@@ -124,10 +124,7 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask) error
 	}
 
 	triggerMode := backtestTriggerMode(task)
-	executionInterval := task.Interval
-	if triggerMode == "minute_replay" {
-		executionInterval = "1m"
-	}
+	executionInterval := data.BacktestExecutionInterval(task.Interval, triggerMode)
 	candleResult, err := runner.loadCandles(ctx, data.CandleQuery{
 		Exchange: task.Exchange,
 		Symbol:   task.Symbol,
@@ -142,7 +139,7 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask) error
 	if err := data.ValidateStrategyCandleResult(candleResult); err != nil {
 		return err
 	}
-	candles := data.ClosedCandles(candleResult.Candles)
+	candles := candleResult.Candles
 
 	intents, err := strategy.GenerateIntents(ctx, definition, candles, task.StrategyParams)
 	if err != nil {

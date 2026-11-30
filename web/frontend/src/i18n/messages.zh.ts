@@ -28,6 +28,7 @@ export const zhCNMessages: Record<string, string> = {
     "backtests.name": "名称",
     "backtests.noBacktests": "暂无回测任务",
     "backtests.start": "开始",
+    "backtests.queued": "已排队",
     "backtests.startFailed": "无法开始回测，请检查任务状态。",
     "backtests.deleteTitle": "删除回测任务",
     "backtests.deleteContent": "确定删除「{name}」？任务和回测结果（含模拟订单及策略意图）将一并删除，无法恢复。",

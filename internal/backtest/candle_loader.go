@@ -9,64 +9,64 @@ import (
 )
 
 func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (data.CandleResult, error) {
-	if query.To != nil {
-		// Candle queries use an inclusive open time. A backtest end is a cutoff
-		// for completed candles, so the bucket containing it must be excluded.
-		open, _, err := data.CandleWindowAt(query.Interval, *query.To)
-		if err != nil {
-			return data.CandleResult{}, err
-		}
-		lastOpen, _, err := data.CandleWindowAt(query.Interval, open.Add(-time.Nanosecond))
-		if err != nil {
-			return data.CandleResult{}, err
-		}
-		if query.From != nil && lastOpen.Before(*query.From) {
-			return data.CandleResult{}, fmt.Errorf("backtest window has no complete %s candles", query.Interval)
-		}
-		query.To = &lastOpen
+	window, err := data.PlanBacktestCandles(query.Interval, query.From, query.To)
+	if err != nil {
+		return data.CandleResult{}, err
 	}
-	if query.Interval != "1m" || query.From == nil || query.To == nil {
-		return runner.repository.GetCandles(ctx, query)
+	pageSize := window.PageSize(query.Limit)
+	if pageSize < 1 {
+		return data.CandleResult{}, fmt.Errorf("aggregation budget cannot cover one %s candle", query.Interval)
 	}
-	pageLimit := data.NormalizeCandleLimit(query.Limit)
-	if !query.To.After(query.From.Add(time.Duration(pageLimit-1) * time.Minute)) {
-		return runner.repository.GetCandles(ctx, query)
-	}
-
-	from := query.From.UTC().Truncate(time.Minute)
-	if from.Before(*query.From) {
-		from = from.Add(time.Minute)
-	}
-	last := *query.To
-	const maxReplayCandles = 365 * 24 * 60
-	if last.Sub(from)/time.Minute >= maxReplayCandles {
-		return data.CandleResult{}, fmt.Errorf("minute replay covers more than %d candles", maxReplayCandles)
-	}
+	// Use one source across the whole run so changing the batch size cannot change the series.
+	query.AggregateFromMinutes = query.Interval != "1m"
+	query.IncludeCurrent = false
 
 	var combined data.CandleResult
-	for start := from; !start.After(last); {
-		end := start.Add(time.Duration(pageLimit-1) * time.Minute)
-		if end.After(last) {
-			end = last
-		}
-		page := query
-		page.From, page.To, page.Limit = &start, &end, pageLimit
-		result, err := runner.repository.GetCandles(ctx, page)
+	for offset := 0; offset < window.Count; offset += pageSize {
+		count := min(pageSize, window.Count-offset)
+		start, end := window.OpenAt(offset), window.OpenAt(offset+count-1)
+		query.From, query.To, query.Limit = &start, &end, count
+		result, err := runner.repository.GetCandles(ctx, query)
 		if err == nil {
-			err = data.ValidateStrategyCandleResult(result)
-		}
-		if err == nil && len(result.Candles) != int(end.Sub(start)/time.Minute)+1 {
-			err = fmt.Errorf("minute candles do not cover the requested page")
+			err = validateBacktestPage(result, window, offset, count)
 		}
 		if err != nil {
-			return data.CandleResult{}, fmt.Errorf("load minute replay %s to %s: %w", start.Format(time.RFC3339), end.Format(time.RFC3339), err)
+			return data.CandleResult{}, fmt.Errorf("load %s candles %s to %s: %w", query.Interval, start.Format(time.RFC3339), end.Format(time.RFC3339), err)
 		}
-		if combined.Candles == nil {
-			combined = result
-		} else {
-			combined.Candles = append(combined.Candles, result.Candles...)
+		if offset == 0 {
+			combined = data.CandleResult{
+				Source: result.Source, BaseInterval: result.BaseInterval,
+				RequestedInterval: query.Interval, Health: data.CandleHealthOK,
+				Candles: make([]data.Candle, 0, window.Count),
+			}
 		}
-		start = end.Add(time.Minute)
+		combined.Candles = append(combined.Candles, result.Candles...)
+		combined.Coverage.RequiredBaseCandles += result.Coverage.RequiredBaseCandles
+		combined.Coverage.BaseLimit += result.Coverage.BaseLimit
+		combined.Coverage.ReturnedBaseCandles += result.Coverage.ReturnedBaseCandles
 	}
+	combined.Window = data.CandleWindow{From: &window.FirstOpen, To: &window.LastOpen, Count: window.Count}
+	combined.Coverage.RequestedLimit = window.Count
+	combined.Coverage.ReturnedCandles = len(combined.Candles)
 	return combined, nil
+}
+
+func validateBacktestPage(result data.CandleResult, window data.BacktestCandleWindow, offset, count int) error {
+	if err := data.ValidateStrategyCandleResult(result); err != nil {
+		if len(result.Gaps) != 0 {
+			gap := result.Gaps[0]
+			return fmt.Errorf("%w, missing %d candles from %s to %s (exclusive)", err, gap.MissingCandles, gap.From.Format(time.RFC3339), gap.To.Format(time.RFC3339))
+		}
+		return err
+	}
+	if len(result.Candles) != count {
+		return fmt.Errorf("expected %d complete candles, got %d", count, len(result.Candles))
+	}
+	for index, candle := range result.Candles {
+		want := window.OpenAt(offset + index)
+		if !candle.IsClosed || !candle.OpenTime.Equal(want) {
+			return fmt.Errorf("expected a closed candle at %s", want.Format(time.RFC3339))
+		}
+	}
+	return nil
 }

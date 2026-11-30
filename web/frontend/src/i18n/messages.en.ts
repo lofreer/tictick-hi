@@ -28,6 +28,7 @@ export const enUSMessages: Record<string, string> = {
     "backtests.name": "Name",
     "backtests.noBacktests": "No backtest tasks",
     "backtests.start": "Start",
+    "backtests.queued": "Queued",
     "backtests.startFailed": "Unable to start the backtest. Check its status.",
     "backtests.deleteTitle": "Delete backtest",
     "backtests.deleteContent": "Delete “{name}”? The task and its results, including simulated orders and strategy intents, will be permanently deleted.",

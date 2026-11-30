@@ -19,7 +19,7 @@ export const zhCNStrategyMessages: Record<string, string> = {
     "strategy.marketCatalogInactive": "交易对不可用",
     "strategy.marketCatalogMissing": "交易对未入库",
     "strategy.marketCatalogUnknown": "待校验",
-    "strategy.minuteReplay": "分钟回放",
+    "strategy.minuteReplay": "分钟回放（策略按 1 分钟计算）",
     "strategy.noStrategies": "暂无策略",
     "strategy.paper": "模拟盘",
     "strategy.requiredFields": "请完整填写必填配置。",

@@ -6,6 +6,17 @@ import (
 	"time"
 )
 
+type CandleQuery struct {
+	Exchange             string
+	Symbol               string
+	Interval             string
+	From                 *time.Time
+	To                   *time.Time
+	Limit                int
+	IncludeCurrent       bool
+	AggregateFromMinutes bool
+}
+
 const (
 	DefaultCandleLimit = 1000
 	MaxCandleLimit     = 5000

@@ -132,6 +132,13 @@ func validateCreateBacktest(task data.CreateBacktestTask, definition strategy.De
 	if task.TriggerMode != "closed_candle" && task.TriggerMode != "minute_replay" {
 		return errors.New("triggerMode must be closed_candle or minute_replay")
 	}
+	executionInterval := data.BacktestExecutionInterval(task.Interval, task.TriggerMode)
+	if !contains(definition.SupportedIntervals, executionInterval) {
+		return errors.New("strategy does not support the execution interval")
+	}
+	if _, err := data.PlanBacktestCandles(executionInterval, task.StartTime, task.EndTime); err != nil {
+		return err
+	}
 	return strategy.ValidateParams(definition, task.StrategyParams)
 }
 

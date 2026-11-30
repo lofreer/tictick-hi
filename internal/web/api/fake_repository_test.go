@@ -231,7 +231,7 @@ func (repository *fakeRepository) StartBacktestTask(_ context.Context, id string
 		if task.ID != id {
 			continue
 		}
-		if task.Status != data.TaskStatusDraft {
+		if task.Status != data.TaskStatusDraft && task.Status != data.TaskStatusFailed {
 			return data.BacktestTask{}, data.ErrInvalidState
 		}
 		task.Status = data.TaskStatusPending

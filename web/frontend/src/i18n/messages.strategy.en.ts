@@ -19,7 +19,7 @@ export const enUSStrategyMessages: Record<string, string> = {
     "strategy.marketCatalogInactive": "Symbol Inactive",
     "strategy.marketCatalogMissing": "Symbol Missing",
     "strategy.marketCatalogUnknown": "Pending check",
-    "strategy.minuteReplay": "Minute Replay",
+    "strategy.minuteReplay": "Minute replay (strategy uses 1-minute candles)",
     "strategy.noStrategies": "No strategies",
     "strategy.paper": "Paper",
     "strategy.requiredFields": "Complete all required fields.",

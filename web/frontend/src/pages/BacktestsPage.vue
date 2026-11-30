@@ -52,7 +52,10 @@
               <td>{{ timeRange(task) }}</td>
               <td>{{ task.strategyId }}</td>
               <td>{{ paramSummary(task.strategyParams) }}</td>
-              <td>{{ resultSummary(task.resultSummary) }}</td>
+              <td>
+                <span v-if="task.lastError" class="backtests-table__error" :title="task.lastError">{{ task.lastError }}</span>
+                <template v-else>{{ resultSummary(task.resultSummary) }}</template>
+              </td>
               <td>{{ formatDate(task.createdAt) }}</td>
               <td>
                 <NSpace :size="4" align="center" :wrap="false">
@@ -62,16 +65,18 @@
                     </NButton>
                   </RouterLink>
                   <NButton
-                    v-if="task.status === 'draft'"
                     size="small"
                     quaternary
-                    :title="t('backtests.start')"
-                    :aria-label="t('backtests.start')"
+                    :title="runLabel(task)"
+                    :aria-label="runLabel(task)"
                     :loading="startingTaskId === task.id"
-                    :disabled="startingTaskId !== ''"
+                    :disabled="startingTaskId !== '' || !canStart(task)"
                     @click="startTask(task)"
                   >
-                    <template #icon><Play :size="16" /></template>
+                    <template #icon>
+                      <RotateCcw v-if="task.status === 'failed'" :size="16" />
+                      <Play v-else :size="16" />
+                    </template>
                   </NButton>
                   <NButton
                     size="small"
@@ -94,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { Eye, Play, Plus, Trash2 } from "@lucide/vue";
+import { Eye, Play, Plus, RotateCcw, Trash2 } from "@lucide/vue";
 import { NButton, NRadioButton, NRadioGroup, NSpace, useDialog, useMessage } from "naive-ui";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -172,6 +177,17 @@ async function loadBacktests() {
   }
 }
 
+function canStart(task: BacktestTask) {
+  return task.status === "draft" || task.status === "failed";
+}
+
+function runLabel(task: BacktestTask) {
+  if (task.status === "draft") return t("backtests.start");
+  if (task.status === "failed") return t("common.retry");
+  if (task.status === "pending") return t("backtests.queued");
+  return t(`status.${task.status}`);
+}
+
 async function startTask(task: BacktestTask) {
   startingTaskId.value = task.id;
   try {
@@ -179,7 +195,7 @@ async function startTask(task: BacktestTask) {
     taskRevision++;
     tasks.value = tasks.value.map((row) => row.id === queued.id ? queued : row);
   } catch (startError) {
-    message.error(t("backtests.startFailed"));
+    message.error(errorMessage(startError, t("backtests.startFailed")));
     if (startError instanceof ApiError && [404, 409].includes(startError.status)) {
       taskRevision++;
       await loadBacktests();
@@ -334,6 +350,13 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .backtests-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.backtests-table__error {
+  display: block;
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .backtests-table__name {

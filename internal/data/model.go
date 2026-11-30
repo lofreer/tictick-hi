@@ -379,16 +379,6 @@ type Candle struct {
 	IsClosed  bool      `json:"isClosed"`
 }
 
-type CandleQuery struct {
-	Exchange       string
-	Symbol         string
-	Interval       string
-	From           *time.Time
-	To             *time.Time
-	Limit          int
-	IncludeCurrent bool
-}
-
 type CandleSource string
 
 const (
