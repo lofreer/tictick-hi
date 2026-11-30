@@ -128,7 +128,7 @@ func (runner *Runner) runTask(ctx context.Context, task data.BacktestTask) error
 	if triggerMode == "minute_replay" {
 		executionInterval = "1m"
 	}
-	candleResult, err := runner.repository.GetCandles(ctx, data.CandleQuery{
+	candleResult, err := runner.loadCandles(ctx, data.CandleQuery{
 		Exchange: task.Exchange,
 		Symbol:   task.Symbol,
 		Interval: executionInterval,
