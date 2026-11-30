@@ -74,6 +74,9 @@
                 </NFormItem>
                 <NFormItem :label="t('strategy.triggerMode')">
                   <NSelect v-model:value="form.triggerMode" class="task-control" :options="triggerModeOptions" />
+                  <template #feedback>
+                    {{ t("strategy.backtestCandleLimit", { interval: form.triggerMode === "minute_replay" ? "1m" : form.interval, count: n(MAX_BACKTEST_CANDLES) }) }}
+                  </template>
                 </NFormItem>
               </template>
               <template v-else>
@@ -191,13 +194,14 @@ import StrategyMarketCatalogStatus from "@/components/strategy/StrategyMarketCat
 import StrategyParamForm from "@/components/strategy/StrategyParamForm.vue";
 import { useStrategyTaskForm, type StrategyTaskMode } from "@/composables/useStrategyTaskForm";
 import type { StrategyParamValue } from "@/types/app";
+import { MAX_BACKTEST_CANDLES } from "@/types/api.generated";
 import { marketStatusBaseLabel } from "@/utils/marketStatusDisplay";
 
 const props = defineProps<{
   mode: StrategyTaskMode;
 }>();
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const router = useRouter();
 const {
   canSubmit,
