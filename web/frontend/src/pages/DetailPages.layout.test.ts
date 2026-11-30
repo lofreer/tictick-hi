@@ -76,7 +76,7 @@ describe("strategy detail page layout contract", () => {
     expect(gridIndex).toBeGreaterThan(chartIndex);
     expect(summaryIndex).toBeGreaterThan(gridIndex);
     expect(tabsIndex).toBeGreaterThan(summaryIndex);
-    expect(backtestSource).toContain("<NTabs type=\"segment\" animated>");
+    expect(backtestSource).toContain('<NTabs v-model:value="activeTab" type="segment" animated');
     expect(backtestSource).toContain('<NTabPane name="parameters"');
     expect(backtestSource).toContain('<NTabPane name="intents"');
     expect(backtestSource).toContain('<NTabPane name="orders"');

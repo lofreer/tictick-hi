@@ -289,6 +289,7 @@ func (repository *fakeRepository) GetBacktestTask(_ context.Context, id string) 
 func (repository *fakeRepository) ListBacktestOrders(
 	_ context.Context,
 	backtestID string,
+	_ ...data.BacktestFactQuery,
 ) ([]data.BacktestOrder, error) {
 	return append([]data.BacktestOrder(nil), repository.backtestOrders[backtestID]...), nil
 }
@@ -296,6 +297,7 @@ func (repository *fakeRepository) ListBacktestOrders(
 func (repository *fakeRepository) ListBacktestIntents(
 	_ context.Context,
 	backtestID string,
+	_ ...data.BacktestFactQuery,
 ) ([]data.StrategyIntent, error) {
 	return append([]data.StrategyIntent(nil), repository.backtestIntents[backtestID]...), nil
 }

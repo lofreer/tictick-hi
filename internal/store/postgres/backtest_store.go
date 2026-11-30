@@ -95,13 +95,20 @@ func (store *Store) GetBacktestTask(ctx context.Context, id string) (data.Backte
 	return task, nil
 }
 
-func (store *Store) ListBacktestOrders(ctx context.Context, backtestID string) ([]data.BacktestOrder, error) {
+func (store *Store) ListBacktestOrders(ctx context.Context, backtestID string, queries ...data.BacktestFactQuery) ([]data.BacktestOrder, error) {
+	var query data.BacktestFactQuery
+	if len(queries) > 0 {
+		query = queries[0]
+	}
 	rows, err := store.pool.Query(ctx, `
 		SELECT id, backtest_id, COALESCE(intent_id, ''), side,
 		       price::text, quantity::text, status, occurred_at
 		  FROM backtest_orders
 		 WHERE backtest_id = $1
-		 ORDER BY occurred_at ASC`, backtestID)
+		   AND ($4::timestamptz IS NULL OR occurred_at >= $4)
+		   AND ($5::timestamptz IS NULL OR occurred_at < $5)
+		 ORDER BY occurred_at ASC, id ASC
+		 LIMIT NULLIF($2, 0) OFFSET $3`, backtestID, query.Limit, query.Offset, query.From, query.To)
 	if err != nil {
 		return nil, fmt.Errorf("list backtest orders: %w", err)
 	}
@@ -110,14 +117,19 @@ func (store *Store) ListBacktestOrders(ctx context.Context, backtestID string) (
 	return pgx.CollectRows(rows, scanBacktestOrder)
 }
 
-func (store *Store) ListBacktestIntents(ctx context.Context, backtestID string) ([]data.StrategyIntent, error) {
+func (store *Store) ListBacktestIntents(ctx context.Context, backtestID string, queries ...data.BacktestFactQuery) ([]data.StrategyIntent, error) {
+	var query data.BacktestFactQuery
+	if len(queries) > 0 {
+		query = queries[0]
+	}
 	rows, err := store.pool.Query(ctx, `
 		SELECT id, task_id, task_type, strategy_id, intent_type, idempotency_key,
 		       payload::text, policy, status, created_at
 		  FROM strategy_intents
 		 WHERE task_id = $1
 		   AND task_type = 'backtest'
-		 ORDER BY created_at ASC`, backtestID)
+		 ORDER BY (payload->>'occurredAt') ASC NULLS LAST, created_at ASC, id ASC
+		 LIMIT NULLIF($2, 0) OFFSET $3`, backtestID, query.Limit, query.Offset)
 	if err != nil {
 		return nil, fmt.Errorf("list backtest intents: %w", err)
 	}

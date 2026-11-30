@@ -266,11 +266,21 @@ func addBacktestContractPaths(paths map[string]apiPathItem) {
 	))
 	addOperation(paths, "/api/backtests/{id}/orders", http.MethodGet, operation(
 		"backtests", "listBacktestOrders", "List backtest orders", http.StatusOK, arraySchema(schemaRef("BacktestOrder")),
-		withParameters(pathParam("id", "Backtest task id")), withErrors(http.StatusNotFound),
+		withParameters(
+			pathParam("id", "Backtest task id"),
+			queryParam("limit", false, "Maximum returned records", map[string]any{"type": "integer", "minimum": 1, "maximum": 5000}),
+			queryParam("offset", false, "Record offset when limit is set", map[string]any{"type": "integer", "minimum": 0}),
+			queryParam("from", false, "Inclusive order time", map[string]any{"type": "string", "format": "date-time"}),
+			queryParam("to", false, "Exclusive order time", map[string]any{"type": "string", "format": "date-time"}),
+		), withErrors(http.StatusNotFound, http.StatusBadRequest),
 	))
 	addOperation(paths, "/api/backtests/{id}/intents", http.MethodGet, operation(
 		"backtests", "listBacktestIntents", "List backtest strategy intents", http.StatusOK, arraySchema(schemaRef("StrategyIntent")),
-		withParameters(pathParam("id", "Backtest task id")), withErrors(http.StatusNotFound),
+		withParameters(
+			pathParam("id", "Backtest task id"),
+			queryParam("limit", false, "Maximum returned records", map[string]any{"type": "integer", "minimum": 1, "maximum": 5000}),
+			queryParam("offset", false, "Record offset when limit is set", map[string]any{"type": "integer", "minimum": 0}),
+		), withErrors(http.StatusNotFound, http.StatusBadRequest),
 	))
 }
 

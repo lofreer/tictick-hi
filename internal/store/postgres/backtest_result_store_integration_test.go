@@ -100,6 +100,19 @@ func TestIntegrationBacktestStagingPublishesOnlyCurrentAttempt(t *testing.T) {
 			t.Fatal("previous attempt was published")
 		}
 	}
+	paged, err := store.ListBacktestOrders(ctx, task.ID, data.BacktestFactQuery{Limit: 1, Offset: 1, From: &start, To: &now})
+	if err != nil || len(paged) != 1 || paged[0].ID != orders[1].ID {
+		t.Fatalf("paged orders: %v %v", paged, err)
+	}
+	excluded, err := store.ListBacktestOrders(ctx, task.ID, data.BacktestFactQuery{Limit: 10, To: &start})
+	if err != nil || len(excluded) != 0 {
+		t.Fatalf("exclusive order cutoff: %v %v", excluded, err)
+	}
+	intents, err := store.ListBacktestIntents(ctx, task.ID, data.BacktestFactQuery{Limit: 1, Offset: 1})
+	if err != nil || len(intents) != 1 {
+		t.Fatalf("paged intents: %v %v", intents, err)
+	}
+
 	var staged int
 	if err := store.pool.QueryRow(ctx, `SELECT count(*) FROM backtest_result_staging WHERE task_id = $1`, task.ID).Scan(&staged); err != nil || staged != 0 {
 		t.Fatalf("staged rows after publication: %d %v", staged, err)

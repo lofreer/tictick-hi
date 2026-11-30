@@ -57,8 +57,8 @@ func TestIntegrationListOverviewRecentFactsReturnsGlobalFacts(t *testing.T) {
 		_, _ = store.pool.Exec(cleanupCtx, `DELETE FROM backtest_tasks WHERE id = $1`, backtest.ID)
 	})
 
-	backtestIntentID := integrationID("si")
-	tradingIntentID := integrationID("si")
+	backtestIntentID := integrationID("si_backtest")
+	tradingIntentID := integrationID("si_trading")
 	if _, err := store.StartBacktestTask(ctx, backtest.ID); err != nil {
 		t.Fatal(err)
 	}

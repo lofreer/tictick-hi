@@ -22,3 +22,11 @@ type BacktestRepository interface {
 	EndBacktestAttempt(ctx context.Context, lease BacktestLease, status TaskStatus, taskErr error) error
 	GetCandles(ctx context.Context, query CandleQuery) (CandleResult, error)
 }
+
+// BacktestFactQuery limits a detail list or selects orders within a chart window.
+type BacktestFactQuery struct {
+	Limit  int
+	Offset int
+	From   *time.Time
+	To     *time.Time
+}

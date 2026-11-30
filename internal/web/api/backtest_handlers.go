@@ -1,7 +1,9 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/lofreer/tictick-hi/internal/data"
 	"github.com/lofreer/tictick-hi/internal/strategy"
@@ -117,7 +119,12 @@ func (server *Server) listBacktestOrders(w http.ResponseWriter, r *http.Request,
 		writeStoreError(w, err)
 		return
 	}
-	orders, err := server.repository.ListBacktestOrders(r.Context(), id)
+	query, err := backtestFactQuery(r, true)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	orders, err := server.repository.ListBacktestOrders(r.Context(), id, query)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -130,10 +137,49 @@ func (server *Server) listBacktestIntents(w http.ResponseWriter, r *http.Request
 		writeStoreError(w, err)
 		return
 	}
-	intents, err := server.repository.ListBacktestIntents(r.Context(), id)
+	query, err := backtestFactQuery(r, false)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	intents, err := server.repository.ListBacktestIntents(r.Context(), id, query)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, intents)
+}
+
+func backtestFactQuery(r *http.Request, chartRangeAllowed bool) (data.BacktestFactQuery, error) {
+	var query data.BacktestFactQuery
+	params := r.URL.Query()
+	if value := params.Get("limit"); value != "" {
+		limit, err := strconv.Atoi(value)
+		if err != nil || limit < 1 || limit > 5000 {
+			return query, fmt.Errorf("limit must be between 1 and 5000")
+		}
+		query.Limit = limit
+	}
+	if value := params.Get("offset"); value != "" {
+		offset, err := strconv.Atoi(value)
+		if err != nil || offset < 0 || query.Limit == 0 {
+			return query, fmt.Errorf("offset must be non-negative and requires limit")
+		}
+		query.Offset = offset
+	}
+	if chartRangeAllowed {
+		var err error
+		query.From, err = parseOptionalTime(params.Get("from"))
+		if err != nil {
+			return query, err
+		}
+		query.To, err = parseOptionalTime(params.Get("to"))
+		if err != nil {
+			return query, err
+		}
+		if query.From != nil && query.To != nil && !query.From.Before(*query.To) {
+			return query, fmt.Errorf("from must be before to")
+		}
+	}
+	return query, nil
 }

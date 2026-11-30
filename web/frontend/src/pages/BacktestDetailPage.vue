@@ -19,9 +19,22 @@
       <NAlert v-if="task.status === 'failed'" type="error" :title="t('backtests.failureReason')">
         <BacktestFailureDetails :error="task.lastError" />
       </NAlert>
+      <div v-if="bounds" class="backtest-chart-navigation">
+        <div class="backtest-chart-navigation__range">
+          <strong>{{ t("backtests.chartInterval", { interval: chartInterval }) }}</strong>
+          <span>{{ formatDate(new Date(bounds.from).toISOString()) }} – {{ formatDate(new Date(bounds.to).toISOString()) }}</span>
+        </div>
+        <NSpace :size="8" align="center">
+          <NDatePicker :value="bounds.to" type="datetime" size="small" :disabled="candlesLoading"
+            :aria-label="t('backtests.chartJump')" @update:value="jumpChart" />
+          <NButton size="small" :disabled="candlesLoading || bounds.from <= bounds.earliest" @click="moveChart(-1)">{{ t("backtests.chartOlder") }}</NButton>
+          <NButton size="small" :disabled="candlesLoading || bounds.to >= bounds.latest" @click="moveChart(1)">{{ t("backtests.chartNewer") }}</NButton>
+        </NSpace>
+      </div>
+      <NAlert v-if="markerError" type="warning">{{ t("backtests.ordersLoadFailed") }}</NAlert>
       <section class="surface kline-chart-frame backtest-chart-panel">
         <div class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed">
-          <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles" />
+          <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles()" />
           <LoadingState v-else-if="candlesLoading" />
           <TradingViewChart v-else :data="candles" :markers="chartMarkers" :empty-title="t('backtests.chartEmpty')" />
         </div>
@@ -42,7 +55,7 @@
         </section>
 
         <section class="surface backtest-side-section backtest-detail-tabs">
-          <NTabs type="segment" animated>
+          <NTabs v-model:value="activeTab" type="segment" animated @update:value="loadFactTab">
             <NTabPane name="parameters" :tab="t('backtests.parameters')">
               <dl class="backtest-summary-list">
                 <template v-for="row in paramRows" :key="row.label">
@@ -54,7 +67,7 @@
 
             <NTabPane name="intents" :tab="t('backtests.intents')">
               <LoadingState v-if="intentsLoading" />
-              <ErrorState v-else-if="intentsError" :title="intentsError" retryable @retry="loadIntents" />
+              <ErrorState v-else-if="intentsError" :title="intentsError" retryable @retry="loadIntents()" />
               <EmptyState v-else-if="intents.length === 0" :title="t('backtests.noIntents')" />
               <div v-else class="intents-list">
                 <div v-for="intent in intents" :key="intent.id" class="intents-list__item">
@@ -63,15 +76,21 @@
                   </NTag>
                   <div>
                     <strong>{{ intent.status }}</strong>
-                    <span>{{ intent.policy }} / {{ formatDate(intent.createdAt) }}</span>
+                    <span>{{ intent.policy }} / {{ formatDate(intentTime(intent)) }}</span>
                   </div>
                 </div>
               </div>
+              <NPagination
+                v-if="intentsTotal > factPageSize"
+                class="backtest-fact-pagination"
+                :page="intentPage" :page-size="factPageSize" :item-count="intentsTotal"
+                :disabled="intentsLoading" @update:page="loadIntents"
+              />
             </NTabPane>
 
             <NTabPane name="orders" :tab="t('backtests.orders')">
               <LoadingState v-if="ordersLoading" />
-              <ErrorState v-else-if="ordersError" :title="ordersError" retryable @retry="loadOrders" />
+              <ErrorState v-else-if="ordersError" :title="ordersError" retryable @retry="loadOrders()" />
               <EmptyState v-else-if="orders.length === 0" :title="t('backtests.noOrders')" />
               <div v-else class="orders-list">
                 <div v-for="order in orders" :key="order.id" class="orders-list__item">
@@ -85,6 +104,12 @@
                   <NText depth="3">{{ order.quantity }} / {{ order.status }}</NText>
                 </div>
               </div>
+              <NPagination
+                v-if="ordersTotal > factPageSize"
+                class="backtest-fact-pagination"
+                :page="orderPage" :page-size="factPageSize" :item-count="ordersTotal"
+                :disabled="ordersLoading" @update:page="loadOrders"
+              />
             </NTabPane>
           </NTabs>
         </section>
@@ -95,8 +120,8 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
-import { NAlert, NButton, NTabPane, NTabs, NTag, NText } from "naive-ui";
-import { computed, onMounted, ref } from "vue";
+import { NAlert, NButton, NDatePicker, NPagination, NSpace, NTabPane, NTabs, NTag, NText } from "naive-ui";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -107,9 +132,8 @@ import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { backtestsApi } from "@/services/api/backtests";
-import { dataApi } from "@/services/api/data";
-import { appColors } from "@/theme/tokens";
-import type { BacktestOrder, BacktestTask, ChartCandle, ChartMarker, StrategyIntent } from "@/types/app";
+import { useBacktestChart } from "@/composables/useBacktestChart";
+import type { BacktestOrder, BacktestTask, StrategyIntent } from "@/types/app";
 
 import "./detailChartLayout.css";
 import "./klineChartLayout.css";
@@ -120,15 +144,12 @@ const { t } = useI18n();
 const task = ref<BacktestTask | null>(null);
 const intents = ref<StrategyIntent[]>([]);
 const orders = ref<BacktestOrder[]>([]);
-const candles = ref<ChartCandle[]>([]);
 const taskLoading = ref(false);
 const intentsLoading = ref(false);
 const ordersLoading = ref(false);
-const candlesLoading = ref(false);
 const taskError = ref("");
 const intentsError = ref("");
 const ordersError = ref("");
-const candlesError = ref("");
 
 const backtestID = computed(() => String(route.params.id ?? ""));
 const subtitle = computed(() => {
@@ -174,85 +195,81 @@ const paramRows = computed(() => {
   }));
   return rows.length > 0 ? rows : [{ label: "-", value: "-" }];
 });
-const chartMarkers = computed<ChartMarker[]>(() =>
-  orders.value.map((order) => ({
-    id: order.id,
-    time: Math.floor(new Date(order.occurredAt).getTime() / 1000),
-    position: order.side === "buy" ? "belowBar" : "aboveBar",
-    shape: order.side === "buy" ? "arrowUp" : "arrowDown",
-    color: order.side === "buy" ? appColors.success : appColors.danger,
-    text: `${order.side} ${order.quantity}`,
-    size: 1.2,
-  })),
-);
+const { bounds, candles, candlesError, candlesLoading, chartInterval, chartMarkers, markerError, jumpChart, loadCandles, moveChart } = useBacktestChart(task);
+const factPageSize = 50;
+const activeTab = ref("parameters");
+const intentPage = ref(1);
+const orderPage = ref(1);
+const intentsTotal = computed(() => Number(task.value?.resultSummary.totalIntents ?? 0));
+const ordersTotal = computed(() => Number(task.value?.resultSummary.totalOrders ?? task.value?.resultSummary.orderCount ?? 0));
 
-onMounted(() => {
-  void loadDetail();
-});
+watch(backtestID, loadDetail, { immediate: true });
 
 async function loadDetail() {
+  const id = backtestID.value;
   taskLoading.value = true;
   taskError.value = "";
+  activeTab.value = "parameters";
+  intents.value = [];
+  orders.value = [];
+  intentsLoading.value = false;
+  ordersLoading.value = false;
+  intentPage.value = 1;
+  orderPage.value = 1;
   try {
-    task.value = await backtestsApi.getBacktest(backtestID.value);
-    await Promise.all([loadIntents(), loadOrders(), loadCandles()]);
+    const result = await backtestsApi.getBacktest(id);
+    if (backtestID.value !== id) return;
+    task.value = result;
+    void loadCandles(true);
   } catch (loadError) {
+    if (backtestID.value !== id) return;
     task.value = null;
     taskError.value = errorMessage(loadError, t("backtests.detailLoadFailed"));
   } finally {
-    taskLoading.value = false;
+    if (backtestID.value === id) taskLoading.value = false;
   }
 }
 
-async function loadIntents() {
-  if (!task.value) return;
+function loadFactTab(tab: string) {
+  if (tab === "intents" && !intents.value.length && !intentsLoading.value) void loadIntents();
+  if (tab === "orders" && !orders.value.length && !ordersLoading.value) void loadOrders();
+}
+
+async function loadIntents(page = intentPage.value) {
+  const current = task.value;
+  if (!current) return;
 
   intentsLoading.value = true;
   intentsError.value = "";
   try {
-    intents.value = await backtestsApi.listIntents(task.value.id);
+    const result = await backtestsApi.listIntents(current.id, { limit: factPageSize, offset: (page - 1) * factPageSize });
+    if (current.id !== backtestID.value) return;
+    intents.value = result;
+    intentPage.value = page;
   } catch (loadError) {
-    intents.value = [];
+    if (current.id !== backtestID.value) return;
     intentsError.value = errorMessage(loadError, t("backtests.intentsLoadFailed"));
   } finally {
-    intentsLoading.value = false;
+    if (current.id === backtestID.value) intentsLoading.value = false;
   }
 }
 
-async function loadOrders() {
-  if (!task.value) return;
+async function loadOrders(page = orderPage.value) {
+  const current = task.value;
+  if (!current) return;
 
   ordersLoading.value = true;
   ordersError.value = "";
   try {
-    orders.value = await backtestsApi.listOrders(task.value.id);
+    const result = await backtestsApi.listOrders(current.id, { limit: factPageSize, offset: (page - 1) * factPageSize });
+    if (current.id !== backtestID.value) return;
+    orders.value = result;
+    orderPage.value = page;
   } catch (loadError) {
-    orders.value = [];
+    if (current.id !== backtestID.value) return;
     ordersError.value = errorMessage(loadError, t("backtests.ordersLoadFailed"));
   } finally {
-    ordersLoading.value = false;
-  }
-}
-
-async function loadCandles() {
-  if (!task.value) return;
-
-  candlesLoading.value = true;
-  candlesError.value = "";
-  try {
-    candles.value = await dataApi.listCandles({
-      exchange: task.value.exchange,
-      symbol: task.value.symbol,
-      interval: task.value.interval,
-      from: task.value.startTime,
-      to: task.value.endTime,
-      limit: 1000,
-    });
-  } catch (loadError) {
-    candles.value = [];
-    candlesError.value = errorMessage(loadError, t("research.candlesLoadFailed"));
-  } finally {
-    candlesLoading.value = false;
+    if (current.id === backtestID.value) ordersLoading.value = false;
   }
 }
 
@@ -268,6 +285,11 @@ function summaryValue(key: string) {
   return value === undefined || value === null || value === "" ? "-" : String(value);
 }
 
+function intentTime(intent: StrategyIntent) {
+  const time = intent.payload?.occurredAt;
+  return typeof time === "string" && Number.isFinite(Date.parse(time)) ? time : intent.createdAt;
+}
+
 function formatDate(value?: string) {
   return value ? new Date(value).toLocaleString() : "-";
 }
@@ -281,6 +303,28 @@ function errorMessage(loadError: unknown, fallback: string) {
 </script>
 
 <style scoped>
+.backtest-chart-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.backtest-chart-navigation__range {
+  display: grid;
+  gap: 2px;
+}
+
+.backtest-chart-navigation__range span {
+  font-size: var(--tt-font-xs);
+  color: var(--tt-muted);
+}
+
+.backtest-fact-pagination {
+  margin-top: 12px;
+}
+
 .backtest-detail-workspace {
   display: grid;
   gap: 16px;
