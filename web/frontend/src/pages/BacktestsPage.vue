@@ -70,7 +70,9 @@
                 </span>
               </td>
               <td>
-                <span v-if="task.lastError" class="backtests-table__error" :title="task.lastError">{{ task.lastError }}</span>
+                <NButton v-if="task.status === 'failed'" size="small" text type="error" @click="failureTask = task">
+                  {{ t("backtests.failureReason") }}
+                </NButton>
                 <template v-else>{{ resultSummary(task.resultSummary) }}</template>
               </td>
               <td class="backtests-table__time">{{ formatDate(task.createdAt) }}</td>
@@ -112,16 +114,26 @@
         </table>
       </div>
     </section>
+    <NModal
+      :show="failureTask !== null"
+      preset="card"
+      :title="t('backtests.failureReason')"
+      style="width: min(560px, calc(100vw - 32px))"
+      @update:show="(show) => { if (!show) failureTask = null; }"
+    >
+      <BacktestFailureDetails :error="failureTask?.lastError" />
+    </NModal>
   </section>
 </template>
 
 <script setup lang="ts">
 import { Eye, Play, Plus, RotateCcw, Trash2 } from "@lucide/vue";
-import { NButton, NRadioButton, NRadioGroup, NSpace, useDialog, useMessage } from "naive-ui";
+import { NButton, NModal, NRadioButton, NRadioGroup, NSpace, useDialog, useMessage } from "naive-ui";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
+import BacktestFailureDetails from "@/components/backtests/BacktestFailureDetails.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
@@ -140,6 +152,7 @@ const tasks = ref<BacktestTask[]>([]);
 const loading = ref(false);
 const error = ref("");
 const startingTaskId = ref("");
+const failureTask = ref<BacktestTask | null>(null);
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 let taskRevision = 0;
 let polling = false;
@@ -391,17 +404,13 @@ function errorMessage(loadError: unknown, fallback: string) {
   text-overflow: ellipsis;
 }
 
-.backtests-table__name,
-.backtests-table__error {
+.backtests-table__name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-.backtests-table__name {
   margin-bottom: 5px;
   font-weight: 600;
 }

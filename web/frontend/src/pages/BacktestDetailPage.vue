@@ -16,6 +16,9 @@
     <LoadingState v-if="taskLoading" />
     <ErrorState v-else-if="taskError" :title="taskError" retryable @retry="loadDetail" />
     <div v-else-if="task" class="backtest-detail-workspace">
+      <NAlert v-if="task.status === 'failed'" type="error" :title="t('backtests.failureReason')">
+        <BacktestFailureDetails :error="task.lastError" />
+      </NAlert>
       <section class="surface kline-chart-frame backtest-chart-panel">
         <div class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed">
           <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles" />
@@ -92,11 +95,12 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
-import { NButton, NTabPane, NTabs, NTag, NText } from "naive-ui";
+import { NAlert, NButton, NTabPane, NTabs, NTag, NText } from "naive-ui";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
+import BacktestFailureDetails from "@/components/backtests/BacktestFailureDetails.vue";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
