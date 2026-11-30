@@ -55,31 +55,35 @@
               <td>{{ resultSummary(task.resultSummary) }}</td>
               <td>{{ formatDate(task.createdAt) }}</td>
               <td>
-                <div class="backtests-table__actions">
+                <NSpace :size="4" align="center" :wrap="false">
+                  <RouterLink v-slot="{ href, navigate }" :to="{ name: 'backtests-detail', params: { id: task.id } }" custom>
+                    <NButton tag="a" :href="href" size="small" quaternary :title="t('common.view')" :aria-label="t('common.view')" @click="navigate">
+                      <template #icon><Eye :size="16" /></template>
+                    </NButton>
+                  </RouterLink>
                   <NButton
                     v-if="task.status === 'draft'"
                     size="small"
-                    type="primary"
+                    quaternary
+                    :title="t('backtests.start')"
+                    :aria-label="t('backtests.start')"
                     :loading="startingTaskId === task.id"
                     :disabled="startingTaskId !== ''"
                     @click="startTask(task)"
                   >
-                    {{ t("backtests.start") }}
-                  </NButton>
-                  <NButton size="small" @click="router.push({ name: 'backtests-detail', params: { id: task.id } })">
-                    {{ t("common.view") }}
+                    <template #icon><Play :size="16" /></template>
                   </NButton>
                   <NButton
                     size="small"
-                    type="error"
                     quaternary
                     :disabled="!canDelete(task)"
                     :title="canDelete(task) ? t('common.delete') : t('backtests.deleteUnavailable')"
+                    :aria-label="t('common.delete')"
                     @click="confirmDelete(task)"
                   >
-                    {{ t("common.delete") }}
+                    <template #icon><Trash2 :size="16" /></template>
                   </NButton>
-                </div>
+                </NSpace>
               </td>
             </tr>
           </tbody>
@@ -90,8 +94,8 @@
 </template>
 
 <script setup lang="ts">
-import { Plus } from "@lucide/vue";
-import { NButton, NRadioButton, NRadioGroup, useDialog, useMessage } from "naive-ui";
+import { Eye, Play, Plus, Trash2 } from "@lucide/vue";
+import { NButton, NRadioButton, NRadioGroup, NSpace, useDialog, useMessage } from "naive-ui";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -330,12 +334,6 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .backtests-table tbody tr:last-child td {
   border-bottom: 0;
-}
-
-.backtests-table__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .backtests-table__name {
