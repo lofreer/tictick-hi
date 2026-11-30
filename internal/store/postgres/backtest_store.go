@@ -49,10 +49,10 @@ func (store *Store) CreateBacktestTask(
 		INSERT INTO backtest_tasks (
 			id, name, exchange, symbol, interval, start_time, end_time,
 			strategy_id, strategy_params, initial_balance, fee_bps,
-			slippage_bps, trigger_mode, request_id, traceparent
+			slippage_bps, trigger_mode, request_id, traceparent, status
 		)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb,
-		        $10::numeric, $11::numeric, $12::numeric, $13, NULLIF($14, ''), NULLIF($15, ''))
+		        $10::numeric, $11::numeric, $12::numeric, $13, NULLIF($14, ''), NULLIF($15, ''), $16)
 		RETURNING `+backtestTaskColumns,
 		id,
 		task.Name,
@@ -69,6 +69,7 @@ func (store *Store) CreateBacktestTask(
 		task.TriggerMode,
 		task.RequestID,
 		task.TraceParent,
+		data.TaskStatusDraft,
 	)
 
 	created, err := scanBacktestTaskRow(row)

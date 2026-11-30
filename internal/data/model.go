@@ -8,6 +8,7 @@ import (
 type TaskStatus string
 
 const (
+	TaskStatusDraft     TaskStatus = "draft"
 	TaskStatusPending   TaskStatus = "pending"
 	TaskStatusRunning   TaskStatus = "running"
 	TaskStatusStopping  TaskStatus = "stopping"

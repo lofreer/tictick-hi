@@ -226,6 +226,21 @@ func (repository *fakeRepository) ListCandles(
 	return result.Candles, nil
 }
 
+func (repository *fakeRepository) StartBacktestTask(_ context.Context, id string) (data.BacktestTask, error) {
+	for index, task := range repository.backtests {
+		if task.ID != id {
+			continue
+		}
+		if task.Status != data.TaskStatusDraft {
+			return data.BacktestTask{}, data.ErrInvalidState
+		}
+		task.Status = data.TaskStatusPending
+		repository.backtests[index] = task
+		return task, nil
+	}
+	return data.BacktestTask{}, data.ErrNotFound
+}
+
 func (repository *fakeRepository) DeleteBacktestTask(context.Context, string) error { return nil }
 
 func (repository *fakeRepository) ListBacktestTasks(context.Context) ([]data.BacktestTask, error) {
@@ -253,7 +268,7 @@ func (repository *fakeRepository) CreateBacktestTask(
 		FeeBps:         request.FeeBps,
 		SlippageBps:    request.SlippageBps,
 		TriggerMode:    request.TriggerMode,
-		Status:         data.TaskStatusPending,
+		Status:         data.TaskStatusDraft,
 		ResultSummary:  map[string]any{},
 		CreatedAt:      now,
 		UpdatedAt:      now,

@@ -57,6 +57,12 @@ func TestIntegrationListOverviewRecentFactsReturnsGlobalFacts(t *testing.T) {
 
 	backtestIntentID := integrationID("si")
 	tradingIntentID := integrationID("si")
+	if _, err := store.StartBacktestTask(ctx, backtest.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running' WHERE id = $1`, backtest.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.SaveBacktestResult(ctx, data.BacktestResult{
 		TaskID: backtest.ID,
 		Intents: []data.StrategyIntent{
@@ -185,6 +191,12 @@ func TestIntegrationListOverviewTrendsReturnsDailyBuckets(t *testing.T) {
 	})
 
 	intentID := integrationID("si_trend")
+	if _, err := store.StartBacktestTask(ctx, backtest.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE backtest_tasks SET status = 'running' WHERE id = $1`, backtest.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.SaveBacktestResult(ctx, data.BacktestResult{
 		TaskID: backtest.ID,
 		Intents: []data.StrategyIntent{

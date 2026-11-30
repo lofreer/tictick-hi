@@ -56,6 +56,16 @@
               <td>{{ formatDate(task.createdAt) }}</td>
               <td>
                 <div class="backtests-table__actions">
+                  <NButton
+                    v-if="task.status === 'draft'"
+                    size="small"
+                    type="primary"
+                    :loading="startingTaskId === task.id"
+                    :disabled="startingTaskId !== ''"
+                    @click="startTask(task)"
+                  >
+                    {{ t("backtests.start") }}
+                  </NButton>
                   <NButton size="small" @click="router.push({ name: 'backtests-detail', params: { id: task.id } })">
                     {{ t("common.view") }}
                   </NButton>
@@ -82,7 +92,7 @@
 <script setup lang="ts">
 import { Plus } from "@lucide/vue";
 import { NButton, NRadioButton, NRadioGroup, useDialog, useMessage } from "naive-ui";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -103,6 +113,10 @@ const { t } = useI18n();
 const tasks = ref<BacktestTask[]>([]);
 const loading = ref(false);
 const error = ref("");
+const startingTaskId = ref("");
+let pollTimer: ReturnType<typeof setInterval> | undefined;
+let taskRevision = 0;
+let polling = false;
 const statusFilter = ref<TaskStatusFilter>(taskStatusFilterFromQuery(route.query.status));
 const statusFilterOptions = computed(() => [
   { label: t("backtests.status.all"), value: "all" },
@@ -114,7 +128,25 @@ const filteredTasks = computed(() => tasks.value.filter((task) => taskMatchesSta
 
 onMounted(() => {
   void loadBacktests();
+  pollTimer = setInterval(refreshActiveTasks, 3000);
 });
+
+onUnmounted(() => clearInterval(pollTimer));
+
+async function refreshActiveTasks() {
+  if (loading.value || polling || !tasks.value.some(({ status }) => status === "pending" || status === "running")) return;
+
+  polling = true;
+  const revision = taskRevision;
+  try {
+    const latest = await backtestsApi.listBacktests();
+    if (revision === taskRevision) tasks.value = latest;
+  } catch {
+    // Keep the last known status during a transient polling failure.
+  } finally {
+    polling = false;
+  }
+}
 
 watch(
   () => route.query.status,
@@ -136,8 +168,25 @@ async function loadBacktests() {
   }
 }
 
+async function startTask(task: BacktestTask) {
+  startingTaskId.value = task.id;
+  try {
+    const queued = await backtestsApi.startBacktest(task.id);
+    taskRevision++;
+    tasks.value = tasks.value.map((row) => row.id === queued.id ? queued : row);
+  } catch (startError) {
+    message.error(t("backtests.startFailed"));
+    if (startError instanceof ApiError && [404, 409].includes(startError.status)) {
+      taskRevision++;
+      await loadBacktests();
+    }
+  } finally {
+    startingTaskId.value = "";
+  }
+}
+
 function canDelete(task: BacktestTask) {
-  return ["pending", "succeeded", "failed", "cancelled"].includes(task.status);
+  return ["draft", "pending", "succeeded", "failed", "cancelled"].includes(task.status);
 }
 
 function confirmDelete(task: BacktestTask) {
@@ -149,6 +198,7 @@ function confirmDelete(task: BacktestTask) {
     onPositiveClick: async () => {
       try {
         await backtestsApi.deleteBacktest(task.id);
+        taskRevision++;
         tasks.value = tasks.value.filter(({ id }) => id !== task.id);
         message.success(t("backtests.deleted"));
       } catch (deleteError) {

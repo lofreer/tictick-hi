@@ -28,6 +28,19 @@ func (server *Server) handleBacktests(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if len(parts) == 4 && parts[3] == "start" {
+		if r.Method != http.MethodPost {
+			writeMethodNotAllowed(w, http.MethodPost)
+			return
+		}
+		task, err := server.repository.StartBacktestTask(r.Context(), parts[2])
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, task)
+		return
+	}
 	if len(parts) == 4 && (parts[3] == "orders" || parts[3] == "intents") {
 		if r.Method != http.MethodGet {
 			writeMethodNotAllowed(w, http.MethodGet)

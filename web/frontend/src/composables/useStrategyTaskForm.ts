@@ -214,7 +214,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
     submitLoading.value = true;
     try {
       if (mode === "backtest") {
-        const created = await backtestsApi.createBacktest({
+        await backtestsApi.createBacktest({
           name: form.name,
           exchange: form.exchange,
           symbol: normalizeSymbolInput(form.symbol),
@@ -229,7 +229,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
           triggerMode: form.triggerMode,
         });
         message.success(t("strategy.backtestCreated"));
-        await router.push({ name: "backtests-detail", params: { id: created.id } });
+        await router.push({ name: "backtests" });
       } else {
         const created = await tradingApi.createTask({
           name: form.name,

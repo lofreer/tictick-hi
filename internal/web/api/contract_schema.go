@@ -332,6 +332,7 @@ func enumSchema(t reflect.Type) map[string]any {
 	switch t {
 	case reflect.TypeOf(data.TaskStatus("")):
 		return map[string]any{"type": "string", "enum": []string{
+			string(data.TaskStatusDraft),
 			string(data.TaskStatusPending),
 			string(data.TaskStatusRunning),
 			string(data.TaskStatusStopping),

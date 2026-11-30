@@ -402,8 +402,22 @@ func TestBacktestRoutes(t *testing.T) {
 	if err := json.NewDecoder(createRecorder.Body).Decode(&created); err != nil {
 		t.Fatal(err)
 	}
-	if created.ID == "" || created.Status != data.TaskStatusPending || created.StrategyID != "ema-cross" {
+	if created.ID == "" || created.Status != data.TaskStatusDraft || created.StrategyID != "ema-cross" {
 		t.Fatalf("unexpected created backtest: %#v", created)
+	}
+
+	startPath := "/api/backtests/" + created.ID + "/start"
+	startRecorder := serveAuthenticated(server, cookie, http.MethodPost, startPath, "")
+	if startRecorder.Code != http.StatusOK {
+		t.Fatalf("start status = %d body = %s", startRecorder.Code, startRecorder.Body.String())
+	}
+	var queued data.BacktestTask
+	if err := json.NewDecoder(startRecorder.Body).Decode(&queued); err != nil || queued.Status != data.TaskStatusPending {
+		t.Fatalf("expected queued task, got %#v, error %v", queued, err)
+	}
+	repeated := serveAuthenticated(server, cookie, http.MethodPost, startPath, "")
+	if repeated.Code != http.StatusConflict {
+		t.Fatalf("repeated start status = %d body = %s", repeated.Code, repeated.Body.String())
 	}
 
 	listRecorder := serveAuthenticated(server, cookie, http.MethodGet, "/api/backtests", "")

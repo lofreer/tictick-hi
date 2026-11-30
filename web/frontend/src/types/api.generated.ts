@@ -71,6 +71,6 @@ export type StrategyIntent = { createdAt: string; id: string; idempotencyKey: st
 export type StrategyOption = { label: string; value: string; };
 export type StrategyParamSpec = { default?: unknown; description?: string; key: string; label: string; max?: number; min?: number; options?: StrategyOption[]; required: boolean; step?: number; type: string; };
 export type SystemHealth = { checkedAt: string; database: string; services: ServiceHealth[]; status: string; };
-export type TaskStatus = "pending" | "running" | "stopping" | "paused" | "succeeded" | "failed" | "cancelled";
+export type TaskStatus = "draft" | "pending" | "running" | "stopping" | "paused" | "succeeded" | "failed" | "cancelled";
 export type TradingTask = { accountId: string; attemptCount: number; createdAt: string; exchange: string; finishedAt?: string; heartbeatAt?: string; id: string; intentPolicy: Record<string, unknown>; interval: string; lastError?: string; lockedBy?: string; lockedUntil?: string; name: string; requestId?: string; startedAt?: string; status: TaskStatus; strategyId: string; strategyParams: Record<string, unknown>; symbol: string; traceparent?: string; type: string; updatedAt: string; };
 export type UpdateOperatorRole = { role: string; };

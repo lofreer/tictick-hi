@@ -27,7 +27,7 @@ func (store *Store) DeleteBacktestTask(ctx context.Context, id string) error {
 		return fmt.Errorf("lock backtest for deletion: %w", err)
 	}
 	switch status {
-	case data.TaskStatusPending, data.TaskStatusSucceeded, data.TaskStatusFailed, data.TaskStatusCancelled:
+	case data.TaskStatusDraft, data.TaskStatusPending, data.TaskStatusSucceeded, data.TaskStatusFailed, data.TaskStatusCancelled:
 	default:
 		return fmt.Errorf("backtest cannot be deleted in status %s: %w", status, data.ErrInvalidState)
 	}
