@@ -9,6 +9,22 @@ import (
 )
 
 func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (data.CandleResult, error) {
+	if query.To != nil {
+		// Candle queries use an inclusive open time. A backtest end is a cutoff
+		// for completed candles, so the bucket containing it must be excluded.
+		open, _, err := data.CandleWindowAt(query.Interval, *query.To)
+		if err != nil {
+			return data.CandleResult{}, err
+		}
+		lastOpen, _, err := data.CandleWindowAt(query.Interval, open.Add(-time.Nanosecond))
+		if err != nil {
+			return data.CandleResult{}, err
+		}
+		if query.From != nil && lastOpen.Before(*query.From) {
+			return data.CandleResult{}, fmt.Errorf("backtest window has no complete %s candles", query.Interval)
+		}
+		query.To = &lastOpen
+	}
 	if query.Interval != "1m" || query.From == nil || query.To == nil {
 		return runner.repository.GetCandles(ctx, query)
 	}
@@ -21,7 +37,7 @@ func (runner *Runner) loadCandles(ctx context.Context, query data.CandleQuery) (
 	if from.Before(*query.From) {
 		from = from.Add(time.Minute)
 	}
-	last := query.To.UTC().Truncate(time.Minute).Add(-time.Minute)
+	last := *query.To
 	const maxReplayCandles = 365 * 24 * 60
 	if last.Sub(from)/time.Minute >= maxReplayCandles {
 		return data.CandleResult{}, fmt.Errorf("minute replay covers more than %d candles", maxReplayCandles)

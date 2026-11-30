@@ -41,3 +41,27 @@ func TestLoadMinuteReplayStitchesPagesWithoutDuplicatingOrUsingPartialBars(t *te
 		}
 	}
 }
+
+func TestLoadClosedCandlesExcludesBucketAtCutoff(t *testing.T) {
+	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		interval string
+		end      time.Time
+		want     time.Time
+	}{
+		{"1h", start.Add(2*time.Hour + 32*time.Minute), start.Add(time.Hour)},
+		{"1h", start.Add(2 * time.Hour), start.Add(time.Hour)},
+		{"1m", start.Add(2*time.Minute + 32*time.Second), start.Add(time.Minute)},
+		{"1M", start.AddDate(0, 1, 14), start},
+	} {
+		repository := &pagedReplayRepository{}
+		runner := &Runner{repository: repository}
+		_, err := runner.loadCandles(t.Context(), data.CandleQuery{Interval: tc.interval, From: &start, To: &tc.end, Limit: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(repository.pages) != 1 || !repository.pages[0].To.Equal(tc.want) {
+			t.Fatalf("%s cutoff %s: got queries %v, want last open %s", tc.interval, tc.end, repository.pages, tc.want)
+		}
+	}
+}
