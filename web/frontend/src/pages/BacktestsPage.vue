@@ -55,9 +55,21 @@
               <td>{{ resultSummary(task.resultSummary) }}</td>
               <td>{{ formatDate(task.createdAt) }}</td>
               <td>
-                <NButton size="small" @click="router.push({ name: 'backtests-detail', params: { id: task.id } })">
-                  {{ t("common.view") }}
-                </NButton>
+                <div class="backtests-table__actions">
+                  <NButton size="small" @click="router.push({ name: 'backtests-detail', params: { id: task.id } })">
+                    {{ t("common.view") }}
+                  </NButton>
+                  <NButton
+                    size="small"
+                    type="error"
+                    quaternary
+                    :disabled="!canDelete(task)"
+                    :title="canDelete(task) ? t('common.delete') : t('backtests.deleteUnavailable')"
+                    @click="confirmDelete(task)"
+                  >
+                    {{ t("common.delete") }}
+                  </NButton>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -69,7 +81,7 @@
 
 <script setup lang="ts">
 import { Plus } from "@lucide/vue";
-import { NButton, NRadioButton, NRadioGroup } from "naive-ui";
+import { NButton, NRadioButton, NRadioGroup, useDialog, useMessage } from "naive-ui";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -78,10 +90,13 @@ import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { ApiError } from "@/services/api/client";
 import { backtestsApi } from "@/services/api/backtests";
 import type { BacktestTask } from "@/types/app";
 import { taskMatchesStatusFilter, taskStatusFilterFromQuery, taskStatusQueryValue, type TaskStatusFilter } from "./taskStatusFilters";
 
+const dialog = useDialog();
+const message = useMessage();
 const router = useRouter();
 const route = useRoute();
 const { t } = useI18n();
@@ -119,6 +134,34 @@ async function loadBacktests() {
   } finally {
     loading.value = false;
   }
+}
+
+function canDelete(task: BacktestTask) {
+  return ["pending", "succeeded", "failed", "cancelled"].includes(task.status);
+}
+
+function confirmDelete(task: BacktestTask) {
+  dialog.warning({
+    title: t("backtests.deleteTitle"),
+    content: t("backtests.deleteContent", { name: task.name }),
+    positiveText: t("common.delete"),
+    negativeText: t("common.cancel"),
+    onPositiveClick: async () => {
+      try {
+        await backtestsApi.deleteBacktest(task.id);
+        tasks.value = tasks.value.filter(({ id }) => id !== task.id);
+        message.success(t("backtests.deleted"));
+      } catch (deleteError) {
+        if (deleteError instanceof ApiError && [404, 409].includes(deleteError.status)) {
+          message.warning(t(deleteError.status === 409 ? "backtests.deleteUnavailable" : "backtests.deleteMissing"));
+          await loadBacktests();
+          return;
+        }
+        message.error(errorMessage(deleteError, t("backtests.deleteFailed")));
+        return false;
+      }
+    },
+  });
 }
 
 function timeRange(task: BacktestTask) {
@@ -237,6 +280,12 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .backtests-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.backtests-table__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .backtests-table__name {

@@ -14,11 +14,18 @@ func (server *Server) handleBacktests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(parts) == 3 {
-		if r.Method != http.MethodGet {
-			writeMethodNotAllowed(w, http.MethodGet)
-			return
+		switch r.Method {
+		case http.MethodGet:
+			server.getBacktest(w, r, parts[2])
+		case http.MethodDelete:
+			if err := server.repository.DeleteBacktestTask(r.Context(), parts[2]); err != nil {
+				writeStoreError(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			writeMethodNotAllowed(w, http.MethodGet, http.MethodDelete)
 		}
-		server.getBacktest(w, r, parts[2])
 		return
 	}
 	if len(parts) == 4 && (parts[3] == "orders" || parts[3] == "intents") {

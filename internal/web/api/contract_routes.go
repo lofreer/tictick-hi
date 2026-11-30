@@ -256,6 +256,10 @@ func addBacktestContractPaths(paths map[string]apiPathItem) {
 		"backtests", "getBacktest", "Read a backtest task", http.StatusOK, schemaRef("BacktestTask"),
 		withParameters(pathParam("id", "Backtest task id")), withErrors(http.StatusNotFound),
 	))
+	addOperation(paths, "/api/backtests/{id}", http.MethodDelete, operation(
+		"backtests", "deleteBacktest", "Delete a queued or finished backtest and its results", http.StatusNoContent, nil,
+		withCSRF(), withParameters(pathParam("id", "Backtest task id")), withErrors(http.StatusNotFound, http.StatusConflict),
+	))
 	addOperation(paths, "/api/backtests/{id}/orders", http.MethodGet, operation(
 		"backtests", "listBacktestOrders", "List backtest orders", http.StatusOK, arraySchema(schemaRef("BacktestOrder")),
 		withParameters(pathParam("id", "Backtest task id")), withErrors(http.StatusNotFound),

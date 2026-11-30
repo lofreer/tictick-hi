@@ -14,6 +14,10 @@ export const backtestsApi = {
     return apiClient.get<BacktestTask>(`/backtests/${encodeURIComponent(id)}`);
   },
 
+  deleteBacktest(id: string) {
+    return apiClient.delete<void>(`/backtests/${encodeURIComponent(id)}`);
+  },
+
   listOrders(id: string) {
     return apiClient.get<BacktestOrder[]>(`/backtests/${encodeURIComponent(id)}/orders`);
   },

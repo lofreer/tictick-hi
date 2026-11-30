@@ -226,6 +226,8 @@ func (repository *fakeRepository) ListCandles(
 	return result.Candles, nil
 }
 
+func (repository *fakeRepository) DeleteBacktestTask(context.Context, string) error { return nil }
+
 func (repository *fakeRepository) ListBacktestTasks(context.Context) ([]data.BacktestTask, error) {
 	return append([]data.BacktestTask(nil), repository.backtests...), nil
 }

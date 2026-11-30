@@ -32,6 +32,7 @@ type Repository interface {
 	QuarantineMarketCandleInvalidIssues(ctx context.Context, request QuarantineMarketCandleInvalidIssuesRequest) (MarketCandleQuarantineResult, error)
 	ListOverviewRecentFacts(ctx context.Context, query OverviewRecentFactQuery) (OverviewRecentFacts, error)
 	ListOverviewTrends(ctx context.Context, query OverviewTrendQuery) (OverviewTrends, error)
+	DeleteBacktestTask(ctx context.Context, id string) error
 	ListBacktestTasks(ctx context.Context) ([]BacktestTask, error)
 	CreateBacktestTask(ctx context.Context, task CreateBacktestTask) (BacktestTask, error)
 	GetBacktestTask(ctx context.Context, id string) (BacktestTask, error)
