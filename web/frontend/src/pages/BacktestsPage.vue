@@ -15,7 +15,6 @@
 
     <section class="surface backtests-panel">
       <div class="backtests-panel__header">
-        <h2>{{ t("page.backtests.title") }}</h2>
         <NRadioGroup :value="statusFilter" size="small" :aria-label="t('backtests.statusFilter')" @update:value="setStatusFilter">
           <NRadioButton v-for="option in statusFilterOptions" :key="option.value" :value="option.value">
             {{ option.label }}
@@ -27,14 +26,22 @@
       <EmptyState v-else-if="tasks.length === 0" :title="t('backtests.noBacktests')" />
       <EmptyState v-else-if="filteredTasks.length === 0" :title="t('backtests.noBacktestsForFilter')" />
       <div v-else class="backtests-table-wrap">
-        <table class="backtests-table table-pin-left table-pin-left--auto">
+        <table class="backtests-table table-pin-left">
+          <colgroup>
+            <col class="backtests-table__name-col" />
+            <col class="backtests-table__market-col" />
+            <col class="backtests-table__range-col" />
+            <col />
+            <col class="backtests-table__result-col" />
+            <col class="backtests-table__created-col" />
+            <col class="backtests-table__actions-col" />
+          </colgroup>
           <thead>
             <tr>
               <th class="pin-primary">{{ t("backtests.name") }}</th>
-              <th>{{ t("backtests.market") }}</th>
+              <th class="pin-secondary">{{ t("backtests.market") }}</th>
               <th>{{ t("backtests.timeRange") }}</th>
               <th>{{ t("strategy.strategy") }}</th>
-              <th>{{ t("backtests.params") }}</th>
               <th>{{ t("backtests.result") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
               <th>{{ t("research.actions") }}</th>
@@ -42,21 +49,31 @@
           </thead>
           <tbody>
             <tr v-for="task in filteredTasks" :key="task.id">
-              <td class="pin-primary pinned-task">
-                <RouterLink class="backtests-table__name" :to="{ name: 'backtests-detail', params: { id: task.id } }">
+              <td class="pin-primary">
+                <RouterLink class="backtests-table__name" :title="task.name" :to="{ name: 'backtests-detail', params: { id: task.id } }">
                   {{ task.name }}
                 </RouterLink>
                 <StatusBadge :status="task.status" />
               </td>
-              <td>{{ task.exchange }} / {{ task.symbol }} / {{ task.interval }}</td>
-              <td>{{ timeRange(task) }}</td>
-              <td>{{ task.strategyId }}</td>
-              <td>{{ paramSummary(task.strategyParams) }}</td>
+              <td class="pin-secondary">
+                <span class="backtests-table__primary">{{ task.symbol }}</span>
+                <span class="backtests-table__secondary">{{ task.exchange }} · {{ marketInterval(task) }}</span>
+              </td>
+              <td class="backtests-table__time">
+                <span class="backtests-table__primary">{{ formatDate(task.startTime) }}</span>
+                <span class="backtests-table__secondary">{{ formatDate(task.endTime) }}</span>
+              </td>
+              <td>
+                <span class="backtests-table__primary backtests-table__ellipsis" :title="task.strategyId">{{ task.strategyId }}</span>
+                <span v-if="Object.keys(task.strategyParams).length" class="backtests-table__secondary backtests-table__ellipsis" :title="paramSummary(task.strategyParams)">
+                  {{ paramSummary(task.strategyParams) }}
+                </span>
+              </td>
               <td>
                 <span v-if="task.lastError" class="backtests-table__error" :title="task.lastError">{{ task.lastError }}</span>
                 <template v-else>{{ resultSummary(task.resultSummary) }}</template>
               </td>
-              <td>{{ formatDate(task.createdAt) }}</td>
+              <td class="backtests-table__time">{{ formatDate(task.createdAt) }}</td>
               <td>
                 <NSpace :size="4" align="center" :wrap="false">
                   <RouterLink v-slot="{ href, navigate }" :to="{ name: 'backtests-detail', params: { id: task.id } }" custom>
@@ -118,7 +135,7 @@ const dialog = useDialog();
 const message = useMessage();
 const router = useRouter();
 const route = useRoute();
-const { t } = useI18n();
+const { t, d, n } = useI18n();
 const tasks = ref<BacktestTask[]>([]);
 const loading = ref(false);
 const error = ref("");
@@ -234,25 +251,21 @@ function confirmDelete(task: BacktestTask) {
   });
 }
 
-function timeRange(task: BacktestTask) {
-  return `${formatDate(task.startTime)} - ${formatDate(task.endTime)}`;
+function marketInterval(task: BacktestTask) {
+  if (task.triggerMode === "minute_replay" && task.interval !== "1m") {
+    return `${task.interval} → 1m`;
+  }
+  return task.interval;
 }
 
 function paramSummary(params: Record<string, unknown>) {
-  const entries = Object.entries(params);
-  if (entries.length === 0) {
-    return "-";
-  }
-  return entries
-    .slice(0, 4)
-    .map(([key, value]) => `${key}: ${String(value)}`)
-    .join(", ");
+  return Object.entries(params).map(([key, value]) => `${key}: ${String(value)}`).join(" · ");
 }
 
 function resultSummary(summary: Record<string, unknown>) {
   const totalOrders = summary.totalOrders ?? summary.orderCount;
   if (totalOrders !== undefined) {
-    return `${t("backtests.orders")}: ${String(totalOrders)}`;
+    return `${t("backtests.orders")}: ${typeof totalOrders === "number" ? n(totalOrders) : String(totalOrders)}`;
   }
   return "-";
 }
@@ -267,7 +280,10 @@ async function setStatusFilter(value: string) {
 }
 
 function formatDate(value?: string) {
-  return value ? new Date(value).toLocaleString() : "-";
+  return value ? d(new Date(value), {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }) : "—";
 }
 
 function errorMessage(loadError: unknown, fallback: string) {
@@ -286,19 +302,12 @@ function errorMessage(loadError: unknown, fallback: string) {
 .backtests-panel__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--tt-line);
   background: var(--tt-surface-subtle);
-}
-
-.backtests-panel__header h2 {
-  margin: 0;
-  font-size: var(--tt-font-md);
-  line-height: 1.35;
-  font-weight: 640;
 }
 
 .backtests-panel__header :deep(.n-radio-button) {
@@ -312,14 +321,23 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 .backtests-table {
   width: 100%;
-  min-width: 960px;
+  --pin-primary-width: 248px;
+  --pin-secondary-width: 146px;
+  min-width: 1160px;
   border-collapse: separate;
   border-spacing: 0;
 }
 
+.backtests-table__name-col { width: var(--pin-primary-width); }
+.backtests-table__market-col { width: var(--pin-secondary-width); }
+.backtests-table__range-col { width: 178px; }
+.backtests-table__result-col { width: 135px; }
+.backtests-table__created-col { width: 164px; }
+.backtests-table__actions-col { width: 128px; }
+
 .backtests-table th,
 .backtests-table td {
-  padding: 10px 16px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--tt-line-soft);
   font-size: var(--tt-font-sm);
   line-height: 1.5;
@@ -352,19 +370,50 @@ function errorMessage(loadError: unknown, fallback: string) {
   border-bottom: 0;
 }
 
-.backtests-table__error {
+.backtests-table__primary,
+.backtests-table__secondary,
+.backtests-table__ellipsis {
   display: block;
-  max-width: 260px;
+}
+
+.backtests-table__secondary {
+  margin-top: 3px;
+  color: var(--tt-muted);
+  font-size: var(--tt-font-xs);
+}
+
+.backtests-table__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.backtests-table__ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.backtests-table__name,
+.backtests-table__error {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .backtests-table__name {
-  display: inline-flex;
-  max-width: 260px;
-  margin-right: 8px;
-  overflow-wrap: anywhere;
+  margin-bottom: 5px;
   font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .backtests-table {
+    --pin-primary-width: 156px;
+  }
+
+  .backtests-panel__header :deep(.n-radio-button) {
+    min-width: 0;
+  }
 }
 
 .backtests-table__name:hover {
