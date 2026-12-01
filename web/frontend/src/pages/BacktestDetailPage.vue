@@ -92,18 +92,7 @@
               <LoadingState v-if="ordersLoading" />
               <ErrorState v-else-if="ordersError" :title="ordersError" retryable @retry="loadOrders()" />
               <EmptyState v-else-if="orders.length === 0" :title="t('backtests.noOrders')" />
-              <div v-else class="orders-list">
-                <div v-for="order in orders" :key="order.id" class="orders-list__item">
-                  <NTag :type="order.side === 'buy' ? 'success' : 'error'" size="small">
-                    {{ order.side }}
-                  </NTag>
-                  <div>
-                    <strong>{{ trimDecimalZeros(order.price) }}</strong>
-                    <span>{{ formatDate(order.occurredAt) }}</span>
-                  </div>
-                  <NText depth="3">{{ trimDecimalZeros(order.quantity) }} / {{ order.status }}</NText>
-                </div>
-              </div>
+              <BacktestOrdersTable v-else :orders="orders" />
               <NPagination
                 v-if="ordersTotal > factPageSize"
                 class="backtest-fact-pagination"
@@ -120,11 +109,12 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
-import { NAlert, NButton, NDatePicker, NPagination, NSpace, NTabPane, NTabs, NTag, NText } from "naive-ui";
+import { NAlert, NButton, NDatePicker, NPagination, NSpace, NTabPane, NTabs, NTag } from "naive-ui";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
+import BacktestOrdersTable from "@/components/backtests/BacktestOrdersTable.vue";
 import BacktestFailureDetails from "@/components/backtests/BacktestFailureDetails.vue";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
@@ -132,7 +122,7 @@ import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { backtestsApi } from "@/services/api/backtests";
-import { trimDecimalZeros } from "@/utils/trimDecimalZeros";
+import { formatAmount } from "@/utils/formatDecimal";
 import { useBacktestChart } from "@/composables/useBacktestChart";
 import type { BacktestOrder, BacktestTask, StrategyIntent } from "@/types/app";
 
@@ -170,9 +160,9 @@ const summaryRows = computed(() => {
     { label: t("research.startTime"), value: formatDate(task.value.startTime) },
     { label: t("research.endTime"), value: formatDate(task.value.endTime) },
     { label: t("strategy.strategy"), value: task.value.strategyId },
-    { label: t("strategy.initialBalance"), value: trimDecimalZeros(task.value.initialBalance) },
-    { label: t("strategy.feeBps"), value: trimDecimalZeros(task.value.feeBps) },
-    { label: t("strategy.slippageBps"), value: trimDecimalZeros(task.value.slippageBps) },
+    { label: t("strategy.initialBalance"), value: formatAmount(task.value.initialBalance) },
+    { label: t("strategy.feeBps"), value: formatAmount(task.value.feeBps) },
+    { label: t("strategy.slippageBps"), value: formatAmount(task.value.slippageBps) },
     { label: t("strategy.triggerMode"), value: triggerModeLabel(task.value.triggerMode) },
     { label: t("backtests.executionInterval"), value: summaryValue("executionInterval") },
     { label: t("backtests.candleSource"), value: summaryValue("candleSource") },
@@ -180,8 +170,8 @@ const summaryRows = computed(() => {
       { label: t("backtests.filledMinutes"), value: summaryValue("filledMinuteCount") },
       { label: t("backtests.filledExecutionCandles"), value: summaryValue("filledExecutionCandleCount") },
     ] : []),
-    { label: t("backtests.finalEquity"), value: trimDecimalZeros(summaryValue("finalEquity")) },
-    { label: t("backtests.returnPct"), value: trimDecimalZeros(summaryValue("returnPct")) },
+    { label: t("backtests.finalEquity"), value: formatAmount(summaryValue("finalEquity")) },
+    { label: t("backtests.returnPct"), value: formatAmount(summaryValue("returnPct")) },
     { label: t("backtests.totalIntents"), value: summaryValue("totalIntents") },
     { label: t("backtests.totalOrders"), value: summaryValue("totalOrders") },
   ];

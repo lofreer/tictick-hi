@@ -1,4 +1,11 @@
 export const zhCNStrategyMessages: Record<string, string> = {
+    "backtests.orderTime": "成交时间",
+    "backtests.orderSide": "方向",
+    "backtests.orderPrice": "成交价",
+    "backtests.orderQuantity": "数量",
+    "backtests.orderBuy": "买入",
+    "backtests.orderSell": "卖出",
+    "backtests.orderFilled": "已成交",
     "strategy.backtestReady": "回测配置已生成。",
     "strategy.backtestCreated": "回测任务已创建。",
     "strategy.backtestCreateFailed": "创建回测任务失败。",

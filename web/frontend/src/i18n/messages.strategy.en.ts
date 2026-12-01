@@ -1,4 +1,11 @@
 export const enUSStrategyMessages: Record<string, string> = {
+    "backtests.orderTime": "Fill time",
+    "backtests.orderSide": "Side",
+    "backtests.orderPrice": "Fill price",
+    "backtests.orderQuantity": "Quantity",
+    "backtests.orderBuy": "Buy",
+    "backtests.orderSell": "Sell",
+    "backtests.orderFilled": "Filled",
     "strategy.backtestReady": "Backtest configuration generated.",
     "strategy.backtestCreated": "Backtest task created.",
     "strategy.backtestCreateFailed": "Failed to create backtest task.",
