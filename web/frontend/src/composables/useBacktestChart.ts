@@ -5,6 +5,7 @@ import { backtestsApi } from "@/services/api/backtests";
 import { dataApi } from "@/services/api/data";
 import { appColors } from "@/theme/tokens";
 import type { BacktestTask, ChartCandle, ChartMarker } from "@/types/app";
+import { trimDecimalZeros } from "@/utils/trimDecimalZeros";
 import { marketIntervalSeconds } from "@/utils/marketIntervals";
 
 const windowSize = 1000;
@@ -90,7 +91,7 @@ export function useBacktestChart(task: Ref<BacktestTask | null>) {
             position: order.side === "buy" ? "belowBar" : "aboveBar",
             shape: order.side === "buy" ? "arrowUp" : "arrowDown",
             color: order.side === "buy" ? appColors.success : appColors.danger,
-            text: `${order.side} ${order.quantity}`, size: 1.2,
+            text: `${order.side} ${trimDecimalZeros(order.quantity)}`, size: 1.2,
           }];
         });
       } catch {

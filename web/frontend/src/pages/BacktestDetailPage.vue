@@ -98,10 +98,10 @@
                     {{ order.side }}
                   </NTag>
                   <div>
-                    <strong>{{ order.price }}</strong>
+                    <strong>{{ trimDecimalZeros(order.price) }}</strong>
                     <span>{{ formatDate(order.occurredAt) }}</span>
                   </div>
-                  <NText depth="3">{{ order.quantity }} / {{ order.status }}</NText>
+                  <NText depth="3">{{ trimDecimalZeros(order.quantity) }} / {{ order.status }}</NText>
                 </div>
               </div>
               <NPagination
@@ -132,6 +132,7 @@ import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { backtestsApi } from "@/services/api/backtests";
+import { trimDecimalZeros } from "@/utils/trimDecimalZeros";
 import { useBacktestChart } from "@/composables/useBacktestChart";
 import type { BacktestOrder, BacktestTask, StrategyIntent } from "@/types/app";
 
@@ -169,9 +170,9 @@ const summaryRows = computed(() => {
     { label: t("research.startTime"), value: formatDate(task.value.startTime) },
     { label: t("research.endTime"), value: formatDate(task.value.endTime) },
     { label: t("strategy.strategy"), value: task.value.strategyId },
-    { label: t("strategy.initialBalance"), value: task.value.initialBalance },
-    { label: t("strategy.feeBps"), value: task.value.feeBps },
-    { label: t("strategy.slippageBps"), value: task.value.slippageBps },
+    { label: t("strategy.initialBalance"), value: trimDecimalZeros(task.value.initialBalance) },
+    { label: t("strategy.feeBps"), value: trimDecimalZeros(task.value.feeBps) },
+    { label: t("strategy.slippageBps"), value: trimDecimalZeros(task.value.slippageBps) },
     { label: t("strategy.triggerMode"), value: triggerModeLabel(task.value.triggerMode) },
     { label: t("backtests.executionInterval"), value: summaryValue("executionInterval") },
     { label: t("backtests.candleSource"), value: summaryValue("candleSource") },
@@ -179,8 +180,8 @@ const summaryRows = computed(() => {
       { label: t("backtests.filledMinutes"), value: summaryValue("filledMinuteCount") },
       { label: t("backtests.filledExecutionCandles"), value: summaryValue("filledExecutionCandleCount") },
     ] : []),
-    { label: t("backtests.finalEquity"), value: summaryValue("finalEquity") },
-    { label: t("backtests.returnPct"), value: summaryValue("returnPct") },
+    { label: t("backtests.finalEquity"), value: trimDecimalZeros(summaryValue("finalEquity")) },
+    { label: t("backtests.returnPct"), value: trimDecimalZeros(summaryValue("returnPct")) },
     { label: t("backtests.totalIntents"), value: summaryValue("totalIntents") },
     { label: t("backtests.totalOrders"), value: summaryValue("totalOrders") },
   ];
