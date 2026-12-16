@@ -135,3 +135,92 @@ it("uses requested boundaries across sparse pages and keeps late markers attache
   expect(chart.chartMarkers.value.map(m => m.id)).toEqual(["2000", "3005"]);
   wrapper.unmount();
 });
+
+it("switches display intervals at the visible time, keeps task settings and restores the execution interval on reset", async () => {
+  const { chart, list, task, wrapper } = setup(12000);
+  await chart.loadCandles(true);
+  await chart.changeInterval("5m", 6504 * minute);
+  expect(list.mock.calls.at(-1)?.[0]).toMatchObject({ interval: "5m", from: iso(1505), to: iso(6500) });
+  await chart.extendChart(1);
+  expect(list.mock.calls.at(-1)?.[0]).toMatchObject({ interval: "5m", from: iso(6505), to: iso(11500) });
+  expect(task.value.interval).toBe("4h");
+  expect(task.value.triggerMode).toBe("minute_replay");
+  await chart.loadCandles(true);
+  expect(chart.chartInterval.value).toBe("1m");
+  expect(chart.bounds.value?.to).toBe(11999 * minute);
+  wrapper.unmount();
+});
+
+it("ignores a slow period after switching again and handles windows without a full candle", async () => {
+  const { chart, list, wrapper } = setup();
+  let finish!: (bars: ChartCandle[]) => void;
+  list.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  const slow = chart.changeInterval("5m");
+  await chart.changeInterval("1M");
+  expect(chart.bounds.value).toBeNull();
+  expect(chart.candlesLoading.value).toBe(false);
+  await chart.changeInterval("1m");
+  finish([bar(100)]);
+  await slow;
+  expect(chart.candles.value.at(-1)?.time).toBe(2499 * 60);
+  wrapper.unmount();
+});
+
+it("aligns weeks and months to UTC and pages across leap February without truncating the aggregation", async () => {
+  const { chart, list, orders, task, wrapper } = setup();
+  task.value.startTime = "2017-01-02T00:00:00Z";
+  task.value.endTime = "2024-03-12T03:00:00Z";
+  list.mockResolvedValue([]);
+  await chart.changeInterval("1w");
+  expect(chart.bounds.value?.to).toBe(Date.UTC(2024, 2, 4));
+  expect(list.mock.calls.at(-1)?.[0].limit).toBeLessThanOrEqual(142);
+  list.mockResolvedValueOnce([bar(Date.UTC(2024, 1, 1) / minute)]);
+  orders.mockResolvedValueOnce([order(Date.UTC(2024, 1, 29) / minute)]);
+  await chart.changeInterval("1M");
+  expect(list.mock.calls.at(-1)?.[0].limit).toBeLessThanOrEqual(32);
+  expect(chart.bounds.value?.to).toBe(Date.UTC(2024, 1, 1));
+  expect(orders.mock.calls.at(-1)?.[1]?.to).toBe("2024-03-01T00:00:00.000Z");
+  expect(chart.chartMarkers.value[0]?.time).toBe(Date.UTC(2024, 1, 1) / 1000);
+  const from = new Date(chart.bounds.value!.from);
+  from.setUTCMonth(from.getUTCMonth() - 1);
+  await chart.extendChart(-1);
+  expect(list.mock.calls.at(-1)?.[0].to).toBe(from.toISOString());
+  wrapper.unmount();
+});
+
+it("includes later order pages and groups buys and sells separately on a coarser candle", async () => {
+  const { chart, orders, wrapper } = setup();
+  orders.mockImplementation(async (_, page) => page?.offset
+    ? [{ ...order(9), side: "sell" }]
+    : Array.from({ length: page!.limit }, (_, i) => ({ ...order(6), id: String(i) })));
+  await chart.changeInterval("5m");
+  await flushPromises();
+  expect(orders).toHaveBeenCalledTimes(2);
+  expect(chart.chartMarkers.value).toMatchObject([
+    { time: 300, shape: "arrowUp", text: `buy ×${orders.mock.calls[0][1]!.limit}` },
+    { time: 300, shape: "arrowDown", text: "sell 0.10" },
+  ]);
+  wrapper.unmount();
+});
+
+it("warms monthly indicators across the API page limit and skips hidden order requests", async () => {
+  const { chart, list, orders, task, wrapper } = setup();
+  task.value.startTime = "2017-01-01T00:00:00Z";
+  task.value.endTime = "2026-01-01T00:00:00Z";
+  list.mockImplementation(async ({ from, limit }) => {
+    const date = new Date(from!);
+    return Array.from({ length: limit! }, (_, i) => bar(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + i, 1) / minute));
+  });
+  chart.showOrders.value = false;
+  await chart.changeInterval("1M");
+  await flushPromises();
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(chart.candles.value.length).toBeGreaterThanOrEqual(34);
+  expect(chart.candles.value.at(-1)?.time).toBe(Date.UTC(2025, 11, 1) / 1000);
+  expect(orders).not.toHaveBeenCalled();
+  chart.showOrders.value = true;
+  await flushPromises();
+  expect(orders).toHaveBeenCalledTimes(2);
+  expect(chart.chartMarkers.value).toHaveLength(2);
+  wrapper.unmount();
+});

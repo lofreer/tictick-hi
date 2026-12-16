@@ -56,6 +56,13 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ "load-earlier": []; "load-later": [] }>();
+defineExpose({
+  visibleEndMs() {
+    const end = chart?.timeScale().getVisibleLogicalRange()?.to;
+    if (end === undefined || !props.data.length) return;
+    return props.data[Math.min(props.data.length - 1, Math.max(0, Math.floor(end)))].time * 1000;
+  },
+});
 let historyEdge: ReturnType<typeof observeHistoryEdge> | undefined;
 const themeStore = useThemeStore();
 const rootRef = ref<HTMLDivElement | null>(null);
@@ -373,10 +380,12 @@ function resizeChart() {
 
   lastDevicePixelRatio = currentDevicePixelRatio();
   lastSize = { width: nextMeasurement.width, height: nextMeasurement.height };
+  const range = props.latestPaging && !props.live ? chart.timeScale().getVisibleLogicalRange() : null;
   chart.applyOptions(responsiveChartOptions());
   chart.resize(nextMeasurement.width, nextMeasurement.height);
   configurePriceScales();
-  fitChartContent(props.data.length);
+  if (range) chart.timeScale().setVisibleLogicalRange(range);
+  else fitChartContent(props.data.length);
 }
 
 function forceChartRepaint() {

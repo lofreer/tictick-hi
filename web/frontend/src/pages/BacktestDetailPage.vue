@@ -19,41 +19,50 @@
       <NAlert v-if="task.status === 'failed'" type="error" :title="t('backtests.failureReason')">
         <BacktestFailureDetails :error="task.lastError" />
       </NAlert>
-      <div v-if="bounds" class="backtest-chart-navigation">
-        <div class="backtest-chart-navigation__range">
-          <strong>
-            {{ t("backtests.chartInterval", { interval: chartInterval }) }}
+      <div class="backtest-chart-workspace" :class="{ 'backtest-chart-workspace--expanded': chartExpanded }">
+        <div class="backtest-chart-navigation">
+          <div class="backtest-chart-controls">
+            <strong>{{ task.symbol }}</strong>
+            <NSelect class="backtest-chart-period" size="small" :value="chartInterval" :options="intervalOptions"
+              :aria-label="t('backtests.chartInterval')" @update:value="changeInterval($event, chart?.visibleEndMs())" />
+            <ChartIndicatorMenu class="backtest-indicators-button" :settings="settings" />
+            <NCheckbox v-model:checked="showOrders">{{ t("backtests.chartOrders") }}</NCheckbox>
+            <ChartFullscreenButton v-model="chartExpanded" class="backtest-expand-button" />
+          </div>
+          <span v-if="bounds" class="backtest-chart-navigation__range">
+            {{ formatDate(new Date(bounds.from).toISOString()) }} – {{ formatDate(new Date(bounds.to).toISOString()) }}
             <span v-if="paging" role="status"> · {{ t("common.loading") }}…</span>
-          </strong>
-          <span>{{ formatDate(new Date(bounds.from).toISOString()) }} – {{ formatDate(new Date(bounds.to).toISOString()) }}</span>
+          </span>
+          <NSpace v-if="bounds" :size="8" align="center" class="backtest-chart-dates">
+            <NButton v-if="failedDirection" size="small" type="warning" @click="extendChart(failedDirection)">
+              {{ t("research.candlesLoadFailed") }} {{ t("common.retry") }}
+            </NButton>
+            <NDatePicker :value="bounds.to" type="datetime" size="small" :disabled="candlesLoading"
+              :aria-label="t('backtests.chartJump')" @update:value="jumpChart" />
+            <NButton size="small" :disabled="candlesLoading || bounds.from <= bounds.earliest" @click="moveChart(-1)">{{ t("backtests.chartOlder") }}</NButton>
+            <NButton size="small" :disabled="candlesLoading || bounds.to >= bounds.latest" @click="moveChart(1)">{{ t("backtests.chartNewer") }}</NButton>
+          </NSpace>
         </div>
-        <NSpace :size="8" align="center">
-          <NButton v-if="failedDirection" size="small" type="warning" @click="extendChart(failedDirection)">
-            {{ t("research.candlesLoadFailed") }} {{ t("common.retry") }}
-          </NButton>
-          <NDatePicker :value="bounds.to" type="datetime" size="small" :disabled="candlesLoading"
-            :aria-label="t('backtests.chartJump')" @update:value="jumpChart" />
-          <NButton size="small" :disabled="candlesLoading || bounds.from <= bounds.earliest" @click="moveChart(-1)">{{ t("backtests.chartOlder") }}</NButton>
-          <NButton size="small" :disabled="candlesLoading || bounds.to >= bounds.latest" @click="moveChart(1)">{{ t("backtests.chartNewer") }}</NButton>
-        </NSpace>
+        <NAlert v-if="showOrders && markerError" type="warning">{{ t("backtests.ordersLoadFailed") }}</NAlert>
+        <section class="surface kline-chart-frame backtest-chart-panel">
+          <div class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed">
+            <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles()" />
+            <LoadingState v-else-if="candlesLoading" />
+            <TradingViewChart
+              v-else ref="chart"
+              :data="candles"
+              :markers="chartMarkers"
+              :indicators="indicators"
+              :fill-viewport="chartExpanded"
+              :empty-title="t('backtests.chartEmpty')"
+              history-paging
+              latest-paging
+              @load-earlier="extendChart(-1)"
+              @load-later="extendChart(1)"
+            />
+          </div>
+        </section>
       </div>
-      <NAlert v-if="markerError" type="warning">{{ t("backtests.ordersLoadFailed") }}</NAlert>
-      <section class="surface kline-chart-frame backtest-chart-panel">
-        <div class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed">
-          <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles()" />
-          <LoadingState v-else-if="candlesLoading" />
-          <TradingViewChart
-            v-else
-            :data="candles"
-            :markers="chartMarkers"
-            :empty-title="t('backtests.chartEmpty')"
-            history-paging
-            latest-paging
-            @load-earlier="extendChart(-1)"
-            @load-later="extendChart(1)"
-          />
-        </div>
-      </section>
 
       <div class="backtest-detail-lower-grid">
         <section class="surface backtest-side-section backtest-summary-panel">
@@ -124,13 +133,17 @@
 
 <script setup lang="ts">
 import { ArrowLeft } from "@lucide/vue";
-import { NAlert, NButton, NDatePicker, NPagination, NSpace, NTabPane, NTabs, NTag } from "naive-ui";
+import { NAlert, NButton, NCheckbox, NDatePicker, NPagination, NSelect, NSpace, NTabPane, NTabs, NTag } from "naive-ui";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
 import BacktestOrdersTable from "@/components/backtests/BacktestOrdersTable.vue";
 import BacktestFailureDetails from "@/components/backtests/BacktestFailureDetails.vue";
+import ChartFullscreenButton from "@/components/chart/ChartFullscreenButton.vue";
+import ChartIndicatorMenu from "@/components/chart/ChartIndicatorMenu.vue";
+import { useChartIndicators } from "@/components/chart/useChartIndicators";
+import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -162,7 +175,9 @@ const subtitle = computed(() => {
   if (!task.value) {
     return "";
   }
-  return `${task.value.exchange} / ${task.value.symbol} / ${task.value.interval}`;
+  const { exchange, symbol, interval, triggerMode } = task.value;
+  const execution = triggerMode === "minute_replay" ? "1m" : interval;
+  return `${exchange} / ${symbol} · ${t("backtests.strategyInterval")} ${interval} · ${t("backtests.executionInterval")} ${execution}`;
 });
 const summaryRows = computed(() => {
   if (!task.value) {
@@ -203,8 +218,12 @@ const paramRows = computed(() => {
 });
 const {
   bounds, candles, candlesError, candlesLoading, chartInterval, chartMarkers, markerError, paging, failedDirection,
-  extendChart, jumpChart, loadCandles, moveChart,
+  showOrders, changeInterval, extendChart, jumpChart, loadCandles, moveChart,
 } = useBacktestChart(task);
+const chart = ref<InstanceType<typeof TradingViewChart> | null>(null);
+const chartExpanded = ref(false);
+const { settings, indicators } = useChartIndicators(chartInterval);
+const intervalOptions = computed(() => RESEARCH_MARKET_INTERVALS.map(value => ({ value, label: t(`research.interval.${value}`) })));
 const factPageSize = 50;
 const activeTab = ref("parameters");
 const intentPage = ref(1);
@@ -312,24 +331,6 @@ function errorMessage(loadError: unknown, fallback: string) {
 </script>
 
 <style scoped>
-.backtest-chart-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.backtest-chart-navigation__range {
-  display: grid;
-  gap: 2px;
-}
-
-.backtest-chart-navigation__range span {
-  font-size: var(--tt-font-xs);
-  color: var(--tt-muted);
-}
-
 .backtest-fact-pagination {
   margin-top: 12px;
 }

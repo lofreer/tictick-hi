@@ -79,3 +79,103 @@
     grid-column: auto;
   }
 }
+
+.backtest-chart-workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--tt-surface);
+  border-radius: var(--tt-radius-lg);
+}
+
+.backtest-chart-navigation,
+.backtest-chart-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.backtest-chart-navigation {
+  padding: 9px 12px;
+  border: 1px solid var(--tt-line);
+  border-bottom: 0;
+  border-radius: var(--tt-radius-lg) var(--tt-radius-lg) 0 0;
+  background: var(--tt-surface-raised);
+}
+
+.backtest-chart-controls strong {
+  font-size: 13px;
+  margin-right: 4px;
+}
+
+.backtest-chart-controls .backtest-chart-period {
+  width: 96px;
+}
+
+.backtest-chart-navigation__range {
+  color: var(--tt-muted);
+  font-size: var(--tt-font-xs);
+}
+
+.backtest-chart-dates {
+  margin-left: auto;
+}
+
+.backtest-chart-workspace .backtest-chart-panel {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  background: var(--tt-chart-bg);
+}
+
+body:has(.backtest-chart-workspace--expanded) {
+  overflow: hidden;
+}
+
+.backtest-chart-workspace--expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 101;
+  border-radius: 0;
+}
+
+.backtest-chart-workspace--expanded .backtest-chart-panel {
+  flex: 1 1 auto;
+  block-size: auto;
+  max-block-size: none;
+  border-radius: 0;
+}
+
+.backtest-chart-workspace--expanded .backtest-chart-viewport {
+  block-size: 100%;
+  max-block-size: 100%;
+}
+
+@media (max-width: 760px) {
+  .backtest-chart-navigation {
+    padding: 8px;
+  }
+
+  .backtest-chart-controls {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .backtest-chart-controls strong {
+    display: none;
+  }
+
+  .backtest-chart-controls .backtest-expand-button {
+    margin-left: auto;
+  }
+
+  .backtest-chart-dates {
+    margin-left: 0;
+  }
+
+  .backtest-chart-viewport .trading-chart__readout,
+  .backtest-chart-viewport .trading-chart__pane-readout {
+    max-width: calc(100% - 104px);
+  }
+}

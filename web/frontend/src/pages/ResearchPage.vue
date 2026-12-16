@@ -47,24 +47,7 @@
                 :options="intervalOptions"
                 size="small"
               />
-              <NPopover trigger="click" placement="bottom-start">
-                <template #trigger>
-                  <NButton class="research-indicators-button" size="small" secondary>{{ t("research.indicators") }}</NButton>
-                </template>
-                <div class="research-indicator-settings">
-                  <template v-for="average in movingAverages" :key="average.key">
-                    <NCheckbox v-model:checked="average.enabled">MA {{ average.period ?? average.defaultPeriod }}</NCheckbox>
-                    <NInputNumber v-model:value="average.period" :min="2" :max="200" :precision="0" size="small"
-                      :disabled="!average.enabled" :input-props="{ 'aria-label': `MA ${average.defaultPeriod}` }" />
-                  </template>
-                  <NCheckbox v-model:checked="showHighLow" class="research-high-low-option">{{ t("research.highLow") }}</NCheckbox>
-                  <NCheckbox v-model:checked="showMACD">MACD</NCheckbox>
-                  <span>{{ defaultMACDPeriods.fast }} / {{ defaultMACDPeriods.slow }} / {{ defaultMACDPeriods.signal }}</span>
-                  <NCheckbox v-model:checked="showRSI">RSI</NCheckbox>
-                  <NInputNumber v-model:value="rsiPeriod" :min="2" :max="200" :precision="0" size="small"
-                    :disabled="!showRSI" :input-props="{ 'aria-label': 'RSI' }" />
-                </div>
-              </NPopover>
+              <ChartIndicatorMenu class="research-indicators-button" :settings="settings" />
             </div>
             <NSpace class="research-toolbar-actions" align="center" :size="8" :wrap="false">
               <RouterLink :to="{ name: 'data' }">{{ t("marketData.title") }}</RouterLink>
@@ -138,21 +121,7 @@
                   </div>
                 </div>
               </NPopover>
-              <NButton
-                class="research-expand-button"
-                circle
-                secondary
-                size="small"
-                :aria-label="expandChartLabel"
-                :aria-pressed="chartExpanded"
-                :title="expandChartLabel"
-                @click="chartExpanded = !chartExpanded"
-              >
-                <template #icon>
-                  <Minimize2 v-if="chartExpanded" :size="15" />
-                  <Maximize2 v-else :size="15" />
-                </template>
-              </NButton>
+              <ChartFullscreenButton v-model="chartExpanded" class="research-expand-button" />
             </NSpace>
           </div>
         </div>
@@ -176,11 +145,9 @@
 </template>
 
 <script setup lang="ts">
-import { Info, Maximize2, Minimize2, RefreshCw } from "@lucide/vue";
+import { Info, RefreshCw } from "@lucide/vue";
 import {
   NButton,
-  NCheckbox,
-  NInputNumber,
   NPopover,
   NSpace,
   NSelect,
@@ -189,12 +156,14 @@ import {
   type SelectOption,
   type TagProps,
 } from "naive-ui";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { RESEARCH_MARKET_INTERVALS } from "@/utils/marketIntervals";
 import TradingViewChart from "@/components/chart/TradingViewChart.vue";
-import { defaultMACDPeriods, movingAveragePresets } from "@/components/chart/researchIndicators";
+import ChartIndicatorMenu from "@/components/chart/ChartIndicatorMenu.vue";
+import ChartFullscreenButton from "@/components/chart/ChartFullscreenButton.vue";
+import { useChartIndicators } from "@/components/chart/useChartIndicators";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import MarketSymbolAutoComplete from "@/components/market/MarketSymbolAutoComplete.vue";
@@ -212,12 +181,6 @@ import "./klineChartLayout.css";
 
 const { t, te } = useI18n();
 const chartExpanded = ref(false);
-const expandChartLabel = computed(() => t(chartExpanded.value ? "research.exitChartFullscreen" : "research.chartFullscreen"));
-function exitChartFullscreen(event: KeyboardEvent) {
-  if (event.key === "Escape" && !event.defaultPrevented) chartExpanded.value = false;
-}
-onMounted(() => window.addEventListener("keydown", exitChartFullscreen));
-onUnmounted(() => window.removeEventListener("keydown", exitChartFullscreen));
 const chartGapRepairResult = ref<DataSyncGapRepairResult | null>(null);
 const {
   canRepairGap,
@@ -244,24 +207,7 @@ const {
   tasks,
   viewTaskGaps,
 } = useResearchWorkspace();
-const movingAverages = ref(movingAveragePresets.map(({ key, period }) => ({
-  key,
-  defaultPeriod: period,
-  period: period as number | null,
-  enabled: true,
-})));
-const showHighLow = ref(false);
-const showMACD = ref(true);
-const showRSI = ref(false);
-const rsiPeriod = ref<number | null>(14);
-const indicators = computed(() => ({
-  interval: interval.value,
-  previewLast: followsLatest.value,
-  ...Object.fromEntries(movingAverages.value.map(({ key, enabled, period }) => [key, enabled ? period : null])),
-  highLow: showHighLow.value,
-  macd: showMACD.value ? defaultMACDPeriods : null,
-  rsi: showRSI.value ? rsiPeriod.value : null,
-}));
+const { settings, indicators } = useChartIndicators(interval, followsLatest);
 const { startRepairTaskPolling } = useResearchRepairTaskPolling(loadRepairTaskSnapshots);
 const exchangeOptions = computed<SelectOption[]>(() => [
   { label: "Binance", value: "binance" },
@@ -373,15 +319,3 @@ function formatWindowTime(value: string) {
   return value.replace("T", " ").replace(/(?:\.\d+)?Z$/, " UTC");
 }
 </script>
-
-<style scoped>
-.research-indicator-settings {
-  display: grid;
-  grid-template-columns: max-content 92px;
-  align-items: center;
-  gap: 8px 12px;
-}
-.research-high-low-option {
-  grid-column: 1 / -1;
-}
-</style>
