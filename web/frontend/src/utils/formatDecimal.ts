@@ -17,3 +17,22 @@ export function formatQuantity(value: string): string {
   const [, whole, fraction = ""] = parts;
   return `${whole}.${fraction.replace(/0+$/, "").padEnd(2, "0")}`;
 }
+
+export function groupedAmount(value: unknown): string {
+  const decimal = String(value);
+  if (!/^-?\d+(?:\.\d+)?$/.test(decimal)) return "—";
+  const [whole, cents] = formatAmount(decimal).split(".");
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents}`;
+}
+
+// Subtract at the precision of the inputs, rounding only the resulting amount.
+export function netProfit(finalEquity: unknown, initialBalance: string): string {
+  const inputs = [String(finalEquity), initialBalance];
+  if (!inputs.every(value => /^-?\d+(?:\.\d+)?$/.test(value))) return "—";
+  const parts = inputs.map(value => value.split("."));
+  const scale = Math.max(2, ...parts.map(([, fraction]) => fraction?.length ?? 0));
+  const [end, start] = parts.map(([whole, fraction = ""]) => BigInt(whole + fraction.padEnd(scale, "0")));
+  const difference = end - start;
+  const digits = difference.toString().replace("-", "").padStart(scale + 1, "0");
+  return groupedAmount(`${difference < 0n ? "-" : ""}${digits.slice(0, -scale)}.${digits.slice(-scale)}`);
+}

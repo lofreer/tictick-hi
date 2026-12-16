@@ -178,7 +178,7 @@ async function detailPages(cdp) {
       detailLayout: {
         chartPanel: ".backtest-chart-panel",
         chartViewport: ".backtest-chart-viewport",
-        lowerGrid: ".backtest-detail-lower-grid",
+        lowerGrid: ".backtest-results",
         summary: ".backtest-summary-panel",
         tabs: ".backtest-detail-tabs",
       },
@@ -512,7 +512,7 @@ function assertPageLayout(viewport, theme, locale, page, sample) {
     }
   }
   if (page.chart) assertResearchChartSmoke(label, sample, viewport.metrics);
-  if (page.detailLayout) assertDetailLayoutSmoke(label, sample, viewport.metrics);
+  if (page.detailLayout) assertDetailLayoutSmoke(label, sample, viewport.metrics, page.label.startsWith("backtest-detail"));
 }
 
 function assertLocale(label, locale, sample) {
@@ -836,7 +836,7 @@ function assertConfiguredGutter(label, name, actual, expected, context) {
   }
 }
 
-function assertDetailLayoutSmoke(label, sample, viewport) {
+function assertDetailLayoutSmoke(label, sample, viewport, isBacktest) {
   if (!sample.detail) throw new Error(`${label} missing detail layout sample`);
   for (const [name, node] of [
     ["detailChartPanel", sample.detail.chartPanel],
@@ -875,7 +875,13 @@ function assertDetailLayoutSmoke(label, sample, viewport) {
       })}`,
     );
   }
-  if (viewport.width > 980) {
+  if (isBacktest) {
+    const { lowerGrid, summary, tabs } = sample.detail;
+    if (summary.bottom > tabs.top || Math.abs(summary.rectWidth - lowerGrid.rectWidth) > widthTolerance + 2 ||
+        Math.abs(tabs.rectWidth - lowerGrid.rectWidth) > widthTolerance + 2) {
+      throw new Error(`${label} backtest summary and tabs must stack at full width: ${JSON.stringify(sample.detail)}`);
+    }
+  } else if (viewport.width > 980) {
     if (sample.detail.summary.rectWidth >= sample.detail.tabs.rectWidth) {
       throw new Error(
         `${label} detail summary must be narrower than tab list: ${JSON.stringify({

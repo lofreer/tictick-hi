@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import resultsSource from "@/components/backtests/BacktestResults.vue?raw";
+import settingsSource from "@/components/backtests/BacktestSettings.vue?raw";
 import backtestSource from "./BacktestDetailPage.vue?raw";
 import tradingSource from "./TradingDetailPage.vue?raw";
 
@@ -58,12 +60,13 @@ describe("strategy detail page layout contract", () => {
     expect(styles).toContain("grid-template-columns: 1fr;");
   });
 
-  it("keeps backtest detail chart above summary and tabbed lists", () => {
+  it("puts a full-width backtest result summary and records below the chart", () => {
     const chartIndex = backtestSource.indexOf('class="surface kline-chart-frame backtest-chart-panel"');
-    const gridIndex = backtestSource.indexOf('class="backtest-detail-lower-grid"');
-    const summaryIndex = backtestSource.indexOf('class="surface backtest-side-section backtest-summary-panel"');
-    const tabsIndex = backtestSource.indexOf('class="surface backtest-side-section backtest-detail-tabs"');
-    const styles = styleBlock(backtestSource);
+    const resultsIndex = backtestSource.indexOf('<BacktestResults :key="task.id" :task="task"');
+    const summaryIndex = resultsSource.indexOf('class="backtest-summary-panel"');
+    const metricsIndex = resultsSource.indexOf('class="result-metrics"');
+    const tabsIndex = resultsSource.indexOf('class="backtest-detail-tabs"');
+    const styles = styleBlock(resultsSource);
     const frameStyle = cssBlock(klineChartStyles, ".kline-chart-frame");
     const frameViewportStyle = cssBlock(klineChartStyles, ".kline-chart-frame__viewport");
 
@@ -73,13 +76,15 @@ describe("strategy detail page layout contract", () => {
     expect(chartIndex).toBeGreaterThan(-1);
     expect(backtestSource).toContain('class="surface kline-chart-frame backtest-chart-panel"');
     expect(backtestSource).toContain('class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed"');
-    expect(gridIndex).toBeGreaterThan(chartIndex);
-    expect(summaryIndex).toBeGreaterThan(gridIndex);
-    expect(tabsIndex).toBeGreaterThan(summaryIndex);
-    expect(backtestSource).toContain('<NTabs v-model:value="activeTab" type="segment" animated');
-    expect(backtestSource).toContain('<NTabPane name="parameters"');
-    expect(backtestSource).toContain('<NTabPane name="intents"');
-    expect(backtestSource).toContain('<NTabPane name="orders"');
+    expect(resultsIndex).toBeGreaterThan(chartIndex);
+    expect(summaryIndex).toBeGreaterThan(-1);
+    expect(metricsIndex).toBeGreaterThan(summaryIndex);
+    expect(tabsIndex).toBeGreaterThan(metricsIndex);
+    expect(resultsSource).toContain('v-model:value="activeTab" type="line"');
+    expect(resultsSource).toContain('display-directive="show:lazy"');
+    expect(resultsSource).toContain('<NTabPane name="settings"');
+    expect(resultsSource).toContain("<BacktestSettings");
+    expect(resultsSource).toContain("<BacktestFactsTable");
     expect(backtestSource).not.toContain('v-else-if="task" class="workspace-grid"');
     expect(backtestSource).not.toContain('class="side-panel"');
     expect(backtestSource).not.toContain('class="surface chart-panel backtest-chart-panel"');
@@ -95,16 +100,16 @@ describe("strategy detail page layout contract", () => {
     expect(frameStyle).toContain("var(--kline-chart-padding-left)");
     expect(detailChartStyles).toContain(".backtest-chart-viewport");
     expect(frameViewportStyle).toContain("height: var(--kline-chart-plot-height);");
-    expect(styles).toContain(".backtest-detail-lower-grid");
-    expect(styles).toContain("grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);");
-    expect(styles).toContain("align-items: start;");
-    expect(styles).toContain(".backtest-detail-tabs");
-    expect(styles).toContain("min-height: 380px;");
-    expect(styles).toContain("align-self: stretch;");
+    expect(styleBlock(backtestSource)).not.toContain(".backtest-detail-lower-grid");
+    expect(styles).toContain("container-type: inline-size;");
+    expect(styles).toContain("grid-template-columns: repeat(4, minmax(0, 1fr));");
+    expect(styles).toContain("@container (max-width: 640px)");
+    expect(styles).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(styles).not.toContain("min-height: 380px;");
     expect(klineChartStyles).toContain("@media (max-width: 980px)");
     expect(klineChartStyles).toContain("@media (max-width: 760px)");
     expect(klineChartStyles).toContain("--kline-chart-plot-height: 580px;");
-    expect(styles).toContain("grid-template-columns: 1fr;");
+    expect(styleBlock(settingsSource)).toContain("grid-template-columns: 1fr;");
   });
 });
 

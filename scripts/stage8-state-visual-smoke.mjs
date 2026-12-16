@@ -105,7 +105,7 @@ const stateCases = [
     chartViewport: ".backtest-chart-viewport",
     detailLayout: {
       chartPanel: ".backtest-chart-panel",
-      lowerGrid: ".backtest-detail-lower-grid",
+      lowerGrid: ".backtest-results",
       summary: ".backtest-summary-panel",
       tabs: ".backtest-detail-tabs",
     },
@@ -119,7 +119,7 @@ const stateCases = [
     chartViewport: ".backtest-chart-viewport",
     detailLayout: {
       chartPanel: ".backtest-chart-panel",
-      lowerGrid: ".backtest-detail-lower-grid",
+      lowerGrid: ".backtest-results",
       summary: ".backtest-summary-panel",
       tabs: ".backtest-detail-tabs",
     },
@@ -569,10 +569,10 @@ function assertStateLayout(viewport, theme, locale, stateCase, sample) {
       throw new Error(`${label} chart state viewport is too short: ${JSON.stringify(sample.chartViewport)}`);
     }
   }
-  if (sample.detail) assertDetailStateLayout(label, sample, viewport.metrics);
+  if (sample.detail) assertDetailStateLayout(label, sample, viewport.metrics, stateCase.label.startsWith("backtest-detail"));
 }
 
-function assertDetailStateLayout(label, sample, viewport) {
+function assertDetailStateLayout(label, sample, viewport, isBacktest) {
   for (const [name, node] of [
     ["detailChartPanel", sample.detail.chartPanel],
     ["detailLowerGrid", sample.detail.lowerGrid],
@@ -585,7 +585,13 @@ function assertDetailStateLayout(label, sample, viewport) {
   if (sample.detail.lowerGrid.top <= sample.detail.chartPanel.bottom) {
     throw new Error(`${label} detail lower grid must stay below chart: ${JSON.stringify(sample.detail)}`);
   }
-  if (viewport.width > 980 && sample.detail.summary.rectWidth >= sample.detail.tabs.rectWidth) {
+  if (isBacktest) {
+    const { lowerGrid, summary, tabs } = sample.detail;
+    if (summary.bottom > tabs.top || Math.abs(summary.rectWidth - lowerGrid.rectWidth) > widthTolerance + 2 ||
+        Math.abs(tabs.rectWidth - lowerGrid.rectWidth) > widthTolerance + 2) {
+      throw new Error(`${label} backtest summary and tabs must stack at full width: ${JSON.stringify(sample.detail)}`);
+    }
+  } else if (viewport.width > 980 && sample.detail.summary.rectWidth >= sample.detail.tabs.rectWidth) {
     throw new Error(`${label} detail summary must remain narrower than tab list: ${JSON.stringify(sample.detail)}`);
   }
 }
