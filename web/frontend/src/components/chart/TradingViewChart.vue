@@ -135,6 +135,7 @@ onMounted(() => {
   syncData();
   if (props.historyPaging) {
     historyEdge = observeHistoryEdge(chart, rootRef.value, () => emit("load-earlier"), props.latestPaging ? {
+      live: Boolean(props.live),
       lastIndex: () => props.data.length - 1,
       load: () => emit("load-later"),
     } : undefined);
@@ -159,9 +160,14 @@ onBeforeUnmount(() => {
   volumeSeries = null;
   markerPlugin = null;
 });
-watch(() => props.data, (_, previous) => syncData(previous), { deep: true });
+watch(() => props.data, (_, previous) => {
+  if (historyEdge) historyEdge.syncWhenIdle(() => syncData(previous));
+  else syncData(previous);
+}, { deep: true });
 watch(() => props.indicators, syncIndicators, { deep: true });
-watch(() => props.markers, syncMarkers, { deep: true });
+watch(() => props.markers, () => {
+  if (!historyEdge?.syncPending) syncMarkers();
+}, { deep: true });
 
 watch(
   () => themeStore.mode,
@@ -190,7 +196,7 @@ function syncData(previous?: ChartCandle[]) {
   series?.setData(candleData);
   volumeSeries?.setData(volumeData);
   syncIndicators();
-  const updated = range && previous ? liveChartRange(range, previous, props.data) : null;
+  const updated = range && previous ? liveChartRange(range, previous, props.data, Boolean(props.live)) : null;
   if (updated) timeScale?.setVisibleLogicalRange(updated);
   else fitChartContent(candleData.length);
 }

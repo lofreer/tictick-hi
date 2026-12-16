@@ -21,10 +21,16 @@
       </NAlert>
       <div v-if="bounds" class="backtest-chart-navigation">
         <div class="backtest-chart-navigation__range">
-          <strong>{{ t("backtests.chartInterval", { interval: chartInterval }) }}</strong>
+          <strong>
+            {{ t("backtests.chartInterval", { interval: chartInterval }) }}
+            <span v-if="paging" role="status"> · {{ t("common.loading") }}…</span>
+          </strong>
           <span>{{ formatDate(new Date(bounds.from).toISOString()) }} – {{ formatDate(new Date(bounds.to).toISOString()) }}</span>
         </div>
         <NSpace :size="8" align="center">
+          <NButton v-if="failedDirection" size="small" type="warning" @click="extendChart(failedDirection)">
+            {{ t("research.candlesLoadFailed") }} {{ t("common.retry") }}
+          </NButton>
           <NDatePicker :value="bounds.to" type="datetime" size="small" :disabled="candlesLoading"
             :aria-label="t('backtests.chartJump')" @update:value="jumpChart" />
           <NButton size="small" :disabled="candlesLoading || bounds.from <= bounds.earliest" @click="moveChart(-1)">{{ t("backtests.chartOlder") }}</NButton>
@@ -36,7 +42,16 @@
         <div class="kline-chart-frame__viewport backtest-chart-viewport" data-chart-viewport="fixed">
           <ErrorState v-if="candlesError" :title="candlesError" retryable @retry="loadCandles()" />
           <LoadingState v-else-if="candlesLoading" />
-          <TradingViewChart v-else :data="candles" :markers="chartMarkers" :empty-title="t('backtests.chartEmpty')" />
+          <TradingViewChart
+            v-else
+            :data="candles"
+            :markers="chartMarkers"
+            :empty-title="t('backtests.chartEmpty')"
+            history-paging
+            latest-paging
+            @load-earlier="extendChart(-1)"
+            @load-later="extendChart(1)"
+          />
         </div>
       </section>
 
@@ -186,7 +201,10 @@ const paramRows = computed(() => {
   }));
   return rows.length > 0 ? rows : [{ label: "-", value: "-" }];
 });
-const { bounds, candles, candlesError, candlesLoading, chartInterval, chartMarkers, markerError, jumpChart, loadCandles, moveChart } = useBacktestChart(task);
+const {
+  bounds, candles, candlesError, candlesLoading, chartInterval, chartMarkers, markerError, paging, failedDirection,
+  extendChart, jumpChart, loadCandles, moveChart,
+} = useBacktestChart(task);
 const factPageSize = 50;
 const activeTab = ref("parameters");
 const intentPage = ref(1);

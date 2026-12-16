@@ -17,3 +17,11 @@ it("keeps the same historical candles visible when the oldest candle leaves the 
     from: 1, to: 2,
   });
 });
+
+it("keeps a backtest viewport at the seam when dragging past the current right edge", () => {
+  const visible = range(1.25, 5.5);
+  expect(liveChartRange(visible, candles([1, 2, 3, 4, 5]), candles([1, 2, 3, 4, 5, 6, 7]), false)).toEqual(visible);
+  expect(liveChartRange(visible, candles([1, 2, 3, 4, 5]), candles([0, 1, 2, 3, 4, 5]), false)).toEqual({
+    from: 2.25, to: 6.5,
+  });
+});
