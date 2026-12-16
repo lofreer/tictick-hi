@@ -1,0 +1,268 @@
+<style>
+  #tt-result-ideas .tt-stage {
+    --ink:light-dark(#1e242d,#eff2f7);
+    --sub:light-dark(#616e80,#a9b5c8);
+    --line:light-dark(#e1e6ed,#343c49);
+    --base:light-dark(#fff,#191f28);
+    --wash:light-dark(#f6f8fa,#232a35);
+    --loss:light-dark(#cc344c,#ff8191);
+    --positive:light-dark(#007c59,#52dcb5);
+    --gold:light-dark(#e1a700,#edb82c);
+    --amber:light-dark(#885d08,#f1c35b);
+    min-height:478px;
+    padding:12px 8px;
+    color:var(--ink);
+    font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-variant-numeric:tabular-nums;
+    container-type:inline-size;
+  }
+  #tt-result-ideas .tt-stage * {box-sizing:border-box}
+  #tt-result-ideas .tt-stage [hidden] {display:none}
+  #tt-result-ideas .tt-panel {background:var(--base);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  #tt-result-ideas .tt-top {display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}
+  #tt-result-ideas .tt-top h2 {font-size:16px;letter-spacing:-.2px;margin:0;font-weight:650;line-height:1.5}
+  #tt-result-ideas .tt-caption {font-size:12px;color:var(--sub)}
+  #tt-result-ideas .tt-pill {display:inline-flex;align-items:center;gap:5px;color:var(--positive);background:color-mix(in srgb,var(--positive) 9%,var(--base));font-size:11px;font-weight:500;padding:2px 7px;border-radius:5px}
+  #tt-result-ideas .tt-pill::before {content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+  #tt-result-ideas .tt-stage button,#tt-result-ideas .tt-stage summary {appearance:none;font:inherit;cursor:inherit;color:inherit;background:transparent;border:0}
+  #tt-result-ideas .tt-stage button:focus-visible,#tt-result-ideas .tt-stage summary:focus-visible {outline:2px solid var(--gold);outline-offset:-2px}
+  #tt-result-ideas .tt-stage button:hover,#tt-result-ideas .tt-stage summary:hover {color:var(--ink)}
+  #tt-result-ideas .tt-head {padding:16px 18px 0}
+  #tt-result-ideas .tt-context {display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px}
+  #tt-result-ideas .tt-stats {display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0}
+  #tt-result-ideas .tt-stat {padding:0 17px;min-width:0}
+  #tt-result-ideas .tt-stat + .tt-stat {border-left:1px solid var(--line)}
+  #tt-result-ideas .tt-stat strong {display:block;font-size:clamp(17px,3.15cqw,23px);letter-spacing:-.5px;line-height:1.4;margin-top:3px;font-weight:620}
+  #tt-result-ideas .tt-red {color:var(--loss)}
+  #tt-result-ideas .tt-green {color:var(--positive)}
+  #tt-result-ideas .tt-note {background:color-mix(in srgb,var(--gold) 6%,var(--base));color:var(--amber);border-block:1px solid color-mix(in srgb,var(--gold) 17%,var(--line));font-size:12px}
+  #tt-result-ideas summary {display:flex;gap:7px;align-items:center;list-style:none;padding:9px 17px}
+  #tt-result-ideas summary::-webkit-details-marker {display:none}
+  #tt-result-ideas summary::after {content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-3px 3px 0 auto;flex:none}
+  #tt-result-ideas details[open]>summary::after {transform:rotate(225deg);margin-top:3px}
+  #tt-result-ideas .tt-note svg {flex:none;width:15px;height:15px}
+  #tt-result-ideas .tt-note-body {padding:0 18px 11px 39px;color:var(--sub);line-height:1.7}
+  #tt-result-ideas .tt-tabs {display:flex;align-items:stretch;gap:20px;padding:0 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #tt-result-ideas .tt-tabs button {display:flex;align-items:center;gap:5px;color:var(--sub);padding:12px 0 10px;position:relative;white-space:nowrap;font-weight:500}
+  #tt-result-ideas .tt-tabs button[aria-pressed="true"] {color:var(--ink);font-weight:650}
+  #tt-result-ideas .tt-tabs button[aria-pressed="true"]::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--gold);border-radius:2px}
+  #tt-result-ideas .tt-tabs small {font-size:11px;color:var(--sub);font-weight:500;background:var(--wash);border-radius:5px;padding:1px 5px}
+  #tt-result-ideas .tt-table {width:100%;border-collapse:collapse;font-size:12.5px}
+  #tt-result-ideas .tt-table th,#tt-result-ideas .tt-table td {text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);padding:var(--row-pad,8px) 8px;font-weight:450}
+  #tt-result-ideas .tt-table th {font-size:12px;background:var(--wash);color:var(--sub)}
+  #tt-result-ideas .tt-table :is(th,td):first-child {padding-left:18px}
+  #tt-result-ideas .tt-table :is(th,td):last-child {padding-right:18px;text-align:right}
+  #tt-result-ideas .tt-table :is(th,td):is(:nth-child(3),:nth-child(4)) {text-align:right}
+  #tt-result-ideas .tt-table tbody tr:hover {background:var(--wash)}
+  #tt-result-ideas .tt-table td b {font-weight:550}
+  #tt-result-ideas .tt-foot {display:flex;justify-content:space-between;padding:9px 18px;font-size:11.5px;color:var(--sub);gap:8px;flex-wrap:wrap}
+  #tt-result-ideas .tt-pairs {display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:0}
+  #tt-result-ideas .tt-pairs>div {display:flex;justify-content:space-between;align-items:baseline;gap:9px}
+  #tt-result-ideas .tt-stage dt {color:var(--sub);font-weight:400}
+  #tt-result-ideas .tt-stage dd {margin:0;font-weight:580;text-align:right}
+  #tt-result-ideas .tt-config {padding:14px 18px}
+  #tt-result-ideas .tt-config h3 {font-size:13px;font-weight:650;margin:0 0 9px}
+  #tt-result-ideas .tt-config hr {border:0;border-top:1px solid var(--line);margin:12px 0}
+  #tt-result-ideas .tt-code {font:11px ui-monospace,monospace;color:var(--sub);display:none}
+  #tt-result-ideas .tt-technical .tt-code {display:block}
+  #tt-result-ideas .tt-two {display:grid;grid-template-columns: minmax(0,0.87fr) minmax(0,1.13fr)}
+  #tt-result-ideas .tt-two>div {padding:17px 18px}
+  #tt-result-ideas .tt-two>div+div {border-left:1px solid var(--line)}
+  #tt-result-ideas .tt-big {display:block;font-size:32px;letter-spacing:-1px;line-height:1.24;margin:5px 0 10px;font-weight:600}
+  #tt-result-ideas .tt-lines {margin:0;display:grid;gap:7px}
+  #tt-result-ideas .tt-lines>div {display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+  #tt-result-ideas .tt-periods {display:flex;gap:22px;padding:12px 0 11px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  #tt-result-ideas .tt-periods b {display:block;font-size:19px;margin-top:1px;font-weight:620}
+  #tt-result-ideas .tt-periods>div {flex:1}
+  #tt-result-ideas .tt-strip {border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:4px 15px;flex-wrap:wrap;background:var(--wash);color:var(--sub);font-size:12px}
+  #tt-result-ideas .tt-fold {border-top:1px solid var(--line)}
+  #tt-result-ideas .tt-fold summary {padding-block:13px;font-weight:550}
+  #tt-result-ideas .tt-fold summary span {font-size:12px;font-weight:450;color:var(--sub)}
+  #tt-result-ideas .tt-fold[open] summary {border-bottom:1px solid var(--line)}
+  #tt-result-ideas .tt-times {display:flex;gap:3px 14px;flex-wrap:wrap;color:var(--sub);font-size:12px;margin-top:10px}
+  #tt-result-ideas .tt-times time {white-space:nowrap}
+  @container (max-width:570px) {
+    #tt-result-ideas .tt-stats {grid-template-columns:1fr 1fr;row-gap:14px}
+    #tt-result-ideas .tt-stat:nth-child(3){border:0}
+    #tt-result-ideas .tt-stat strong {font-size:20px}
+    #tt-result-ideas .tt-pairs {grid-template-columns:1fr;gap:8px}
+    #tt-result-ideas .tt-two {grid-template-columns:1fr}
+    #tt-result-ideas .tt-two>div+div {border-left:none;border-top:1px solid var(--line)}
+    #tt-result-ideas .tt-two>div {padding:13px 15px}
+    #tt-result-ideas .tt-tabs {gap:13px;padding:0 13px}
+    #tt-result-ideas .tt-tabs button {font-size:12px;gap:3px}
+    #tt-result-ideas .tt-table :is(th,td) {font-size:12px;padding-inline:4px}
+    #tt-result-ideas .tt-table :is(th,td):first-child {padding-left:12px}
+    #tt-result-ideas .tt-table :is(th,td):last-child {padding-right:12px}
+    #tt-result-ideas .tt-table time span {display:block;font-size:11px;color:var(--sub)}
+  }
+  @container (max-width:400px) {
+    #tt-result-ideas .tt-tabs {gap:12px}
+    #tt-result-ideas .tt-tabs button {flex-direction:column;justify-content:center;padding-block:7px}
+    #tt-result-ideas .tt-table :is(th,td):nth-child(5) {display:none}
+    #tt-result-ideas .tt-table :is(th,td):nth-child(4) {padding-right:12px}
+    #tt-result-ideas .tt-stat {padding-inline:12px}
+    #tt-result-ideas .tt-stat strong {font-size:18px}
+    #tt-result-ideas .tt-caption {font-size:11.5px}
+  }
+  @media(max-width:605px) { #tt-result-ideas .tt-stage {min-height:657px;padding:8px 3px} }
+  @media(pointer:coarse) { #tt-result-ideas .tt-stage :is(summary,button) {min-height:44px} }
+</style>
+<div id="tt-result-ideas" class="viz-carousel viz-dotted-background" aria-label="回测详情下方布局" data-previous-label="上一种布局" data-next-label="下一种布局">
+  <section data-variant="结果优先" aria-label="结果优先">
+    <div class="tt-stage" aria-label="结果优先">
+      <div class="tt-panel">
+        <div class="tt-head">
+          <div class="tt-top"><h2>回测结果</h2><span class="tt-pill">已完成</span></div>
+          <div class="tt-caption tt-context"><span>Binance / BTCUSDT</span><span>EMA 交叉 · 12 / 26</span><span>2017.12.01 – 2026.12.01</span></div>
+        </div>
+        <div class="tt-stats">
+          <div class="tt-stat"><span class="tt-caption">收益率</span><strong class="tt-red">−77.58%</strong></div>
+          <div class="tt-stat"><span class="tt-caption">净盈亏</span><strong class="tt-red">−7,757.92</strong></div>
+          <div class="tt-stat"><span class="tt-caption">最终权益</span><strong>2,242.08</strong></div>
+          <div class="tt-stat"><span class="tt-caption">初始资金</span><strong>10,000.00</strong></div>
+        </div>
+        <div data-slot="quality"></div>
+        <div class="tt-tabs" role="group" aria-label="回测明细">
+          <button type="button" data-tab="orders" aria-pressed="true">订单 <small>176,154</small></button>
+          <button type="button" data-tab="signals" aria-pressed="false">策略意图 <small>176,159</small></button>
+          <button type="button" data-tab="settings" aria-pressed="false">回测设置</button>
+        </div>
+        <div aria-live="polite">
+          <div data-pane="orders" data-list="orders"></div>
+          <div data-pane="signals" data-list="signals" hidden></div>
+          <div data-pane="settings" class="tt-config" hidden>
+            <h3>EMA 交叉</h3>
+            <dl class="tt-pairs">
+              <div><dt>快线周期 <span class="tt-code">fastPeriod</span></dt><dd>12</dd></div>
+              <div><dt>慢线周期 <span class="tt-code">slowPeriod</span></dt><dd>26</dd></div>
+              <div><dt>每笔数量 <span class="tt-code">orderSize</span></dt><dd>0.01 BTC</dd></div>
+              <div><dt>信号模式 <span class="tt-code">signalMode</span></dt><dd>生成订单</dd></div>
+            </dl>
+            <hr>
+            <h3>执行与费用</h3>
+            <div data-slot="execution"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="参数对照" aria-label="参数对照" hidden>
+    <div class="tt-stage" aria-label="参数对照">
+      <div class="tt-panel">
+        <div class="tt-two">
+          <div>
+            <div class="tt-top"><h2>回测收益率</h2><span class="tt-pill">已完成</span></div>
+            <strong class="tt-big tt-red">−77.58%</strong>
+            <dl class="tt-lines">
+              <div><dt>净盈亏</dt><dd class="tt-red">−7,757.92</dd></div>
+              <div><dt>最终权益</dt><dd>2,242.08</dd></div>
+              <div><dt>初始资金</dt><dd>10,000.00</dd></div>
+            </dl>
+          </div>
+          <div>
+            <div class="tt-top"><h2>EMA 交叉</h2><span class="tt-caption">Binance / BTCUSDT</span></div>
+            <div class="tt-periods">
+              <div><span class="tt-caption">快线周期</span><b>12</b></div>
+              <div><span class="tt-caption">慢线周期</span><b>26</b></div>
+              <div><span class="tt-caption">每笔数量</span><b>0.01 <span class="tt-caption">BTC</span></b></div>
+            </div>
+            <dl class="tt-lines">
+              <div><dt>信号模式</dt><dd>生成订单</dd></div>
+              <div><dt>分钟回放</dt><dd>策略 5m · 执行 1m</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="tt-strip"><span>2017.12.01 – 2026.12.01</span><span>手续费 1 bps</span><span>滑点 0 bps</span></div>
+        <div data-slot="quality"></div>
+        <details class="tt-fold" data-key="orders"><summary>订单 <span>176,154 笔</span></summary><div data-list="orders"></div></details>
+        <details class="tt-fold" data-key="signals"><summary>策略意图 <span>176,159 条</span></summary><div data-list="signals"></div></details>
+        <details class="tt-fold" data-key="settings"><summary>执行设置 <span>时间、周期与费用</span></summary><div class="tt-config" data-slot="execution"></div></details>
+      </div>
+    </div>
+  </section>
+</div>
+<template id="tt-quality">
+  <details class="tt-note" data-key="quality">
+    <summary><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5.5v5.8M10 13.5v1.2"/></svg><span>已补齐 8,216 根分钟线，涉及的 8,216 根执行 K 线均跳过成交</span></summary>
+    <div class="tt-note-body">原始 1 分钟行情有缺口。补线沿用前收盘价，成交量为 0，参与指标计算。</div>
+  </details>
+</template>
+<template id="tt-execution">
+  <dl class="tt-pairs">
+    <div><dt>策略周期</dt><dd>5 分钟</dd></div><div><dt>实际执行</dt><dd>1 分钟回放</dd></div>
+    <div><dt>手续费</dt><dd>1 bps</dd></div><div><dt>滑点</dt><dd>0 bps</dd></div>
+    <div><dt>K 线来源</dt><dd>原生分钟线</dd></div><div><dt>时区</dt><dd>UTC+8</dd></div>
+  </dl>
+  <div class="tt-times"><time>开始 2017-12-01 07:20:31</time><time>结束 2026-12-01 07:20:20</time></div>
+</template>
+<script>
+(() => {
+  const root=document.getElementById("tt-result-ideas");
+  const rows=[["07:22:00","买入","9,940.00"],["07:42:00","卖出","9,918.23"],["08:18:00","买入","9,893.77"],["08:19:00","卖出","9,871.44"],["09:22:00","买入","9,720.00"],["09:28:00","卖出","9,602.58"]];
+  const stages=Array.from(root.querySelectorAll(".tt-stage"));
+  const saved=()=>({views:stages.map(stage=>({tab:stage.querySelector('[aria-pressed="true"]')?.dataset.tab,open:Array.from(stage.querySelectorAll("details[open]"),item=>item.dataset.key)}))});
+  const persist=()=>window.openai?.setWidgetState?.({modelContent:null,privateContent:saved()})?.catch(()=>{});
+  const select=(stage,name)=>{
+    if(!["orders","signals","settings"].includes(name))name="orders";
+    stage.querySelectorAll("[data-tab]").forEach(btn=>btn.setAttribute("aria-pressed",String(btn.dataset.tab===name)));
+    stage.querySelectorAll("[data-pane]").forEach(pane=>pane.hidden=pane.dataset.pane!==name);
+  };
+  const restore=state=>{
+    const views=state?.privateContent?.views;
+    stages.forEach((stage,i)=>{
+      const view=views?.[i];
+      select(stage,view?.tab);
+      stage.querySelectorAll("details").forEach(item=>item.open=Array.isArray(view?.open)&&view.open.includes(item.dataset.key));
+    });
+  };
+  stages.forEach((stage,index)=>{
+    stage.querySelectorAll("[data-slot]").forEach(slot=>slot.append(document.getElementById("tt-"+slot.dataset.slot).content.cloneNode(true)));
+    stage.querySelectorAll("[data-list]").forEach(list=>{
+      const order=list.dataset.list==="orders";
+      const table=document.createElement("table");
+      table.className="tt-table";
+      table.setAttribute("aria-label",order?"模拟订单":"模拟策略意图");
+      const head=table.createTHead().insertRow();
+      for(const title of [order?"成交时间":"信号时间","方向",order?"成交价":"信号价","数量","状态"]){
+        const th=document.createElement("th");th.scope="col";th.textContent=title;head.append(th);
+      }
+      const body=table.createTBody();
+      for(const [time,side,price] of rows){
+        const row=body.insertRow();
+        const stamp=document.createElement("time");
+        const date=document.createElement("span");date.textContent="2017-12-01 ";
+        stamp.append(date,time);row.insertCell().append(stamp);
+        const tag=document.createElement("b");tag.className=side==="买入"?"tt-green":"tt-red";tag.textContent=side;
+        row.insertCell().append(tag);
+        row.insertCell().textContent=price;row.insertCell().textContent="0.01";
+        row.insertCell().textContent=order?"已成交":"已接受";
+      }
+      const foot=document.createElement("div");foot.className="tt-foot";
+      const first=document.createElement("span");first.dataset.total=order?"176,154":"176,159";
+      foot.append(first,"UTC+8");list.append(table,foot);
+    });
+    stage.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{select(stage,btn.dataset.tab);persist()}));
+    stage.querySelectorAll("summary").forEach(item=>item.addEventListener("click",()=>setTimeout(persist,0)));
+    const settings={rows:4,padding:8,fields:false};
+    function render(){
+      stage.style.setProperty("--row-pad",settings.padding+"px");
+      stage.classList.toggle("tt-technical",settings.fields);
+      stage.querySelectorAll("tbody").forEach(body=>Array.from(body.rows).forEach((row,i)=>row.hidden=i>=settings.rows));
+      stage.querySelectorAll("[data-total]").forEach(el=>el.textContent="第 1–"+settings.rows+" 条，共 "+el.dataset.total+" 条");
+    }
+    render();
+    if(globalThis.Tweak){
+      const tweak=new Tweak({container:stage,onChange:render});
+      tweak.addSlider(settings,"rows",{label:"预览行数",min:3,max:6});
+      tweak.addSlider(settings,"padding",{label:"表格行内间距",min:5,max:12,unit:"px"});
+      if(index===0)tweak.addToggle(settings,"fields",{label:"设置中显示原始参数名"});
+    }
+  });
+  restore(window.openai?.widgetState);
+  window.addEventListener("openai:set_globals",event=>{
+    const globals=event.detail?.globals;
+    if(globals&&"widgetState" in globals)restore(globals.widgetState);
+  });
+})();
+</script>
