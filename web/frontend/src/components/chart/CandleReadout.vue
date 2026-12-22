@@ -22,7 +22,7 @@
         :aria-controls="indicatorListId"
         :aria-label="$t('research.indicators')"
         :title="$t('research.indicators')"
-        @click="indicatorsExpanded = !indicatorsExpanded"
+        @click="expandedOverride = !indicatorsExpanded"
       >
         <ChevronUp v-if="indicatorsExpanded" :size="13" aria-hidden="true" />
         <template v-else>
@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { ChevronDown, ChevronUp } from "@lucide/vue";
-import { computed, ref, useId } from "vue";
+import { computed, onBeforeUnmount, ref, useId } from "vue";
 import type { ChartReadout } from "./chartReadout";
 import { movingAveragePresets } from "./researchIndicators";
 
@@ -47,7 +47,15 @@ const props = defineProps<{
 }>();
 
 const indicatorListId = useId();
-const indicatorsExpanded = ref(true);
+const narrow = window.matchMedia?.("(max-width: 640px)");
+const compact = ref(narrow?.matches ?? window.innerWidth <= 640);
+const expandedOverride = ref<boolean>();
+const indicatorsExpanded = computed(() => expandedOverride.value ?? !compact.value);
+function updateWidth(event: MediaQueryListEvent) {
+  compact.value = event.matches;
+}
+narrow?.addEventListener("change", updateWidth);
+onBeforeUnmount(() => narrow?.removeEventListener("change", updateWidth));
 const headerIndicators = computed(() => props.indicators.filter(({ key }) =>
   movingAveragePresets.some((preset) => preset.key === key),
 ));

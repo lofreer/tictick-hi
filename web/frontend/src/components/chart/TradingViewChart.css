@@ -159,8 +159,24 @@
 
 @media (max-width: 640px) {
   .trading-chart__readout {
-    left: 8px;
-    max-width: calc(100% - 16px);
+    left: 4px;
+    top: 4px;
+    max-width: calc(100% - 94px);
+  }
+
+  .trading-chart__readout-time {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
+  .trading-chart__pane-readout {
+    left: 11px;
+    max-width: calc(100% - 100px);
+  }
+
+  .trading-chart__readout-toggle {
+    min-height: 32px;
+    min-width: 44px;
   }
 }
 

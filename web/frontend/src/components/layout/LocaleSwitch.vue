@@ -1,7 +1,7 @@
 <template>
   <NTooltip trigger="hover">
     <template #trigger>
-      <NButton class="header-tool" quaternary @click="toggleLocale">
+      <NButton class="header-tool" quaternary :aria-label="t('common.language')" @click="toggleLocale">
         <template #icon>
           <Languages :size="18" />
         </template>

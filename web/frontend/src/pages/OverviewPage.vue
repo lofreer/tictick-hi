@@ -1,5 +1,5 @@
 <template>
-  <section class="page">
+  <section class="page overview-page">
     <header class="page-header">
       <div>
         <h1 class="page-title">{{ t("page.overview.title") }}</h1>

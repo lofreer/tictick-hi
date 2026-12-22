@@ -226,7 +226,7 @@ function configurePriceScales() {
   indicatorSeries?.configureScales();
   chart?.priceScale("right").applyOptions({
     scaleMargins: {
-      top: 0.08,
+      top: lastSize.width <= 480 ? 0.22 : 0.08,
       bottom: 0.08,
     },
   });
@@ -279,6 +279,7 @@ function responsiveChartOptions(mode = themeStore.mode) {
   const theme = chartTheme(mode);
   return {
     ...theme,
+    handleScroll: { vertTouchDrag: false },
     crosshair: pointerCrosshairOptions,
     layout: {
       ...theme.layout,

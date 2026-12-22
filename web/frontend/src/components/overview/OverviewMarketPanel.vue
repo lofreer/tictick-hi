@@ -262,4 +262,39 @@ useCandlePolling(async () => {
   justify-items: center;
   padding: 8px 16px 24px;
 }
+
+@media (max-width: 620px) {
+  .overview-market__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .overview-market__header > div:first-child,
+  .overview-market__actions {
+    display: contents;
+  }
+
+  .overview-market__header p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--tt-font-xs);
+    color: var(--tt-text-soft);
+  }
+
+  .overview-market__actions .overview-market__link {
+    grid-area: 1 / 2;
+    justify-self: end;
+    padding-block: 4px;
+  }
+
+  .overview-market__actions :deep(.overview-market__period) {
+    width: 96px;
+  }
+
+  .overview-market__actions :deep(.n-base-selection) {
+    --n-height: 36px !important;
+  }
+}
 </style>

@@ -1,6 +1,6 @@
 <template>
   <NDropdown :options="options" trigger="click" @select="handleSelect">
-    <NButton class="header-tool header-tool--menu" quaternary>
+    <NButton class="header-tool header-tool--menu" quaternary :aria-label="t('nav.system')">
       <template #icon>
         <Settings :size="17" />
       </template>

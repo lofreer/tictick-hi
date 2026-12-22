@@ -398,6 +398,18 @@ onUnmounted(() => {
 @media (max-width: 600px) {
   .market-data-toolbar {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    padding-inline: 12px;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 460px) {
+  .market-data-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .market-data-toolbar :deep(.n-input) {
+    grid-area: 2 / 1 / 3 / -1;
   }
 }
 </style>

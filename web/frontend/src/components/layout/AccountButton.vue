@@ -1,5 +1,5 @@
 <template>
-  <NButton class="header-tool" quaternary>
+  <NButton class="header-tool" quaternary :aria-label="authStore.operatorName || t('auth.account')">
     <template #icon>
       <UserRound :size="18" />
     </template>
