@@ -101,7 +101,8 @@ const columns = computed<DataTableColumns<CandleGap>>(() => [
   {
     title: t("research.actions"),
     key: "actions",
-    width: 120,
+    width: 96,
+    align: "center",
     render: (row) =>
       h(
         NButton,

@@ -44,7 +44,7 @@
               <th>{{ t("strategy.strategy") }}</th>
               <th>{{ t("backtests.result") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
-              <th>{{ t("research.actions") }}</th>
+              <th class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -76,8 +76,8 @@
                 <template v-else>{{ resultSummary(task.resultSummary) }}</template>
               </td>
               <td class="backtests-table__time">{{ formatDate(task.createdAt) }}</td>
-              <td>
-                <NSpace :size="4" align="center" :wrap="false">
+              <td class="table-actions">
+                <NSpace :size="4" align="center" justify="center" :wrap="false">
                   <RouterLink v-slot="{ href, navigate }" :to="{ name: 'backtests-detail', params: { id: task.id } }" custom>
                     <NButton tag="a" :href="href" size="small" quaternary :title="t('common.view')" :aria-label="t('common.view')" @click="navigate">
                       <template #icon><Eye :size="16" /></template>
@@ -346,7 +346,8 @@ function errorMessage(loadError: unknown, fallback: string) {
 .backtests-table__range-col { width: 178px; }
 .backtests-table__result-col { width: 135px; }
 .backtests-table__created-col { width: 164px; }
-.backtests-table__actions-col { width: 128px; }
+/* 14px left inset, three 38px buttons, two 4px gaps and the header's 20px right inset. */
+.backtests-table__actions-col { width: 156px; }
 
 .backtests-table th,
 .backtests-table td {
@@ -417,7 +418,7 @@ function errorMessage(loadError: unknown, fallback: string) {
 
 @media (max-width: 700px) {
   .backtests-table {
-    --pin-primary-width: 156px;
+    --pin-primary-width: min(156px, 42vw);
   }
 
   .backtests-panel__header :deep(.n-radio-button) {

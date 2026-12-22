@@ -13,7 +13,7 @@
             <th>{{ t("system.userAgent") }}</th>
             <th>{{ t("backtests.createdAt") }}</th>
             <th>{{ t("system.expiresAt") }}</th>
-            <th>{{ t("research.actions") }}</th>
+            <th class="table-actions">{{ t("research.actions") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -32,7 +32,7 @@
             </td>
             <td>{{ formatDate(session.createdAt) }}</td>
             <td>{{ formatDate(session.expiresAt) }}</td>
-            <td>
+            <td class="table-actions">
               <NButton
                 size="small"
                 type="error"

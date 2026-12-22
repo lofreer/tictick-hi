@@ -390,9 +390,20 @@ a {
   max-width: min(34ch, 100%);
 }
 
-.page .surface .system-table td .n-space {
-  flex-wrap: wrap !important;
-  gap: 8px !important;
+/* Auto-layout tables reserve only the space needed by the action buttons. */
+th.table-actions {
+  width: 1%;
+}
+
+:is(.page .surface, .system-modal) table :is(th, td).table-actions {
+  padding-right: 20px;
+  text-align: center;
+}
+
+.system-table .table-actions .n-space {
+  width: max-content;
+  max-width: calc(100vw - 72px);
+  margin-inline: auto;
 }
 
 .page .surface .system-table .n-button {

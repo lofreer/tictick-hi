@@ -35,9 +35,9 @@
         :columns="columns"
         :data="filteredSeries"
         :row-key="marketSeriesKey"
-        :pagination="{ pageSize: 15 }"
+        :pagination="{ pageSize: 15, simple: compactTable }"
         :bordered="false"
-        :scroll-x="1180"
+        :scroll-x="1200"
       />
     </section>
     <NModal
@@ -122,7 +122,9 @@ const symbol = ref("");
 const series = ref<MarketCandleSeries[]>([]);
 const loading = ref(true);
 const loadFailed = ref(false);
-const compactTable = ref(window.innerWidth <= 700);
+const viewportWidth = ref(window.innerWidth);
+const compactTable = computed(() => viewportWidth.value <= 700);
+const symbolWidth = computed(() => viewportWidth.value < 360 ? 104 : 125);
 
 const exchangeNames: Record<string, string> = { binance: "Binance", okx: "OKX" };
 const syncExchangeOptions = Object.entries(exchangeNames).map(([value, label]) => ({ value, label }));
@@ -167,7 +169,7 @@ const identityColumns = computed<DataTableColumns<DatasetRow>>(() => {
     render: (row: DatasetRow) => exchangeNames[row.exchange] ?? row.exchange,
   };
   const symbolColumn = {
-    title: t("research.symbol"), key: "symbol", width: 125,
+    title: t("research.symbol"), key: "symbol", width: symbolWidth.value,
     fixed: "left" as const, ellipsis: { tooltip: true },
   };
   const intervalColumn = { title: t("research.interval"), key: "interval", width: 80 };
@@ -197,7 +199,8 @@ const columns = computed<DataTableColumns<DatasetRow>>(() => [
     render: (row) => row.inventory ? dateTime.value.format(new Date(row.inventory.updatedAt)) : "—",
   },
   {
-    title: t("research.actions"), key: "actions", width: 164, fixed: compactTable.value ? undefined : "right", titleAlign: "center",
+    // Four 38px buttons, three 4px gaps and 20px on each side.
+    title: t("research.actions"), key: "actions", width: 204, fixed: compactTable.value ? undefined : "right", align: "center",
     render: rowActions,
   },
 ]);
@@ -230,6 +233,8 @@ function isFollowingLatest(task: DataSyncTask) {
   return Date.parse(task.latestSyncedAt) + step >= currentOpen;
 }
 
+const actionGroupProps = { size: 4, align: "center", justify: "center", wrap: false } as const;
+
 function rowActions(row: DatasetRow) {
   const label = t("marketData.details");
   const details = h(RouterLink, {
@@ -245,7 +250,7 @@ function rowActions(row: DatasetRow) {
 
   const task = preferredTask(row);
   if (!task) {
-    return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
+    return h(NSpace, actionGroupProps, () => [
       details,
       rowButton(RefreshCw, "research.startSync", () => openCreateTask(row)),
     ]);
@@ -253,7 +258,7 @@ function rowActions(row: DatasetRow) {
 
   const inactive = task.marketStatus !== "active";
   const failed = task.status === "failed";
-  return h(NSpace, { size: 4, align: "center", wrap: false }, () => [
+  return h(NSpace, actionGroupProps, () => [
     details,
     failed
       ? rowButton(RotateCcw, "common.retry", () => retryTask(task), inactive)
@@ -323,13 +328,13 @@ async function loadSeries() {
   }
 }
 
-function updateCompactTable() {
-  compactTable.value = window.innerWidth <= 700;
+function updateViewportWidth() {
+  viewportWidth.value = window.innerWidth;
 }
 
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
-  window.addEventListener("resize", updateCompactTable);
+  window.addEventListener("resize", updateViewportWidth);
   void loadSeries();
   refreshTimer = setInterval(() => {
     if (!loading.value && !tasksLoading.value && !createLoading.value &&
@@ -339,7 +344,7 @@ onMounted(() => {
   }, 5000);
 });
 onUnmounted(() => {
-  window.removeEventListener("resize", updateCompactTable);
+  window.removeEventListener("resize", updateViewportWidth);
   clearInterval(refreshTimer);
 });
 </script>
@@ -368,7 +373,13 @@ onUnmounted(() => {
 
 .market-data-panel {
   min-width: 0;
-  padding: 16px;
+  padding-block: 16px;
+  overflow: hidden;
+}
+
+.market-data-toolbar,
+.market-data-panel :deep(.n-data-table__pagination) {
+  padding-inline: 20px;
 }
 
 .market-data-toolbar {

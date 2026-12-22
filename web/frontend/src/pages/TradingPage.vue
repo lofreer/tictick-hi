@@ -38,7 +38,7 @@
               <th>{{ t("backtests.params") }}</th>
               <th>{{ t("trading.recent") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
-              <th>{{ t("research.actions") }}</th>
+              <th class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -60,8 +60,8 @@
               <td>{{ paramSummary(task.strategyParams) }}</td>
               <td>{{ recentSummary(task) }}</td>
               <td>{{ formatDate(task.createdAt) }}</td>
-              <td>
-                <NSpace :size="6" wrap>
+              <td class="table-actions">
+                <NSpace :size="6" justify="center" :wrap="false">
                   <NButton size="small" @click="router.push({ name: 'trading-detail', params: { id: task.id } })">
                     {{ t("common.view") }}
                   </NButton>

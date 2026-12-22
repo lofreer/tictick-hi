@@ -34,7 +34,7 @@ describe("DataSyncTaskTable", () => {
     const actionsColumn = columns.find((column) => column.key === "actions");
     const workerColumn = columns.find((column) => column.key === "worker");
     expect(actionsColumn?.fixed).toBeUndefined();
-    expect(actionsColumn).toMatchObject({ width: 324 });
+    expect(actionsColumn).toMatchObject({ width: 324, align: "center" });
     expect(workerColumn).toMatchObject({ width: 190 });
 
     const errorText = wrapper.get(".task-error-text");

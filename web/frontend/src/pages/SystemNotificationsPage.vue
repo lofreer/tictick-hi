@@ -36,7 +36,7 @@
               <th>{{ t("system.attempts") }}</th>
               <th>{{ t("system.nextAttempt") }}</th>
               <th>{{ t("common.error") }}</th>
-              <th v-if="canManageSystemConfig">{{ t("research.actions") }}</th>
+              <th v-if="canManageSystemConfig" class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -52,7 +52,7 @@
               <td>{{ notification.attemptCount }} / {{ notification.maxAttempts }}</td>
               <td>{{ formatDate(notification.nextAttemptAt) }}</td>
               <td><span class="system-table__error">{{ notification.error || "-" }}</span></td>
-              <td v-if="canManageSystemConfig">
+              <td v-if="canManageSystemConfig" class="table-actions">
                 <NButton
                   size="tiny"
                   quaternary
@@ -82,7 +82,7 @@
               <th>{{ t("system.target") }}</th>
               <th>{{ t("system.enabled") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
-              <th v-if="canManageSystemConfig">{{ t("research.actions") }}</th>
+              <th v-if="canManageSystemConfig" class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,8 +92,8 @@
               <td>{{ channel.target }}</td>
               <td><NTag :type="channel.enabled ? 'success' : 'default'" size="small">{{ enabledLabel(channel.enabled) }}</NTag></td>
               <td>{{ formatDate(channel.createdAt) }}</td>
-              <td v-if="canManageSystemConfig">
-                <NSpace class="system-table__actions" size="small">
+              <td v-if="canManageSystemConfig" class="table-actions">
+                <NSpace :size="8" justify="center">
                   <NButton size="small" secondary @click="openEditChannel(channel)">
                     <template #icon><Pencil :size="16" /></template>
                     {{ t("system.editChannel") }}
@@ -434,11 +434,6 @@ function errorMessage(loadError: unknown, fallback: string) { return loadError i
 }
 
 .system-table__error { color: var(--tt-danger); }
-
-.system-table__actions {
-  min-width: 260px;
-  flex-wrap: wrap;
-}
 
 .system-table tbody tr:last-child td {
   border-bottom: 0;

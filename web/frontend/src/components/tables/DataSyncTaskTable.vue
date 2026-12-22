@@ -130,8 +130,9 @@ const columns = computed<DataTableColumns<DataSyncTask>>(() => [
     title: t("research.actions"),
     key: "actions",
     width: 324,
+    align: "center",
     render: (row) =>
-      h(NSpace, { size: 4, wrap: false }, () => [
+      h(NSpace, { size: 4, justify: "center", wrap: false }, () => [
         iconButton(Eye, t("research.viewChart"), () => emit("view", row)),
         ...(hasRepairableTaskGaps(row)
           ? [iconButton(ListChecks, t("research.viewTaskGaps"), () => emit("view-gaps", row))]

@@ -23,7 +23,7 @@
               <th>{{ t("system.operatorRole") }}</th>
               <th>{{ t("system.enabled") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
-              <th v-if="canManageOperators">{{ t("research.actions") }}</th>
+              <th v-if="canManageOperators" class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -36,8 +36,8 @@
               </td>
               <td><NTag :type="operator.enabled ? 'success' : 'default'" size="small">{{ enabledLabel(operator.enabled) }}</NTag></td>
               <td>{{ formatDate(operator.createdAt) }}</td>
-              <td v-if="canManageOperators">
-                <NSpace size="small" :wrap="false">
+              <td v-if="canManageOperators" class="table-actions">
+                <NSpace :size="8" justify="center">
                   <NButton
                     size="small"
                     secondary

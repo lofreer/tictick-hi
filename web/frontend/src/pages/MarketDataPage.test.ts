@@ -1,6 +1,6 @@
 // Covers the dataset list's handoff into the existing research route.
 import { flushPromises, mount } from "@vue/test-utils";
-import { NDialogProvider, NMessageProvider } from "naive-ui";
+import { NDataTable, NDialogProvider, NMessageProvider } from "naive-ui";
 import { h } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
@@ -53,6 +53,11 @@ describe("MarketDataPage", () => {
       expect(wrapper.text()).toContain("42");
       expect(wrapper.text()).toContain("ETHUSDT");
       expect(wrapper.findAll("a.market-data-detail[href*=ETHUSDT]")).toHaveLength(1);
+      const actions = wrapper.getComponent(NDataTable).props("columns")?.at(-1);
+      expect(actions).toMatchObject({ key: "actions", align: "center", width: 204 });
+      const groups = wrapper.findAll<HTMLElement>("tbody td:last-child .n-space");
+      expect(groups.map((group) => group.findAll(".n-button").length)).toEqual([2, 4]);
+      expect(groups.every((group) => group.element.style.justifyContent === "center")).toBe(true);
       expect(wrapper.find(".n-data-table-expand-trigger").exists()).toBe(false);
       const tasksLabel = i18n.global.t("research.syncTasks");
       expect(wrapper.find(`button[aria-label="${tasksLabel}"]`).exists()).toBe(false);
