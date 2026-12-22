@@ -29,8 +29,8 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
-  async function login(username: string, password: string) {
-    operator.value = await authApi.login({ username: username.trim(), password });
+  async function login(username: string, password: string, verificationCode?: string) {
+    operator.value = await authApi.login({ username: username.trim(), password, ...(verificationCode ? { verificationCode } : {}) });
     initialized.value = true;
     return operator.value;
   }

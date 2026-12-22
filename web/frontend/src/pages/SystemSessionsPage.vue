@@ -29,6 +29,7 @@
         </NButton>
       </NSpace>
     </header>
+    <AuthenticatorPanel @changed="loadSessions" />
 
     <NModal
       :show="passwordDialogOpen"
@@ -154,6 +155,7 @@ import { useI18n } from "vue-i18n";
 
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
+import AuthenticatorPanel from "@/pages/system/AuthenticatorPanel.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import { useAuthStore } from "@/stores/auth";
 import { authApi } from "@/services/api/auth";

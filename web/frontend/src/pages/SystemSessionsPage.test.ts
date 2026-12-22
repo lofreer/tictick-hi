@@ -14,6 +14,10 @@ const apiMocks = vi.hoisted(() => ({
   revokeOthers: vi.fn(),
 }));
 
+vi.mock("@/services/api/mfa", () => ({
+  mfaApi: { status: vi.fn().mockResolvedValue({ enabled: false, recoveryRemaining: 0, recentRecovery: false }) },
+}));
+
 vi.mock("@/services/api/auth", () => ({
   authApi: {
     changePassword: apiMocks.changePassword,

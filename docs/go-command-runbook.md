@@ -86,6 +86,26 @@ all other sessions. Browser tests should POST to `/api/auth/logout` before
 discarding their temporary profile. Migration 0056 treats creation as the
 last verified activity for existing sessions. Users may need to log in again.
 
+Authenticator enrollment is opt-in per operator. Migration 0057 and the
+existing ENCRYPTION_KEY must be present. Back up that key separately from
+database dumps. Replacing it without re-encrypting stored secrets prevents
+verification. Once any operator has enrolled, do not roll back to an API that
+does not enforce the second factor.
+
+Use System → Login sessions to start setup. Re-enter the password, scan the QR
+code, save the eight recovery codes offline, and confirm with a fresh six-digit
+code in the same session within ten minutes. Starting over replaces the pending
+setup. Only confirmation enables MFA and signs out other sessions.
+
+For enrolled accounts a password-only login returns HTTP 401 with
+`mfa_required` and no new cookies. Repeat the login with `verificationCode`
+set to an authenticator code or one unused recovery code. The enrollment code
+cannot be reused for login. A recovery login permits disabling the factor with
+the current password for five minutes in that session. Otherwise disabling
+requires the password plus a fresh code. Disabling revokes the other sessions
+and all previous recovery codes. Re-enroll immediately after replacing a phone.
+Never log enrollment responses, passwords, setup keys or verification codes.
+
 Live task creation requires `liveConfirmation` and `currentPassword`.
 Live start, pause and stop each require `currentPassword` in the JSON body.
 These checks do not grant execution permission. Paper commands are unchanged.

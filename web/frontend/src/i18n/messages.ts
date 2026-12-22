@@ -1,3 +1,4 @@
+import { enMFA, zhMFA } from "@/i18n/messages.mfa";
 import type { LocaleCode } from "@/types/app";
 
 import { enUSSessionMessages, zhCNSessionMessages } from "@/i18n/messages.sessions";
@@ -9,6 +10,6 @@ import { zhCNStrategyMessages } from "@/i18n/messages.strategy.zh";
 import { zhCNMessages } from "@/i18n/messages.zh";
 
 export const messages: Record<LocaleCode, Record<string, string>> = {
-  "zh-CN": { ...zhCNMessages, ...zhCNResearchMessages, ...zhCNStrategyMessages, ...zhCNSessionMessages },
-  "en-US": { ...enUSMessages, ...enUSResearchMessages, ...enUSStrategyMessages, ...enUSSessionMessages },
+  "zh-CN": { ...zhCNMessages, ...zhCNResearchMessages, ...zhCNStrategyMessages, ...zhCNSessionMessages, ...zhMFA },
+  "en-US": { ...enUSMessages, ...enUSResearchMessages, ...enUSStrategyMessages, ...enUSSessionMessages, ...enMFA },
 };
