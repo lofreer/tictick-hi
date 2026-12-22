@@ -11,6 +11,7 @@ import (
 )
 
 type fakeRepository struct {
+	mfaEnabled                bool
 	backtestOrders            map[string][]data.BacktestOrder
 	backtestIntents           map[string][]data.StrategyIntent
 	tradingOrders             map[string][]data.Order
@@ -415,6 +416,15 @@ func (repository *fakeRepository) CreateOperatorSession(
 	session data.OperatorSession,
 ) error {
 	session.CreatedAt = time.Now().UTC()
+	if repository.mfaEnabled {
+		if session.VerificationCode == "" {
+			return data.ErrMFARequired
+		}
+		if session.VerificationCode != "123456" {
+			return data.ErrMFAInvalid
+		}
+	}
+	session.VerificationCode = ""
 	session.LastActiveAt = session.CreatedAt
 	repository.pruneTestSessions(session)
 	session.PreviousTokenHash = ""

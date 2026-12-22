@@ -73,6 +73,10 @@ type Repository interface {
 	CheckLoginRateLimit(ctx context.Context, keyHash string, now time.Time, window time.Duration) (bool, error)
 	RecordLoginFailure(ctx context.Context, keyHash string, now time.Time, limit int, window time.Duration, lockout time.Duration) error
 	ClearLoginRateLimit(ctx context.Context, keyHash string) error
+	GetMFAStatus(ctx context.Context, operatorID, tokenHash string) (MFAStatus, error)
+	BeginMFA(ctx context.Context, operator Operator, tokenHash string) (MFASetup, error)
+	EnableMFA(ctx context.Context, operatorID, tokenHash, code string) error
+	DisableMFA(ctx context.Context, operatorID, tokenHash, code string) error
 	CreateOperatorSession(ctx context.Context, session OperatorSession) error
 	GetOperatorBySession(ctx context.Context, tokenHash string, now time.Time) (Operator, error)
 	TouchOperatorSession(ctx context.Context, tokenHash string, now time.Time) (time.Time, error)

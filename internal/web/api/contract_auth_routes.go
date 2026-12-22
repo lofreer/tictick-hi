@@ -4,6 +4,14 @@ package api
 import "net/http"
 
 func addAuthContractPaths(paths map[string]apiPathItem) {
+	addOperation(paths, "/api/auth/mfa", http.MethodGet, operation("auth", "getMFAStatus", "Read authenticator status", http.StatusOK, schemaRef("MFAStatus")))
+	for _, action := range []string{"setup", "confirm", "disable"} {
+		response := "StatusResponse"
+		if action == "setup" {
+			response = "MFASetup"
+		}
+		addOperation(paths, "/api/auth/mfa/"+action, http.MethodPost, operation("auth", action+"MFA", "Authenticator "+action, http.StatusOK, schemaRef(response), withCSRF(), withRequest(schemaRef("MFARequest")), withErrors(http.StatusBadRequest, http.StatusConflict, http.StatusTooManyRequests)))
+	}
 	addOperation(paths, "/api/auth/login", http.MethodPost, operation(
 		"auth", "login", "Create an operator session", http.StatusOK, schemaRef("Operator"),
 		withPublic(), withRequest(schemaRef("LoginRequest")), withErrors(http.StatusBadRequest, http.StatusUnauthorized, http.StatusTooManyRequests),

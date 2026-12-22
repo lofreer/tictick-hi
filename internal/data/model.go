@@ -307,8 +307,9 @@ type OperatorSessionRevokeResult struct {
 }
 
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	VerificationCode string `json:"verificationCode,omitempty"`
+	Username         string `json:"username"`
+	Password         string `json:"password"`
 }
 
 type ChangeOperatorPasswordRequest struct {
@@ -331,6 +332,7 @@ type ResetOperatorPasswordResult struct {
 }
 
 type OperatorSession struct {
+	VerificationCode  string    `json:"-"`
 	PreviousTokenHash string    `json:"-"`
 	LastActiveAt      time.Time `json:"-"`
 	ID                string    `json:"id"`

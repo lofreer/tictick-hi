@@ -23,6 +23,7 @@ const (
 )
 
 func (server *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	parts := pathParts(r.URL.Path)
 	if len(parts) < 3 || parts[0] != "api" || parts[1] != "auth" {
 		writeError(w, http.StatusNotFound, "auth route not found")
@@ -30,6 +31,8 @@ func (server *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch {
+	case parts[2] == "mfa":
+		server.handleMFA(w, r, parts)
 	case len(parts) == 3 && parts[2] == "login":
 		if r.Method != http.MethodPost {
 			writeMethodNotAllowed(w, http.MethodPost)
@@ -76,6 +79,7 @@ func (server *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (server *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 8192)
 	var request data.LoginRequest
 	if err := readJSON(r, &request); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -115,11 +119,6 @@ func (server *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, err)
 		return
 	}
-	if err := server.loginLimiter.recordSuccess(r.Context(), server.repository, limitKey); err != nil {
-		writeError(w, http.StatusInternalServerError, fmt.Errorf("clear login rate limit: %w", err).Error())
-		return
-	}
-
 	token, tokenHash, err := newSessionToken()
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -146,16 +145,35 @@ func (server *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	err = server.repository.CreateOperatorSession(r.Context(), data.OperatorSession{
 		ID:                sessionID,
 		PreviousTokenHash: previous,
+		VerificationCode:  request.VerificationCode,
 		OperatorID:        operator.ID,
 		TokenHash:         tokenHash,
 		RemoteAddr:        sessionContextValue(clientAddress(r)),
 		UserAgent:         sessionContextValue(r.UserAgent()),
 		ExpiresAt:         expiresAt,
 	})
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+	if errors.Is(err, data.ErrMFARequired) {
+		writeAPIError(w, http.StatusUnauthorized, apiErrorMFARequired, "verification code required")
 		return
 	}
+	if errors.Is(err, data.ErrMFAInvalid) {
+		if limitErr := server.loginLimiter.recordFailure(r.Context(), server.repository, limitKey); limitErr != nil {
+			writeAuthError(w, limitErr)
+			return
+		}
+		_ = server.recordAuditEvent(r, operator, "auth.login", "operator", operator.ID, "failure", map[string]string{"reason": "mfa_invalid"})
+		writeAPIError(w, http.StatusUnauthorized, apiErrorMFAInvalid, "invalid verification code")
+		return
+	}
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+	if err := server.loginLimiter.recordSuccess(r.Context(), server.repository, limitKey); err != nil {
+		writeError(w, http.StatusInternalServerError, fmt.Errorf("clear login rate limit: %w", err).Error())
+		return
+	}
+
 	if err := server.recordAuditEvent(r, operator, "auth.login", "operator", operator.ID, "success", map[string]string{
 		"sessionId": sessionID,
 	}); err != nil {

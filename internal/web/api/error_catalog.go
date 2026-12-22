@@ -5,6 +5,8 @@ import "net/http"
 type apiErrorCode string
 
 const (
+	apiErrorMFARequired                        apiErrorCode = "mfa_required"
+	apiErrorMFAInvalid                         apiErrorCode = "mfa_invalid"
 	apiErrorInvalidRequest                     apiErrorCode = "invalid_request"
 	apiErrorUnauthorized                       apiErrorCode = "unauthorized"
 	apiErrorForbidden                          apiErrorCode = "forbidden"
@@ -41,6 +43,8 @@ type apiErrorDefinition struct {
 }
 
 var apiErrorDefinitions = []apiErrorDefinition{
+	{Code: string(apiErrorMFARequired), HTTPStatus: http.StatusUnauthorized, Description: "An authenticator or recovery code is required."},
+	{Code: string(apiErrorMFAInvalid), HTTPStatus: http.StatusUnauthorized, Description: "The verification code is invalid or already used."},
 	{Code: string(apiErrorInvalidRequest), HTTPStatus: http.StatusBadRequest, Description: "The request payload, query, or route parameters are invalid."},
 	{Code: string(apiErrorUnauthorized), HTTPStatus: http.StatusUnauthorized, Description: "The operator session is missing, expired, or invalid."},
 	{Code: string(apiErrorForbidden), HTTPStatus: http.StatusForbidden, Description: "The authenticated operator is not allowed to perform this action."},

@@ -115,6 +115,9 @@ func (store *Store) CreateOperatorSession(ctx context.Context, session data.Oper
 		return err
 	}
 	now := time.Now().UTC()
+	if err = store.verifyLoginFactor(ctx, tx, session, now); err != nil {
+		return err
+	}
 	if _, err = tx.Exec(ctx, `
 		DELETE FROM operator_sessions
 		 WHERE operator_id = $1
