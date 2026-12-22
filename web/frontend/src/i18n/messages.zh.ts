@@ -110,6 +110,7 @@ export const zhCNMessages: Record<string, string> = {
   "overview.backtestsDetail": "运行 {running} / 失败 {failed} / 完成 {succeeded}",
   "overview.dataSync": "数据同步",
   "overview.dataSyncDetail": "运行 {running} / 失败 {failed} / 异常 {invalid} / 实时 {realtime}",
+  "overview.syncStatus": "运行 {running} / 失败 {failed} / 实时 {realtime}",
   "overview.degraded": "局部降级",
   "overview.depth.automation": "自动化链路",
   "overview.depth.automationDetail": "实时 {realtime} / 运行同步 {running} / 过期锁 {stale} / 冷却 {backoff}",

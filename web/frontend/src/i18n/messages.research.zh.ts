@@ -1,4 +1,7 @@
 export const zhCNResearchMessages: Record<string, string> = {
+    "research.candleCheck.idle": "历史 K 线待检查",
+    "research.candleCheck.checking": "正在检查历史 K 线的缺口和异常…",
+    "research.candleCheck.failed": "历史 K 线检查失败",
     "research.exchange": "交易所",
     "research.symbol": "交易对",
     "research.dataDetails": "图表数据详情",

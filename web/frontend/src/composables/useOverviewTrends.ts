@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { overviewApi } from "@/services/api/overview";
@@ -25,10 +25,6 @@ export function useOverviewTrends() {
   const trends = ref<OverviewTrendBucket[]>([]);
   const loading = ref(false);
   const error = ref("");
-
-  onMounted(() => {
-    void loadOverviewTrends();
-  });
 
   const trendTotals = computed(() =>
     trends.value.reduce(
@@ -63,6 +59,7 @@ export function useOverviewTrends() {
   const hasTrendData = computed(() => trendPoints.value.some((point) => point.total > 0 || point.failures > 0));
 
   async function loadOverviewTrends() {
+    if (loading.value) return;
     loading.value = true;
     error.value = "";
     try {

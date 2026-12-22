@@ -35,6 +35,8 @@ describe("useOverviewTrends", () => {
     const workspace = mountTrends();
     await flushPromises();
 
+    expect(overviewApi.trends).not.toHaveBeenCalled();
+    await workspace.loadOverviewTrends();
     expect(overviewApi.trends).toHaveBeenCalledWith({ days: 7 });
     expect(workspace.hasTrendData.value).toBe(true);
     expect(workspace.trendTotals.value).toEqual({ strategyIntents: 2, orders: 2, notifications: 2, failures: 1 });
@@ -48,7 +50,7 @@ describe("useOverviewTrends", () => {
     apiMocks.overviewTrends.mockRejectedValue(new Error("trend unavailable"));
 
     const workspace = mountTrends();
-    await flushPromises();
+    await workspace.loadOverviewTrends();
 
     expect(workspace.error.value).toBe("trend unavailable");
     expect(workspace.trendPoints.value).toEqual([]);

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { i18n } from "@/i18n";
+import OverviewPage from "@/pages/OverviewPage.vue";
 import { backtestsApi } from "@/services/api/backtests";
 import { dataApi } from "@/services/api/data";
 import { overviewApi } from "@/services/api/overview";
@@ -17,6 +18,7 @@ const apiMocks = vi.hoisted(() => ({
   listNotifications: vi.fn(),
   listTradingTasks: vi.fn(),
   overviewRecentFacts: vi.fn(),
+  overviewTrends: vi.fn(),
   systemHealth: vi.fn(),
 }));
 
@@ -44,6 +46,7 @@ vi.mock("@/services/api/system", () => ({
 vi.mock("@/services/api/overview", () => ({
   overviewApi: {
     recentFacts: apiMocks.overviewRecentFacts,
+    trends: apiMocks.overviewTrends,
   },
 }));
 
@@ -119,6 +122,7 @@ describe("useOverviewWorkspace", () => {
 
     expect(systemApi.health).toHaveBeenCalledTimes(1);
     expect(dataApi.listTasks).toHaveBeenCalledTimes(1);
+    expect(dataApi.listTasks).toHaveBeenCalledWith("state");
     expect(backtestsApi.listBacktests).toHaveBeenCalledTimes(1);
     expect(tradingApi.listTasks).toHaveBeenCalledTimes(1);
     expect(overviewApi.recentFacts).toHaveBeenCalledTimes(1);
@@ -126,6 +130,10 @@ describe("useOverviewWorkspace", () => {
     expect(systemApi.listNotifications).toHaveBeenCalledTimes(1);
     expect(workspace.hasLoaded.value).toBe(true);
     expect(workspace.summaryCards.value.find((card) => card.key === "sync")?.value).toBe(3);
+    expect(workspace.quality.value).toBe("idle");
+    expect(workspace.depthMetrics.value.some((metric) => metric.key === "data-quality")).toBe(false);
+    await workspace.inspectCandles();
+    expect(workspace.quality.value).toBe("ready");
     expect(workspace.summaryCards.value.find((card) => card.key === "sync")?.detail).toBe("运行 1 / 失败 1 / 异常 1 / 实时 1");
     expect(workspace.summaryCards.value.find((card) => card.key === "workers")?.detail).toContain("过期锁 1");
     expect(workspace.summaryCards.value.map((card) => ({ key: card.key, to: card.to }))).toEqual([
@@ -208,6 +216,115 @@ describe("useOverviewWorkspace", () => {
       name: "system-notifications",
       query: { status: "failed" },
     });
+  });
+
+  it("shows each ready card without waiting for health, recent facts or a candle inspection", async () => {
+    let finishHealth!: () => void;
+    let finishFacts!: () => void;
+    apiMocks.systemHealth.mockReturnValue(new Promise((resolve) => {
+      finishHealth = () => resolve({ status: "ok", services: [] });
+    }));
+    apiMocks.overviewRecentFacts.mockReturnValueOnce(new Promise((resolve) => {
+      finishFacts = () => resolve({
+        orders: [overviewOrder("old", "tt_1", "paper", "Paper", "sell", "66000", "0.2", "filled", isoMinutesAgo(1))],
+        strategyIntents: [],
+      });
+    }));
+    apiMocks.listDataTasks.mockResolvedValue([task("sync", "running", isoMinutesAgo(1))]);
+    apiMocks.listBacktests.mockResolvedValue([]);
+    apiMocks.listTradingTasks.mockResolvedValue([]);
+    apiMocks.listNotifications.mockResolvedValue([]);
+    const workspace = mountWorkspace();
+    await flushPromises();
+    expect(workspace.ready.value.has("sync")).toBe(true);
+    expect(workspace.ready.value.has("workers")).toBe(false);
+    expect(workspace.summaryCards.value[0].detail).not.toContain("异常 0");
+    expect(workspace.factsLoading.value).toBe(true);
+    finishHealth();
+    await flushPromises();
+    expect(workspace.hasLoaded.value).toBe(true);
+    expect(workspace.loading.value).toBe(false);
+    expect(dataApi.listTasks).toHaveBeenCalledTimes(1);
+    await workspace.setRecentActivityWindow("7d");
+    finishFacts();
+    await flushPromises();
+    expect(workspace.factsLoading.value).toBe(false);
+    expect(workspace.recentActivities.value.map((item) => item.key)).not.toContain("order-old");
+  });
+
+  it("defers the full scan to visible alerts, then loads trends only for open details", async () => {
+    apiMocks.systemHealth.mockResolvedValue({ status: "ok", services: [] });
+    apiMocks.listBacktests.mockResolvedValue([]);
+    apiMocks.listTradingTasks.mockResolvedValue([]);
+    apiMocks.listNotifications.mockResolvedValue([]);
+    apiMocks.overviewTrends.mockResolvedValue({ buckets: [] });
+    apiMocks.listDataTasks
+      .mockResolvedValueOnce([task("sync", "running", isoMinutesAgo(1))])
+      .mockResolvedValueOnce([task("sync", "running", isoMinutesAgo(1), { dataHealth: "gap" })]);
+    let visibility!: (entries: { isIntersecting: boolean }[]) => void;
+    const observe = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: typeof visibility) { visibility = callback; }
+      observe = observe;
+      disconnect = vi.fn();
+    });
+    const page = mount(OverviewPage, {
+      global: {
+        plugins: [i18n, pinia],
+        stubs: { OverviewMarketPanel: true, RouterLink: { template: "<a><slot /></a>" } },
+      },
+    });
+    try {
+      await flushPromises();
+      expect(observe).toHaveBeenCalledWith(page.get(".overview-quality").element);
+      visibility([{ isIntersecting: false }]);
+      expect(apiMocks.listDataTasks).toHaveBeenCalledTimes(1);
+      expect(page.findAll(".overview-metric strong")).toHaveLength(5);
+      expect(page.text()).not.toContain(i18n.global.t("overview.noAlerts"));
+      visibility([{ isIntersecting: true }]);
+      await flushPromises();
+      expect(page.find(".overview-quality").exists()).toBe(false);
+      expect(page.get(".overview-alert").text()).toContain(i18n.global.t("status.gap"));
+      expect(apiMocks.overviewTrends).not.toHaveBeenCalled();
+      (page.get("details").element as HTMLDetailsElement).open = true;
+      await page.get("details").trigger("toggle");
+      await flushPromises();
+      expect(apiMocks.overviewTrends).toHaveBeenCalledWith({ days: 7 });
+      expect(apiMocks.listDataTasks).toHaveBeenCalledTimes(2);
+    } finally {
+      page.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("ignores obsolete scans, supports retry and retains the most recent task snapshot", async () => {
+    apiMocks.systemHealth.mockResolvedValue({ status: "ok", services: [] });
+    apiMocks.listDataTasks.mockResolvedValue([task("sync", "running", isoMinutesAgo(1))]);
+    apiMocks.listBacktests.mockResolvedValue([]);
+    apiMocks.listTradingTasks.mockResolvedValue([]);
+    apiMocks.listNotifications.mockResolvedValue([]);
+    const workspace = mountWorkspace();
+    await flushPromises();
+    let finish!: () => void;
+    apiMocks.listDataTasks.mockReturnValueOnce(new Promise((resolve) => { finish = () => resolve([]); }));
+    const first = workspace.inspectCandles();
+    const signal = apiMocks.listDataTasks.mock.calls[1][1] as AbortSignal;
+    await workspace.inspectCandles();
+    expect(apiMocks.listDataTasks).toHaveBeenCalledTimes(2);
+    expect(workspace.quality.value).toBe("checking");
+    await workspace.loadOverview();
+    expect(signal.aborted).toBe(true);
+    finish();
+    await first;
+    expect(workspace.quality.value).toBe("idle");
+    expect(workspace.summaryCards.value[0].value).toBe(1);
+    apiMocks.listDataTasks.mockRejectedValueOnce(new Error("inspection failed"));
+    await workspace.inspectCandles();
+    expect(workspace.quality.value).toBe("failed");
+    expect(workspace.error.value).toBe("");
+    apiMocks.listDataTasks.mockResolvedValueOnce([task("sync", "running", isoMinutesAgo(1), { dataHealth: "gap" })]);
+    await workspace.inspectCandles();
+    expect(workspace.alerts.value.map((alert) => alert.key)).toContain("sync-gap");
   });
 
   it("surfaces load failures without marking the overview loaded", async () => {

@@ -110,6 +110,7 @@ export const enUSMessages: Record<string, string> = {
   "overview.backtestsDetail": "Running {running} / failed {failed} / succeeded {succeeded}",
   "overview.dataSync": "Data Sync",
   "overview.dataSyncDetail": "Running {running} / failed {failed} / invalid {invalid} / realtime {realtime}",
+  "overview.syncStatus": "Running {running} / failed {failed} / realtime {realtime}",
   "overview.degraded": "Degraded",
   "overview.depth.automation": "Automation Path",
   "overview.depth.automationDetail": "Realtime {realtime} / running sync {running} / stale locks {stale} / backoff {backoff}",

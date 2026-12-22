@@ -5,7 +5,7 @@
         <h1 class="page-title">{{ t("page.overview.title") }}</h1>
         <p class="page-subtitle">{{ t("page.overview.subtitle") }}</p>
       </div>
-      <NButton :loading="loading || trendsLoading" @click="refreshOverview">
+      <NButton :loading="loading" @click="refreshOverview">
         <template #icon>
           <RefreshCw :size="16" />
         </template>
@@ -13,21 +13,23 @@
       </NButton>
     </header>
 
-    <ErrorState v-if="error" :title="error" retryable @retry="refreshOverview" />
-    <LoadingState v-else-if="(loading || trendsLoading) && !hasLoaded" />
-
-    <template v-else>
-      <div class="overview-metrics">
-        <RouterLink v-for="card in summaryCards" :key="card.key" class="surface overview-metric" :to="card.to" :aria-label="t('overview.openMetric', { target: card.label })">
-          <span>{{ card.label }}</span>
+    <div class="overview-metrics">
+      <RouterLink v-for="card in summaryCards" :key="card.key" class="surface overview-metric" :to="card.to" :aria-label="t('overview.openMetric', { target: card.label })">
+        <span>{{ card.label }}</span>
+        <template v-if="ready.has(card.key)">
           <strong>{{ card.value }}</strong>
           <p>{{ card.detail }}</p>
-          <ChevronRight class="overview-metric__icon" :size="16" aria-hidden="true" />
-        </RouterLink>
-      </div>
+        </template>
+        <NSkeleton v-else-if="loading" text :repeat="2" />
+        <strong v-else>—</strong>
+        <ChevronRight class="overview-metric__icon" :size="16" aria-hidden="true" />
+      </RouterLink>
+    </div>
 
-      <OverviewMarketPanel :refresh-key="marketRefreshKey" />
+    <OverviewMarketPanel :refresh-key="marketRefreshKey" />
 
+    <ErrorState v-if="error" :title="error" retryable @retry="refreshOverview" />
+    <template v-else-if="hasLoaded">
       <div class="overview-grid">
         <section class="surface overview-panel">
           <div class="overview-panel__header">
@@ -56,12 +58,16 @@
         <section class="surface overview-panel">
           <div class="overview-panel__header">
             <h2>{{ t("overview.alerts") }}</h2>
-            <NTag :type="alerts.length > 0 ? 'warning' : 'success'">
-              {{ alerts.length }}
+            <NTag :type="alerts.length ? 'warning' : quality === 'ready' && !factsLoading ? 'success' : 'default'">
+              {{ alerts.length || (quality === "ready" && !factsLoading ? 0 : "—") }}
             </NTag>
           </div>
-          <EmptyState v-if="alerts.length === 0" :title="t('overview.noAlerts')" />
-          <div v-else class="overview-alert-list">
+          <div v-if="quality !== 'ready'" ref="qualityNotice" class="overview-quality" role="status">
+            {{ t(`research.candleCheck.${quality}`) }}
+            <NButton v-if="quality === 'failed'" size="small" @click="inspectCandles">{{ t("common.retry") }}</NButton>
+          </div>
+          <EmptyState v-if="!alerts.length && quality === 'ready' && !factsLoading" :title="t('overview.noAlerts')" />
+          <div v-if="alerts.length" class="overview-alert-list">
             <RouterLink v-for="alert in alerts" :key="alert.key" class="overview-alert" :to="alert.to">
               <NTag :type="alert.type" size="small">{{ alert.label }}</NTag>
               <div>
@@ -82,10 +88,11 @@
                 </NRadioButton>
               </NRadioGroup>
               <NTag v-if="factsError" type="warning" size="small" :title="factsError">{{ t("overview.degraded") }}</NTag>
-              <NTag size="small">{{ recentActivities.length }}</NTag>
+              <NTag v-if="!factsLoading" size="small">{{ recentActivities.length }}</NTag>
             </div>
           </div>
-          <EmptyState v-if="recentActivities.length === 0" :title="t('common.noData')" />
+          <LoadingState v-if="factsLoading" />
+          <EmptyState v-else-if="recentActivities.length === 0" :title="t('common.noData')" />
           <div v-else class="overview-activity-list">
             <RouterLink
               v-for="activity in recentActivities"
@@ -105,12 +112,12 @@
           </div>
         </section>
       </div>
-      <details class="surface overview-operations">
+      <details class="surface overview-operations" @toggle="toggleOperations">
         <summary>
           {{ t("overview.operationsDetails") }}
           <ChevronDown :size="16" aria-hidden="true" />
         </summary>
-        <div class="overview-operations__content">
+        <div v-if="operationsOpen" class="overview-operations__content">
           <section class="surface overview-banner">
             <div>
               <h2>{{ t("overview.projectLevel") }}</h2>
@@ -119,7 +126,9 @@
             <NTag type="warning">scaffold</NTag>
           </section>
 
+          <LoadingState v-if="trendsLoading" />
           <OverviewTrendPanel
+            v-else
             :error="trendsError"
             :has-trend-data="hasTrendData"
             :loading="trendsLoading"
@@ -131,7 +140,9 @@
           <OverviewDepthMetricsPanel :items="depthMetrics" />
 
           <OverviewMonitoringContextPanel
+            v-if="!trendsLoading && !factsLoading"
             :alert-count="alerts.length"
+            :quality-pending="quality !== 'ready'"
             :facts-error="factsError"
             :format-date="formatDate"
             :has-trend-data="hasTrendData"
@@ -148,8 +159,8 @@
 
 <script setup lang="ts">
 import { ChevronDown, ChevronRight, RefreshCw } from "@lucide/vue";
-import { NButton, NRadioButton, NRadioGroup, NTag } from "naive-ui";
-import { ref } from "vue";
+import { NButton, NRadioButton, NRadioGroup, NSkeleton, NTag } from "naive-ui";
+import { ref, watch } from "vue";
 
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
@@ -166,12 +177,16 @@ const {
   depthMetrics,
   error,
   factsError,
+  factsLoading,
   formatDate,
   hasLoaded,
   health,
   healthTagType,
+  inspectCandles,
   loadOverview,
   loading,
+  quality,
+  ready,
   recentActivities,
   recentActivityWindow,
   recentActivityWindowOptions,
@@ -192,10 +207,38 @@ const {
 } = useOverviewTrends();
 
 const marketRefreshKey = ref(0);
+const operationsOpen = ref(false);
+const qualityNotice = ref<HTMLElement>();
 
-async function refreshOverview() {
+// The full scan can read millions of candles. Start only when its results are in view.
+watch([qualityNotice, loading], ([notice, busy], _, onCleanup) => {
+  if (!notice || busy || quality.value !== "idle") return;
+  if (operationsOpen.value || typeof IntersectionObserver === "undefined") {
+    void inspectCandles();
+    return;
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      observer.disconnect();
+      void inspectCandles();
+    }
+  });
+  observer.observe(notice);
+  onCleanup(() => observer.disconnect());
+}, { flush: "post" });
+
+function toggleOperations(event: Event) {
+  operationsOpen.value = (event.target as HTMLDetailsElement).open;
+  if (operationsOpen.value) {
+    void loadOverviewTrends();
+    if (quality.value === "idle") void inspectCandles();
+  }
+}
+
+function refreshOverview() {
   marketRefreshKey.value++;
-  await Promise.all([loadOverview(), loadOverviewTrends()]);
+  void loadOverview();
+  if (operationsOpen.value) void loadOverviewTrends();
 }
 </script>
 

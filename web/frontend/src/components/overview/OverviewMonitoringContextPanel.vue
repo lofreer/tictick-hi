@@ -36,6 +36,7 @@ type MonitoringContextItem = {
 
 const props = defineProps<{
   alertCount: number;
+  qualityPending?: boolean;
   factsError: string;
   formatDate: (value?: string) => string;
   hasTrendData: boolean;
@@ -81,8 +82,8 @@ const contextItems = computed<MonitoringContextItem[]>(() => {
       label: t("overview.monitoring.alertLoad"),
       value: String(props.alertCount),
       detail: t("overview.monitoring.alertLoadDetail", { count: props.alertCount }),
-      statusLabel: statusLabel(props.alertCount > 0 ? "warning" : "success"),
-      statusType: props.alertCount > 0 ? "warning" : "success",
+      statusLabel: statusLabel(props.alertCount > 0 || props.qualityPending ? "warning" : "success"),
+      statusType: props.alertCount > 0 || props.qualityPending ? "warning" : "success",
     },
   ];
 });

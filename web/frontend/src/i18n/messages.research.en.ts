@@ -1,4 +1,7 @@
 export const enUSResearchMessages: Record<string, string> = {
+    "research.candleCheck.idle": "Historical candles not yet checked",
+    "research.candleCheck.checking": "Checking historical candles for gaps and invalid data…",
+    "research.candleCheck.failed": "Historical candle check failed",
     "research.exchange": "Exchange",
     "research.symbol": "Symbol",
     "research.dataDetails": "Chart data details",

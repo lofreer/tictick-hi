@@ -26,8 +26,8 @@ export class ApiClient {
     this.baseUrl = options.baseUrl ?? "/api";
   }
 
-  get<T>(path: string) {
-    return this.request<T>(path, { method: "GET" });
+  get<T>(path: string, signal?: AbortSignal) {
+    return this.request<T>(path, { method: "GET", signal });
   }
 
   post<T>(path: string, body?: JsonBody) {

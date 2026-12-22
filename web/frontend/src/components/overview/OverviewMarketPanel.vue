@@ -226,9 +226,13 @@ useCandlePolling(async () => {
   text-underline-offset: 3px;
 }
 
+.overview-market__chart,
+.overview-market__state {
+  height: clamp(460px, 56dvh, 600px);
+}
+
 .overview-market__chart {
   position: relative;
-  height: clamp(460px, 56dvh, 600px);
   min-width: 0;
   overflow: hidden;
 }

@@ -3,11 +3,7 @@ import { useI18n } from "vue-i18n";
 import type { RouteLocationRaw } from "vue-router";
 import type { TagProps } from "naive-ui";
 
-import { backtestsApi } from "@/services/api/backtests";
-import { dataApi } from "@/services/api/data";
-import { systemApi } from "@/services/api/system";
-import { tradingApi } from "@/services/api/trading";
-import { useAuthStore } from "@/stores/auth";
+import { useOverviewSources } from "@/composables/useOverviewSources";
 import {
   loadOverviewFacts,
   overviewFactTagType,
@@ -16,7 +12,7 @@ import {
   type OverviewOrderFact,
 } from "@/composables/overviewFacts";
 import { buildOverviewDepthMetrics } from "@/composables/overviewDepthMetrics";
-import type { BacktestTask, DataSyncTask, Notification, ServiceHealth, SystemHealth, TaskStatus, TradingTask } from "@/types/app";
+import type { DataSyncTask, ServiceHealth, TaskStatus } from "@/types/app";
 import { summarizeSyncSeries } from "@/composables/overviewSyncSeries";
 
 type SummaryCard = {
@@ -58,18 +54,13 @@ const recentActivityWindowValues = Object.keys(recentActivityWindowMs) as Recent
 
 export function useOverviewWorkspace() {
   const { t } = useI18n();
-  const authStore = useAuthStore();
-  const health = ref<SystemHealth | null>(null);
-  const dataSyncTasks = ref<DataSyncTask[]>([]);
-  const backtests = ref<BacktestTask[]>([]);
-  const tradingTasks = ref<TradingTask[]>([]);
+  const sources = useOverviewSources();
+  const { health, dataSyncTasks, backtests, tradingTasks, notifications, canReadSystemNotifications, quality } = sources;
   const strategyIntents = ref<OverviewIntentFact[]>([]);
   const orders = ref<OverviewOrderFact[]>([]);
-  const notifications = ref<Notification[]>([]);
-  const loading = ref(false);
-  const hasLoaded = ref(false);
-  const error = ref("");
   const factsError = ref("");
+  const factsLoading = ref(false);
+  let factsRequest = 0;
   const recentActivityWindow = ref<RecentActivityWindow>("24h");
   const recentActivitySince = ref(recentActivityWindowSince(recentActivityWindow.value));
 
@@ -78,7 +69,6 @@ export function useOverviewWorkspace() {
   });
 
   const services = computed(() => health.value?.services ?? []);
-  const canReadSystemNotifications = computed(() => authStore.operator?.role === "admin");
   const healthTagType = computed<TagProps["type"]>(() => (health.value?.status === "ok" ? "success" : "warning"));
   const recentActivityWindowOptions = computed(() => recentActivityWindowValues.map((value) => ({ label: t(`overview.recentWindow.${value}`), value })));
   const depthMetrics = computed(() => {
@@ -92,7 +82,9 @@ export function useOverviewWorkspace() {
       },
       t,
     );
-    return canReadSystemNotifications.value ? metrics : metrics.filter((metric) => metric.key !== "delivery");
+    return metrics.filter(({ key }) =>
+      (key !== "delivery" || canReadSystemNotifications.value) && (key !== "data-quality" || quality.value === "ready"),
+    );
   });
 
   const summaryCards = computed<SummaryCard[]>(() => {
@@ -102,7 +94,7 @@ export function useOverviewWorkspace() {
         key: "sync",
         label: t("overview.dataSync"),
         value: sync.total,
-        detail: t("overview.dataSyncDetail", {
+        detail: t(quality.value === "ready" ? "overview.dataSyncDetail" : "overview.syncStatus", {
           running: sync.running,
           failed: sync.failed,
           invalid: sync.invalid,
@@ -237,49 +229,35 @@ export function useOverviewWorkspace() {
       .slice(0, 8),
   );
 
-  async function loadOverview() {
-    loading.value = true;
-    error.value = "";
-    factsError.value = "";
-    try {
-      const [nextHealth, nextSyncTasks, nextBacktests, nextTradingTasks, nextNotifications] = await Promise.all([
-        systemApi.health(),
-        dataApi.listTasks(),
-        backtestsApi.listBacktests(),
-        tradingApi.listTasks(),
-        canReadSystemNotifications.value ? systemApi.listNotifications() : Promise.resolve<Notification[]>([]),
-      ]);
-      health.value = nextHealth;
-      dataSyncTasks.value = nextSyncTasks;
-      backtests.value = nextBacktests;
-      tradingTasks.value = nextTradingTasks;
-      notifications.value = nextNotifications;
-      await loadRecentFactsSafely();
-      hasLoaded.value = true;
-    } catch (loadError) {
-      error.value = errorMessage(loadError, t("overview.loadFailed"));
-    } finally {
-      loading.value = false;
-    }
+  function loadOverview() {
+    const summary = sources.loadSources();
+    void loadRecentFactsSafely();
+    return summary;
   }
 
   async function loadRecentFactsSafely() {
+    const request = ++factsRequest;
+    factsLoading.value = true;
+    factsError.value = "";
     recentActivitySince.value = recentActivityWindowSince(recentActivityWindow.value);
     try {
       const nextFacts = await loadOverviewFacts({ limit: recentFactsLimit, since: recentActivitySince.value });
+      if (request !== factsRequest) return;
       strategyIntents.value = nextFacts.strategyIntents;
       orders.value = nextFacts.orders;
     } catch (loadError) {
+      if (request !== factsRequest) return;
       strategyIntents.value = [];
       orders.value = [];
       factsError.value = errorMessage(loadError, t("overview.recentFactsLoadFailed"));
+    } finally {
+      if (request === factsRequest) factsLoading.value = false;
     }
   }
 
   async function setRecentActivityWindow(value: string) {
     if (!isRecentActivityWindow(value) || value === recentActivityWindow.value) return;
     recentActivityWindow.value = value;
-    factsError.value = "";
     await loadRecentFactsSafely();
   }
 
@@ -345,14 +323,18 @@ export function useOverviewWorkspace() {
   return {
     alerts,
     depthMetrics,
-    error,
+    error: sources.error,
     factsError,
+    factsLoading,
     formatDate,
-    hasLoaded,
+    hasLoaded: sources.hasLoaded,
     health,
     healthTagType,
     loadOverview,
-    loading,
+    loading: sources.loading,
+    ready: sources.ready,
+    quality,
+    inspectCandles: sources.inspectCandles,
     recentActivities,
     recentActivityWindow,
     recentActivityWindowOptions,
