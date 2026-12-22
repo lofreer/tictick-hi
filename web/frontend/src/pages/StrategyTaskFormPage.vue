@@ -108,6 +108,10 @@
                     :placeholder="t('trading.liveConfirmPlaceholder')"
                   />
                 </NFormItem>
+                <NFormItem v-if="form.executionMode === 'live'" :label="t('session.password')">
+                  <NInput v-model:value="livePassword" type="password" class="task-control"
+                    :input-props="{ autocomplete: 'current-password', 'aria-label': t('session.password') }" />
+                </NFormItem>
               </template>
             </div>
             <NText v-if="isBacktest" depth="3">{{ t("backtests.gapFillPolicy") }}</NText>
@@ -208,6 +212,7 @@ const {
   error,
   form,
   intervalOptions,
+  livePassword,
   loadStrategies,
   loading,
   marketCatalogError,

@@ -165,6 +165,7 @@ func buildContractSchemas() map[string]map[string]any {
 		{"StrategyIntent", data.StrategyIntent{}},
 		{"TradingTask", data.TradingTask{}},
 		{"CreateTradingTask", data.CreateTradingTask{}},
+		{"LiveConfirmationRequest", liveConfirmationRequest{}},
 		{"Order", data.Order{}},
 		{"Execution", data.Execution{}},
 		{"Position", data.Position{}},
@@ -190,6 +191,7 @@ func buildContractSchemas() map[string]map[string]any {
 		{"AuditEventHashChainVerification", data.AuditEventHashChainVerification{}},
 	})
 	schemas := registry.schemas()
+	schemas["CreateTradingTask"]["properties"].(map[string]any)["currentPassword"] = map[string]any{"type": "string", "writeOnly": true, "description": "Required for live tasks only"}
 	schemas["APIErrorCode"] = apiErrorCodeSchema()
 	if properties, ok := schemas["APIErrorResponse"]["properties"].(map[string]any); ok {
 		properties["code"] = schemaRef("APIErrorCode")

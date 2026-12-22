@@ -86,6 +86,10 @@ all other sessions. Browser tests should POST to `/api/auth/logout` before
 discarding their temporary profile. Migration 0056 treats creation as the
 last verified activity for existing sessions. Users may need to log in again.
 
+Live task creation requires `liveConfirmation` and `currentPassword`.
+Live start, pause and stop each require `currentPassword` in the JSON body.
+These checks do not grant execution permission. Paper commands are unchanged.
+
 `AUTH_PASSWORD_HISTORY_LIMIT` defaults to `5` recent previous passwords. Set it
 to `0` only to disable previous-password history checks; changing to the current
 password is still rejected.

@@ -56,11 +56,15 @@ func (server *Server) handleTradingTaskCollection(w http.ResponseWriter, r *http
 		}
 		writeJSON(w, http.StatusOK, tasks)
 	case http.MethodPost:
-		var request data.CreateTradingTask
-		if err := readJSON(r, &request); err != nil {
+		var input struct {
+			data.CreateTradingTask
+			liveConfirmationRequest
+		}
+		if err := readJSON(r, &input); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		request := input.CreateTradingTask
 		normalizeCreateTradingTask(&request)
 		definition, err := server.strategyRepository.GetStrategy(r.Context(), request.StrategyID)
 		if err != nil {
@@ -76,6 +80,9 @@ func (server *Server) handleTradingTaskCollection(w http.ResponseWriter, r *http
 		}
 		if err := server.validateTradingAccount(r.Context(), request); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if request.Type == "live" && !server.confirmLiveOperation(w, r, input.CurrentPassword, "create") {
 			return
 		}
 		normalizedParams, err := strategy.NormalizeParams(definition, request.StrategyParams)
@@ -137,7 +144,24 @@ func (server *Server) handleTradingTaskCommand(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusNotFound, "trading task command not found")
 		return
 	}
-	task, err := server.repository.SetTradingTaskStatus(r.Context(), id, status)
+	task, err := server.repository.GetTradingTask(r.Context(), id)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	if task.Type == "live" {
+		var input liveConfirmationRequest
+		if r.ContentLength != 0 {
+			if err := readJSON(r, &input); err != nil {
+				writeError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+		}
+		if !server.confirmLiveOperation(w, r, input.CurrentPassword, action) {
+			return
+		}
+	}
+	task, err = server.repository.SetTradingTaskStatus(r.Context(), id, status)
 	if err != nil {
 		writeStoreError(w, err)
 		return

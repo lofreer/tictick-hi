@@ -506,7 +506,7 @@ func TestTradingTaskRoutes(t *testing.T) {
 	liveBody := `{
 		"name":"Live EMA",
 		"type":"live",
-		"liveConfirmation":"LIVE",
+		"liveConfirmation":"LIVE","currentPassword":"` + testPassword + `",
 		"exchange":"binance",
 		"accountId":"acct_live",
 		"symbol":"BTCUSDT",

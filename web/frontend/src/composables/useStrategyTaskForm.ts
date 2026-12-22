@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 
 import { backtestsApi } from "@/services/api/backtests";
 import { strategiesApi } from "@/services/api/strategies";
+import { ApiError } from "@/services/api/client";
 import { tradingApi } from "@/services/api/trading";
 import type {
   BacktestTriggerMode,
@@ -52,6 +53,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
   const now = Date.now();
   const loading = ref(false);
   const submitLoading = ref(false);
+  const livePassword = ref("");
   const error = ref("");
   const strategies = ref<StrategyDefinition[]>([]);
   const selectedStrategyId = ref("");
@@ -152,6 +154,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
       }
       if (mode !== "live") {
         form.liveConfirmation = "";
+        livePassword.value = "";
       }
       if (mode === "paper" && form.accountId === "") {
         form.accountId = "paper";
@@ -185,6 +188,8 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
       let invalidMessage = t("strategy.requiredFields");
       if (mode === "trading" && form.executionMode === "live" && !liveConfirmationValid()) {
         invalidMessage = t("trading.liveConfirmationRequired");
+      } else if (mode === "trading" && form.executionMode === "live" && !livePassword.value) {
+        invalidMessage = t("session.passwordRequired");
       } else if (
         form.exchange &&
         form.symbol &&
@@ -234,7 +239,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
         const created = await tradingApi.createTask({
           name: form.name,
           type: form.executionMode,
-          ...(form.executionMode === "live" ? { liveConfirmation: form.liveConfirmation.trim() } : {}),
+          ...(form.executionMode === "live" ? { liveConfirmation: form.liveConfirmation.trim(), currentPassword: livePassword.value } : {}),
           exchange: form.exchange,
           accountId: form.accountId,
           symbol: normalizeSymbolInput(form.symbol),
@@ -252,8 +257,11 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
       }
     } catch (submitError) {
       const fallback = mode === "backtest" ? t("strategy.backtestCreateFailed") : t("strategy.taskSubmitFailed");
-      message.error(errorMessage(submitError, fallback));
+      if (submitError instanceof ApiError && submitError.status === 429) message.error(t("session.limited"));
+      else if (submitError instanceof ApiError && submitError.message === "current password is incorrect") message.error(t("session.passwordFailed"));
+      else message.error(errorMessage(submitError, fallback));
     } finally {
+      livePassword.value = "";
       submitLoading.value = false;
     }
   }
@@ -265,7 +273,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
         form.accountId !== "" &&
         form.riskLimitPct >= 0 &&
         form.riskLimitPct <= 100 &&
-        (form.executionMode !== "live" || liveConfirmationValid()) &&
+        (form.executionMode !== "live" || (liveConfirmationValid() && !!livePassword.value)) &&
         (form.executionMode !== "live" || form.orderIntent !== "execute")
       );
     }
@@ -289,6 +297,7 @@ export function useStrategyTaskForm(mode: StrategyTaskMode) {
     error,
     form,
     intervalOptions,
+    livePassword,
     loadStrategies,
     loading,
     marketCatalogError,

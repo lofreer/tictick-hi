@@ -13,6 +13,18 @@
       </NButton>
     </header>
 
+    <NModal :show="!!pending" preset="card" :title="t('session.confirmLive')"
+      style="width: min(400px, calc(100vw - 32px))" @update:show="closeConfirmation">
+      <form v-if="pending" @submit.prevent="confirmCommand">
+        <p>{{ t(`trading.${pending.action}`) }} · {{ pending.task.name }} · {{ pending.task.symbol }}</p>
+        <NInput v-model:value="password" type="password" :placeholder="t('session.password')"
+          :input-props="{ autocomplete: 'current-password', 'aria-label': t('session.password') }" />
+        <NSpace justify="end" style="margin-top: 16px">
+          <NButton @click="closeConfirmation">{{ t("common.cancel") }}</NButton>
+          <NButton type="primary" attr-type="submit" :disabled="!password">{{ t("common.confirm") }}</NButton>
+        </NSpace>
+      </form>
+    </NModal>
     <section class="surface trading-panel">
       <div class="trading-panel__header">
         <h2>{{ t("trading.tasks") }}</h2>
@@ -70,7 +82,7 @@
                     size="small"
                     type="primary"
                     :loading="actionID === task.id"
-                    @click="startTask(task)"
+                    @click="requestCommand(task, 'start')"
                   >
                     {{ t("trading.start") }}
                   </NButton>
@@ -78,7 +90,7 @@
                     v-else
                     size="small"
                     :loading="actionID === task.id"
-                    @click="pauseTask(task)"
+                    @click="requestCommand(task, 'pause')"
                   >
                     {{ t("trading.pause") }}
                   </NButton>
@@ -94,7 +106,7 @@
 
 <script setup lang="ts">
 import { Plus } from "@lucide/vue";
-import { NButton, NRadioButton, NRadioGroup, NSpace, NTag, useMessage } from "naive-ui";
+import { NButton, NInput, NModal, NRadioButton, NRadioGroup, NSpace, NTag, useMessage } from "naive-ui";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -103,6 +115,7 @@ import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import { ApiError } from "@/services/api/client";
 import { tradingApi } from "@/services/api/trading";
 import type { TradingTask } from "@/types/app";
 import { taskMatchesStatusFilter, taskStatusFilterFromQuery, taskStatusQueryValue, type TaskStatusFilter } from "./taskStatusFilters";
@@ -148,17 +161,30 @@ async function loadTasks() {
   }
 }
 
-async function startTask(task: TradingTask) {
-  await runAction(task.id, async () => {
-    await tradingApi.startTask(task.id);
-    message.success(t("trading.updated"));
-    await loadTasks();
-  });
+type Command = { task: TradingTask; action: "start" | "pause" };
+const pending = ref<Command>();
+const password = ref("");
+
+function requestCommand(task: TradingTask, action: Command["action"]) {
+  if (task.type === "live") pending.value = { task, action };
+  else void executeCommand({ task, action });
 }
 
-async function pauseTask(task: TradingTask) {
+function closeConfirmation() {
+  pending.value = undefined;
+  password.value = "";
+}
+
+function confirmCommand() {
+  if (!pending.value || !password.value) return;
+  void executeCommand(pending.value, password.value);
+  closeConfirmation();
+}
+
+async function executeCommand({ task, action }: Command, currentPassword?: string) {
   await runAction(task.id, async () => {
-    await tradingApi.pauseTask(task.id);
+    const command = action === "start" ? tradingApi.startTask : tradingApi.pauseTask;
+    await command(task.id, currentPassword);
     message.success(t("trading.updated"));
     await loadTasks();
   });
@@ -202,6 +228,8 @@ function formatDate(value?: string) {
 }
 
 function errorMessage(loadError: unknown, fallback: string) {
+  if (loadError instanceof ApiError && loadError.status === 429) return t("session.limited");
+  if (loadError instanceof ApiError && loadError.status === 403 && loadError.message === "current password is incorrect") return t("session.passwordFailed");
   if (loadError instanceof Error && loadError.message) {
     return loadError.message;
   }

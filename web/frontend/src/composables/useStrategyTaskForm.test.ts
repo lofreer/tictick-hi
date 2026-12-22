@@ -245,6 +245,8 @@ describe("strategy task form", () => {
     expect(messageMocks.error).toHaveBeenCalledWith("创建实盘任务前请输入 LIVE。");
 
     taskForm.form.liveConfirmation = "LIVE";
+    expect(taskForm.canSubmit.value).toBe(false);
+    taskForm.livePassword.value = "test-password";
     await flushPromises();
 
     expect(taskForm.canSubmit.value).toBe(true);
@@ -257,9 +259,11 @@ describe("strategy task form", () => {
         type: "live",
         accountId: "acct_live",
         liveConfirmation: "LIVE",
+        currentPassword: "test-password",
       }),
     );
     const request = apiMocks.createTradingTask.mock.calls[0][0];
+    expect(taskForm.livePassword.value).toBe("");
     expect(request.intentPolicy).not.toHaveProperty("liveExecutionConfirmed");
   });
 

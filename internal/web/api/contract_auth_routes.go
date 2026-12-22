@@ -33,3 +33,9 @@ func addAuthContractPaths(paths map[string]apiPathItem) {
 		withCSRF(), withParameters(pathParam("id", "Operator session id")), withErrors(http.StatusNotFound),
 	))
 }
+
+// Paper commands keep their empty request body.
+func withLiveConfirmation(config *operationConfig) {
+	withRequest(schemaRef("LiveConfirmationRequest"))(config)
+	config.requestBody.Required = false
+}

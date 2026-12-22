@@ -14,16 +14,16 @@ export const tradingApi = {
     return apiClient.get<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}`);
   },
 
-  startTask(id: string) {
-    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/start`);
+  startTask(id: string, currentPassword?: string) {
+    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/start`, currentPassword ? { currentPassword } : undefined);
   },
 
-  pauseTask(id: string) {
-    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/pause`);
+  pauseTask(id: string, currentPassword?: string) {
+    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/pause`, currentPassword ? { currentPassword } : undefined);
   },
 
-  stopTask(id: string) {
-    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/stop`);
+  stopTask(id: string, currentPassword?: string) {
+    return apiClient.post<TradingTask>(`/trading/tasks/${encodeURIComponent(id)}/stop`, currentPassword ? { currentPassword } : undefined);
   },
 
   listIntents(id: string) {

@@ -265,7 +265,7 @@ func addTradingContractPaths(paths map[string]apiPathItem) {
 	))
 	addOperation(paths, "/api/trading/tasks", http.MethodPost, operation(
 		"trading", "createTradingTask", "Create a paper or live trading task", http.StatusCreated, schemaRef("TradingTask"),
-		withCSRF(), withRequest(schemaRef("CreateTradingTask")), withErrors(http.StatusBadRequest, http.StatusNotFound),
+		withCSRF(), withRequest(schemaRef("CreateTradingTask")), withErrors(http.StatusBadRequest, http.StatusNotFound, http.StatusTooManyRequests),
 	))
 	addOperation(paths, "/api/trading/tasks/{id}", http.MethodGet, operation(
 		"trading", "getTradingTask", "Read a trading task", http.StatusOK, schemaRef("TradingTask"),
@@ -274,7 +274,8 @@ func addTradingContractPaths(paths map[string]apiPathItem) {
 	for _, action := range []string{"start", "pause", "stop"} {
 		addOperation(paths, "/api/trading/tasks/{id}/"+action, http.MethodPost, operation(
 			"trading", "setTradingTask"+titleWord(action), "Set trading task status to "+action, http.StatusOK, schemaRef("TradingTask"),
-			withCSRF(), withParameters(pathParam("id", "Trading task id")), withErrors(http.StatusNotFound, http.StatusConflict),
+			withCSRF(), withParameters(pathParam("id", "Trading task id")), withErrors(http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusTooManyRequests),
+			withLiveConfirmation,
 		))
 	}
 	for _, collection := range []struct {
