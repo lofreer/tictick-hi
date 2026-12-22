@@ -1,0 +1,29 @@
+# 生产部署记录
+
+2026-12-22 首次发布 [TicTick Hi](https://hi.tictick.com)，应用版本为 `170f1304`。数据库为新建的 PostgreSQL 16，已执行至 `0056_session_activity.sql`。没有迁入本地演示数据。
+
+## 运行方式
+
+- 服务器的 `~/tictick-hi/compose.yaml` 管理独立 Docker Compose 项目 `tictick-hi`。常驻服务为 `postgres`、`api`、`sync`、`backtest` 和 `notify`。一次性 `migrate` 成功后退出。未部署 `trading`，反向代理拒绝交易和交易所账号写入。
+- 复用已有 Docker Caddy，自动管理 HTTPS。仅 API 接入共享代理网络，使用上游 `tictick-hi-web:8080`。API 与数据库均未发布宿主机端口。Caddy 宿主机挂载文件由共享代理项目管理。更新代理时保留其他站点，先备份、校验，再热加载。仅合入当前站点片段 `releases/170f1304/site.caddy`，不要用历史整份配置覆盖其他站点。
+- 数据卷为 `tictick-hi_pgdata`。服务器 `private/app.env`、`private/postgres.env` 分别存放应用连接及加密密钥、数据库管理凭证。文件权限为 0600。初始管理员用一次性容器创建，常驻服务无需初始密码。恢复数据库时须保留对应的加密密钥。
+
+## 发布与回退
+
+GitHub Actions 检查代码。生产发布为手动操作。用通过检查的提交构建 Linux amd64 静态程序及前端，排除源码映射、本机凭据和数据。核验发布包校验和，在 `releases/<版本>/image` 构建带版本号的非 root 运行镜像。保留上一版镜像和配置。
+
+升级前先备份，检查迁移对旧版的兼容性，更新服务器 `.env` 中的 `HI_VERSION`。在服务器部署目录执行下列命令，确认迁移成功后再更新应用容器。
+
+```sh
+sudo docker compose -p tictick-hi -f compose.yaml config -q
+sudo docker compose -p tictick-hi -f compose.yaml run --rm --no-deps migrate
+sudo docker compose -p tictick-hi -f compose.yaml up -d --no-deps --wait api sync backtest notify
+sudo docker compose -p tictick-hi -f compose.yaml ps -a
+curl -fsS https://hi.tictick.com/readyz
+```
+
+核对登录、概览、退出后鉴权失效和其他共享站点。工作进程状态以 Docker 实例与任务心跳共同判断，空队列在页面上也可能显示正常。
+
+若数据库兼容，回退版本号并重新创建上述应用容器。若不兼容，先将对应备份恢复至独立数据库并验证，再安排切换。首发没有上一版生产镜像，可撤下本站代理入口并保留数据卷。禁止执行 `down -v`。
+
+首次部署已在服务器 `backups/` 生成自定义格式逻辑备份与校验和，并在一次性隔离 PostgreSQL 容器完成恢复验证。该备份与应用在同一台服务器，未配置定时异地备份。更多维护步骤见 [生产运行手册](production-runbook.md)。
