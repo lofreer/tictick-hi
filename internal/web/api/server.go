@@ -42,8 +42,8 @@ func NewServer(repository data.Repository, staticRoot string) http.Handler {
 }
 
 func NewServerWithConfig(repository data.Repository, config Config) http.Handler {
-	if config.SessionTTL <= 0 {
-		config.SessionTTL = 12 * time.Hour
+	if config.SessionTTL <= 0 || config.SessionTTL > data.SessionAbsoluteLimit {
+		config.SessionTTL = data.SessionAbsoluteLimit
 	}
 	if config.LoginFailureLimit <= 0 {
 		config.LoginFailureLimit = 5

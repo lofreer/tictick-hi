@@ -75,6 +75,8 @@ type Repository interface {
 	ClearLoginRateLimit(ctx context.Context, keyHash string) error
 	CreateOperatorSession(ctx context.Context, session OperatorSession) error
 	GetOperatorBySession(ctx context.Context, tokenHash string, now time.Time) (Operator, error)
+	TouchOperatorSession(ctx context.Context, tokenHash string, now time.Time) (time.Time, error)
+	DeleteOtherOperatorSessions(ctx context.Context, operatorID, currentTokenHash string, now time.Time) (int, error)
 	DeleteOperatorSession(ctx context.Context, tokenHash string) error
 	ListOperatorSessions(ctx context.Context, operatorID string, currentTokenHash string, now time.Time) ([]OperatorSession, error)
 	DeleteOperatorSessionByID(ctx context.Context, operatorID string, sessionID string, currentTokenHash string) error

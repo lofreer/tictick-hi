@@ -72,6 +72,20 @@ BOOTSTRAP_OPERATOR_USERNAME
 BOOTSTRAP_OPERATOR_PASSWORD
 ```
 
+`AUTH_SESSION_TTL` defaults to 8 hours and is capped there. The API also
+expires a session after 30 minutes of inactivity. Only a CSRF-protected
+`POST /api/auth/activity` updates that deadline. Read requests, including
+market polling, never extend it. Login, session activity and `/api/auth/me`
+return the effective deadline in `sessionExpiresAt`. The sessions list
+shows the earlier of the idle and absolute deadlines in `expiresAt`.
+
+Logging in with an existing session cookie replaces that browser's session
+for the same operator. A fourth browser signs out the least recently used
+session. Use `DELETE /api/auth/sessions` with the CSRF header to sign out
+all other sessions. Browser tests should POST to `/api/auth/logout` before
+discarding their temporary profile. Migration 0056 treats creation as the
+last verified activity for existing sessions. Users may need to log in again.
+
 `AUTH_PASSWORD_HISTORY_LIMIT` defaults to `5` recent previous passwords. Set it
 to `0` only to disable previous-password history checks; changing to the current
 password is still rejected.

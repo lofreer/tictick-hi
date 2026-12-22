@@ -313,7 +313,7 @@ export const enUSMessages: Record<string, string> = {
     "system.sessionRevoked": "Session revoked.",
     "system.sessionRevokeFailed": "Failed to revoke session.",
     "system.sessionsLoadFailed": "Failed to load sessions.",
-    "system.sessionsSubtitle": "View and revoke login sessions for the current operator.",
+    "system.sessionsSubtitle": "Up to 3 browsers. Sessions expire after 30 minutes of inactivity or 8 hours from sign-in.",
     "system.status": "Status",
     "system.staleLease": "Stale Locks",
     "system.target": "Target",

@@ -21,6 +21,7 @@ const csrfHeaderName = "X-CSRF-Token";
 
 export class ApiClient {
   private readonly baseUrl: string;
+  onSessionExpired?: () => void;
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = options.baseUrl ?? "/api";
@@ -51,6 +52,9 @@ export class ApiClient {
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
 
+    if (response.status === 401 && !["/auth/login", "/auth/password", "/auth/logout"].includes(path)) {
+      this.onSessionExpired?.();
+    }
     const payload = await readJson(response);
     if (!response.ok) {
       const error = apiErrorDetails(payload, response.statusText || "Request failed");

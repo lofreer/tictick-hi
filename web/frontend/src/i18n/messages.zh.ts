@@ -313,7 +313,7 @@ export const zhCNMessages: Record<string, string> = {
     "system.sessionRevoked": "会话已撤销。",
     "system.sessionRevokeFailed": "撤销会话失败。",
     "system.sessionsLoadFailed": "加载登录会话失败。",
-    "system.sessionsSubtitle": "查看并撤销当前操作员的登录会话。",
+    "system.sessionsSubtitle": "最多同时登录 3 个浏览器，30 分钟无操作自动退出，单次登录最长 8 小时。",
     "system.status": "状态",
     "system.staleLease": "过期锁",
     "system.target": "目标",

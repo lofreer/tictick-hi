@@ -96,7 +96,7 @@ func loadAPICommandConfig() (apiCommandConfig, error) {
 	if err != nil {
 		return apiCommandConfig{}, err
 	}
-	sessionTTL, err := durationEnvStrict("AUTH_SESSION_TTL", 12*time.Hour)
+	sessionTTL, err := durationEnvStrict("AUTH_SESSION_TTL", data.SessionAbsoluteLimit)
 	if err != nil {
 		return apiCommandConfig{}, err
 	}
@@ -125,7 +125,7 @@ func loadAPICommandConfig() (apiCommandConfig, error) {
 		DatabasePool:         databasePool,
 		Addr:                 envOrDefault("HTTP_ADDR", "127.0.0.1:8080"),
 		StaticRoot:           envOrDefault("WEB_FRONTEND_DIST", "web/frontend/dist"),
-		SessionTTL:           sessionTTL,
+		SessionTTL:           min(sessionTTL, data.SessionAbsoluteLimit),
 		CookieSecure:         cookieSecure,
 		LoginFailureLimit:    loginFailureLimit,
 		LoginFailureWindow:   loginFailureWindow,

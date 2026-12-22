@@ -414,9 +414,10 @@ func (repository *fakeRepository) CreateOperatorSession(
 	_ context.Context,
 	session data.OperatorSession,
 ) error {
-	if session.CreatedAt.IsZero() {
-		session.CreatedAt = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	}
+	session.CreatedAt = time.Now().UTC()
+	session.LastActiveAt = session.CreatedAt
+	repository.pruneTestSessions(session)
+	session.PreviousTokenHash = ""
 	repository.sessions[session.TokenHash] = session
 	return nil
 }
@@ -427,11 +428,13 @@ func (repository *fakeRepository) GetOperatorBySession(
 	now time.Time,
 ) (data.Operator, error) {
 	session, exists := repository.sessions[tokenHash]
-	if !exists || !session.ExpiresAt.After(now) {
+	if !exists || !data.SessionDeadline(session.ExpiresAt, session.LastActiveAt).After(now) {
 		return data.Operator{}, data.ErrUnauthorized
 	}
 	for _, operator := range repository.operators {
 		if operator.ID == session.OperatorID && operator.Enabled {
+			deadline := data.SessionDeadline(session.ExpiresAt, session.LastActiveAt)
+			operator.SessionExpiresAt = &deadline
 			return operator, nil
 		}
 	}
@@ -451,6 +454,7 @@ func (repository *fakeRepository) ListOperatorSessions(
 ) ([]data.OperatorSession, error) {
 	sessions := []data.OperatorSession{}
 	for tokenHash, session := range repository.sessions {
+		session.ExpiresAt = data.SessionDeadline(session.ExpiresAt, session.LastActiveAt)
 		if session.OperatorID != operatorID || !session.ExpiresAt.After(now) {
 			continue
 		}

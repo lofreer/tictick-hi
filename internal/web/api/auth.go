@@ -54,9 +54,13 @@ func (server *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		server.handleChangeOperatorPassword(w, r)
+	case len(parts) == 3 && parts[2] == "activity":
+		server.handleSessionActivity(w, r)
+	case len(parts) == 3 && parts[2] == "sessions" && r.Method == http.MethodDelete:
+		server.handleRevokeOtherSessions(w, r)
 	case len(parts) == 3 && parts[2] == "sessions":
 		if r.Method != http.MethodGet {
-			writeMethodNotAllowed(w, http.MethodGet)
+			writeMethodNotAllowed(w, http.MethodGet, http.MethodDelete)
 			return
 		}
 		server.handleListOperatorSessions(w, r)
@@ -131,14 +135,22 @@ func (server *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, fmt.Errorf("generate csrf token: %w", err).Error())
 		return
 	}
-	expiresAt := time.Now().UTC().Add(server.sessionTTL)
+	now := time.Now().UTC()
+	expiresAt := now.Add(server.sessionTTL)
+	deadline := data.SessionDeadline(expiresAt, now)
+	operator.SessionExpiresAt = &deadline
+	var previous string
+	if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" {
+		previous = sessionTokenHash(cookie.Value)
+	}
 	err = server.repository.CreateOperatorSession(r.Context(), data.OperatorSession{
-		ID:         sessionID,
-		OperatorID: operator.ID,
-		TokenHash:  tokenHash,
-		RemoteAddr: sessionContextValue(clientAddress(r)),
-		UserAgent:  sessionContextValue(r.UserAgent()),
-		ExpiresAt:  expiresAt,
+		ID:                sessionID,
+		PreviousTokenHash: previous,
+		OperatorID:        operator.ID,
+		TokenHash:         tokenHash,
+		RemoteAddr:        sessionContextValue(clientAddress(r)),
+		UserAgent:         sessionContextValue(r.UserAgent()),
+		ExpiresAt:         expiresAt,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())

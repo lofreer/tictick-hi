@@ -345,35 +345,6 @@ func (store *Store) AuthenticateOperator(
 	return operator, nil
 }
 
-func (store *Store) CreateOperatorSession(ctx context.Context, session data.OperatorSession) error {
-	if _, err := store.pool.Exec(ctx, `
-		DELETE FROM operator_sessions
-		 WHERE expires_at <= now()`); err != nil {
-		return fmt.Errorf("delete expired operator sessions: %w", err)
-	}
-
-	if _, err := store.pool.Exec(ctx, `
-		INSERT INTO operator_sessions (id, token_hash, operator_id, expires_at, remote_addr, user_agent)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (token_hash)
-		DO UPDATE SET
-			id = EXCLUDED.id,
-			operator_id = EXCLUDED.operator_id,
-			expires_at = EXCLUDED.expires_at,
-			remote_addr = EXCLUDED.remote_addr,
-			user_agent = EXCLUDED.user_agent`,
-		session.ID,
-		session.TokenHash,
-		session.OperatorID,
-		session.ExpiresAt,
-		session.RemoteAddr,
-		session.UserAgent,
-	); err != nil {
-		return fmt.Errorf("create operator session: %w", err)
-	}
-	return nil
-}
-
 func (store *Store) GetOperatorBySession(
 	ctx context.Context,
 	tokenHash string,
@@ -381,23 +352,31 @@ func (store *Store) GetOperatorBySession(
 ) (data.Operator, error) {
 	row := store.pool.QueryRow(ctx, `
 		SELECT operators.id, operators.username, operators.role,
-		       operators.enabled, operators.created_at, operators.updated_at
+		       operators.enabled, operators.created_at, operators.updated_at,
+		       operator_sessions.expires_at, operator_sessions.last_active_at
 		  FROM operator_sessions
 		  JOIN operators ON operators.id = operator_sessions.operator_id
 		 WHERE operator_sessions.token_hash = $1
 		   AND operator_sessions.expires_at > $2
+		   AND operator_sessions.last_active_at > $3
 		   AND operators.enabled = true`,
-		tokenHash,
-		now,
+		tokenHash, now, now.Add(-data.SessionIdleLimit),
 	)
 
-	operator, err := scanOperatorRow(row)
+	var operator data.Operator
+	var absolute, lastActive time.Time
+	err := row.Scan(
+		&operator.ID, &operator.Username, &operator.Role, &operator.Enabled,
+		&operator.CreatedAt, &operator.UpdatedAt, &absolute, &lastActive,
+	)
 	if err == pgx.ErrNoRows {
 		return data.Operator{}, data.ErrUnauthorized
 	}
 	if err != nil {
 		return data.Operator{}, fmt.Errorf("get operator by session: %w", err)
 	}
+	deadline := data.SessionDeadline(absolute, lastActive)
+	operator.SessionExpiresAt = &deadline
 	return operator, nil
 }
 

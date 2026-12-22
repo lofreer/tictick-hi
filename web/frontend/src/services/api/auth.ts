@@ -5,6 +5,7 @@ import type {
   LoginCredentials,
   Operator,
   OperatorSession,
+  OperatorSessionRevokeResult,
 } from "@/types/app";
 
 export const authApi = {
@@ -14,6 +15,14 @@ export const authApi = {
 
   me() {
     return apiClient.get<Operator>("/auth/me");
+  },
+
+  activity() {
+    return apiClient.post<Operator>("/auth/activity");
+  },
+
+  revokeOthers() {
+    return apiClient.delete<OperatorSessionRevokeResult>("/auth/sessions");
   },
 
   async logout() {

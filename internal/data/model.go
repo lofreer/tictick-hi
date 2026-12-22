@@ -277,12 +277,13 @@ type CreateExchangeAccount struct {
 }
 
 type Operator struct {
-	ID        string    `json:"id"`
-	Username  string    `json:"username"`
-	Role      string    `json:"role"`
-	Enabled   bool      `json:"enabled"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	SessionExpiresAt *time.Time `json:"sessionExpiresAt,omitempty"`
+	ID               string     `json:"id"`
+	Username         string     `json:"username"`
+	Role             string     `json:"role"`
+	Enabled          bool       `json:"enabled"`
+	CreatedAt        time.Time  `json:"createdAt"`
+	UpdatedAt        time.Time  `json:"updatedAt"`
 }
 
 type CreateOperator struct {
@@ -330,6 +331,8 @@ type ResetOperatorPasswordResult struct {
 }
 
 type OperatorSession struct {
+	PreviousTokenHash string    `json:"-"`
+	LastActiveAt      time.Time `json:"-"`
 	ID                string    `json:"id"`
 	OperatorID        string    `json:"operatorId,omitempty"`
 	TokenHash         string    `json:"-"`

@@ -1,5 +1,6 @@
+import { createPinia } from "pinia";
 import { flushPromises, mount } from "@vue/test-utils";
-import { NMessageProvider, NPagination } from "naive-ui";
+import { NMessageProvider, NPagination, NPopconfirm } from "naive-ui";
 import { defineComponent, h } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +11,7 @@ const apiMocks = vi.hoisted(() => ({
   changePassword: vi.fn(),
   listSessions: vi.fn(),
   revokeSession: vi.fn(),
+  revokeOthers: vi.fn(),
 }));
 
 vi.mock("@/services/api/auth", () => ({
@@ -17,6 +19,7 @@ vi.mock("@/services/api/auth", () => ({
     changePassword: apiMocks.changePassword,
     listSessions: apiMocks.listSessions,
     revokeSession: apiMocks.revokeSession,
+    revokeOthers: apiMocks.revokeOthers,
   },
 }));
 
@@ -44,7 +47,7 @@ describe("SystemSessionsPage", () => {
 
     const wrapper = mount(Host, {
       global: {
-        plugins: [i18n],
+        plugins: [i18n, createPinia()],
       },
     });
     await flushPromises();
@@ -55,6 +58,26 @@ describe("SystemSessionsPage", () => {
     expect(wrapper.text()).toContain("tictick-hi-test/1.0");
     expect(wrapper.text()).toContain("已变化");
     expect(wrapper.get(".session-user-agent").attributes("title")).toBe("tictick-hi-test/1.0");
+  });
+
+  it("revokes other browsers only after confirmation and refreshes the list", async () => {
+    const current = { id: "current", current: true };
+    apiMocks.listSessions.mockResolvedValueOnce([current, { id: "other", current: false }]).mockResolvedValueOnce([current]);
+    apiMocks.revokeOthers.mockResolvedValue({ revokedSessionCount: 1 });
+    const page = mount(defineComponent({
+      render: () => h(NMessageProvider, null, { default: () => h(SystemSessionsPage) }),
+    }), { global: { plugins: [i18n, createPinia()] } });
+    try {
+      await flushPromises();
+      expect(apiMocks.revokeOthers).not.toHaveBeenCalled();
+      page.getComponent(NPopconfirm).vm.$emit("positive-click");
+      await flushPromises();
+      expect(apiMocks.revokeOthers).toHaveBeenCalledOnce();
+      expect(page.get(".revoke-others").attributes("disabled")).toBeDefined();
+      expect(page.findAll(".sessions-table tbody tr")).toHaveLength(1);
+    } finally {
+      page.unmount();
+    }
   });
 
   it("submits password changes and refreshes sessions", async () => {
@@ -73,7 +96,7 @@ describe("SystemSessionsPage", () => {
 
     const wrapper = mount(Host, {
       global: {
-        plugins: [i18n],
+        plugins: [i18n, createPinia()],
         stubs: { teleport: true },
       },
     });
@@ -111,7 +134,7 @@ describe("SystemSessionsPage", () => {
     apiMocks.revokeSession.mockResolvedValue(undefined);
     const wrapper = mount(defineComponent({
       render: () => h(NMessageProvider, null, { default: () => h(SystemSessionsPage) }),
-    }), { global: { plugins: [i18n] } });
+    }), { global: { plugins: [i18n, createPinia()] } });
 
     try {
       await flushPromises();

@@ -5,11 +5,24 @@
         <h1 class="page-title">{{ t("page.sessions.title") }}</h1>
         <p class="page-subtitle">{{ t("system.sessionsSubtitle") }}</p>
       </div>
-      <NSpace :size="8">
+      <NSpace class="session-actions" :size="8">
         <NButton secondary :loading="loading" @click="loadSessions">
           <template #icon><RefreshCw :size="16" /></template>
           {{ t("marketData.refresh") }}
         </NButton>
+        <NPopconfirm
+          :positive-text="t('common.confirm')"
+          :negative-text="t('common.cancel')"
+          :style="{ maxWidth: 'min(320px, calc(100vw - 40px))' }"
+          @positive-click="revokeOthers"
+        >
+          <template #trigger>
+            <NButton class="revoke-others" :disabled="loading || !!revokingSessionId || !hasOthers" :loading="revokingOthers">
+              {{ t("session.signOutOthers") }}
+            </NButton>
+          </template>
+          {{ t("session.confirmOthers") }}
+        </NPopconfirm>
         <NButton type="primary" class="open-password-dialog" @click="openPasswordDialog">
           <template #icon><KeyRound :size="16" /></template>
           {{ t("system.changePassword") }}
@@ -77,7 +90,7 @@
               <th>{{ t("system.remoteAddr") }}</th>
               <th>{{ t("system.userAgent") }}</th>
               <th>{{ t("backtests.createdAt") }}</th>
-              <th>{{ t("system.expiresAt") }}</th>
+              <th>{{ t("session.deadline") }}</th>
               <th class="table-actions">{{ t("research.actions") }}</th>
             </tr>
           </thead>
@@ -89,7 +102,7 @@
                   {{ session.current ? t("system.currentSession") : t("system.activeSession") }}
                 </NTag>
               </td>
-              <td>
+              <td :data-label="t('system.remoteAddr')">
                 <div class="session-context-cell">
                   <span class="session-remote-addr">{{ emptyText(session.remoteAddr) }}</span>
                   <NTag v-if="session.remoteAddrChanged" type="warning" size="small">
@@ -97,7 +110,7 @@
                   </NTag>
                 </div>
               </td>
-              <td>
+              <td :data-label="t('system.userAgent')">
                 <div class="session-context-cell">
                   <span class="session-user-agent" :title="session.userAgent || undefined">
                     {{ emptyText(session.userAgent) }}
@@ -107,14 +120,14 @@
                   </NTag>
                 </div>
               </td>
-              <td>{{ formatDate(session.createdAt) }}</td>
-              <td>{{ formatDate(session.expiresAt) }}</td>
+              <td :data-label="t('backtests.createdAt')">{{ formatDate(session.createdAt) }}</td>
+              <td :data-label="t('session.deadline')">{{ formatDate(session.current ? auth.operator?.sessionExpiresAt ?? session.expiresAt : session.expiresAt) }}</td>
               <td class="table-actions">
                 <NButton
                   size="small"
                   type="error"
                   secondary
-                  :disabled="session.current"
+                  :disabled="session.current || revokingOthers"
                   :loading="revokingSessionId === session.id"
                   @click="revokeSession(session)"
                 >
@@ -135,19 +148,29 @@
 
 <script setup lang="ts">
 import { KeyRound, RefreshCw } from "@lucide/vue";
-import { NButton, NForm, NFormItem, NInput, NModal, NPagination, NSpace, NTag, useMessage } from "naive-ui";
-import { computed, onMounted, reactive, ref } from "vue";
+import { NButton, NForm, NFormItem, NInput, NModal, NPagination, NPopconfirm, NSpace, NTag, useMessage } from "naive-ui";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
+import { useAuthStore } from "@/stores/auth";
 import { authApi } from "@/services/api/auth";
 import type { OperatorSession } from "@/types/app";
 
 const { t } = useI18n();
 const message = useMessage();
+const auth = useAuthStore();
 const sessions = ref<OperatorSession[]>([]);
+const hasOthers = computed(() => sessions.value.some((session) => !session.current));
+const revokingOthers = ref(false);
+let refreshTimer: number | undefined;
+let disposed = false;
+onBeforeUnmount(() => {
+  disposed = true;
+  window.clearTimeout(refreshTimer);
+});
 const loading = ref(false);
 const error = ref("");
 const revokingSessionId = ref("");
@@ -168,16 +191,34 @@ onMounted(() => {
 });
 
 async function loadSessions() {
+  window.clearTimeout(refreshTimer);
   loading.value = true;
   error.value = "";
   try {
     sessions.value = await authApi.listSessions();
+    const nextExpiry = Math.min(...sessions.value.filter((s) => !s.current).map((s) => Date.parse(s.expiresAt)));
+    const delay = nextExpiry - Date.now();
+    if (!disposed && Number.isFinite(delay) && delay > 0) refreshTimer = window.setTimeout(loadSessions, delay + 500);
     page.value = Math.min(page.value, Math.max(1, Math.ceil(sessions.value.length / pageSize)));
   } catch (loadError) {
     sessions.value = [];
     error.value = errorMessage(loadError, t("system.sessionsLoadFailed"));
   } finally {
     loading.value = false;
+  }
+}
+
+async function revokeOthers() {
+  if (revokingOthers.value || !hasOthers.value) return;
+  revokingOthers.value = true;
+  try {
+    const result = await authApi.revokeOthers();
+    message.success(t("session.signedOut", { count: result.revokedSessionCount }));
+    await loadSessions();
+  } catch (err) {
+    message.error(errorMessage(err, t("system.sessionRevokeFailed")));
+  } finally {
+    revokingOthers.value = false;
   }
 }
 
@@ -258,6 +299,7 @@ function errorMessage(loadError: unknown, fallback: string) {
 }
 </script>
 
+<style scoped src="./system/sessionMobile.css"></style>
 <style scoped>
 .system-panel {
   overflow: hidden;
@@ -291,6 +333,17 @@ function errorMessage(loadError: unknown, fallback: string) {
 @media (max-width: 700px) {
   .sessions-table {
     --pin-primary-width: 150px;
+  }
+}
+
+.session-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 620px) {
+  .session-actions :deep(.n-button) {
+    padding-inline: 9px;
+    min-height: 38px;
   }
 }
 

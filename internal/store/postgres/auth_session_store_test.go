@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -86,5 +87,76 @@ func TestOperatorSessionStoreRejectsRevokingCurrentSession(t *testing.T) {
 	}
 	if code, ok := data.DomainErrorCode(err); !ok || code != data.ErrorCodeAuthCurrentSessionRevokeForbidden {
 		t.Fatalf("DeleteOperatorSessionByID code = %q, %t; want %q, true", code, ok, data.ErrorCodeAuthCurrentSessionRevokeForbidden)
+	}
+}
+
+func TestSessionDeadlineAndConcurrentLimit(t *testing.T) {
+	store := openIntegrationStore(t)
+	ctx, cancel := testContext(t)
+	defer cancel()
+	user, err := store.CreateOperator(ctx, data.CreateOperator{Username: integrationID("session_policy"), Password: "secret123A", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.pool.Exec(ctx, "DELETE FROM operators WHERE id=$1", user.ID)
+	seq := 0
+	newSession := func() data.OperatorSession {
+		seq++
+		key := user.ID + "-" + strconv.Itoa(seq)
+		return data.OperatorSession{ID: "os-" + key, OperatorID: user.ID, TokenHash: "test-" + key, ExpiresAt: time.Now().UTC().Add(data.SessionAbsoluteLimit)}
+	}
+	results := make(chan error, 6)
+	for range 6 {
+		s := newSession()
+		go func() { results <- store.CreateOperatorSession(ctx, s) }()
+	}
+	for range 6 {
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now().UTC()
+	sessions, err := store.ListOperatorSessions(ctx, user.ID, "", now)
+	if err != nil || len(sessions) != 3 {
+		t.Fatalf("concurrent sessions=%d err=%v", len(sessions), err)
+	}
+	// Interact with the oldest browser, so the middle one is now least recently used.
+	deadline, err := store.TouchOperatorSession(ctx, sessions[2].TokenHash, now.Add(time.Minute))
+	if err != nil || deadline.Sub(now.Truncate(time.Microsecond)) != 31*time.Minute {
+		t.Fatalf("activity deadline %v %v", deadline, err)
+	}
+	newest := newSession()
+	if err = store.CreateOperatorSession(ctx, newest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.GetOperatorBySession(ctx, sessions[1].TokenHash, now); !errors.Is(err, data.ErrUnauthorized) {
+		t.Fatalf("least recent session retained: %v", err)
+	}
+	replacement := newSession()
+	replacement.PreviousTokenHash = newest.TokenHash
+	if err = store.CreateOperatorSession(ctx, replacement); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.GetOperatorBySession(ctx, newest.TokenHash, now); !errors.Is(err, data.ErrUnauthorized) {
+		t.Fatal("old browser login still valid")
+	}
+	count, err := store.DeleteOtherOperatorSessions(ctx, user.ID, replacement.TokenHash, now)
+	if err != nil || count != 2 {
+		t.Fatalf("revoked %d others: %v", count, err)
+	}
+	signedIn, err := store.GetOperatorBySession(ctx, replacement.TokenHash, now.Add(29*time.Minute))
+	if err != nil || signedIn.SessionExpiresAt == nil {
+		t.Fatalf("current login lost: %v", err)
+	}
+	expired := *signedIn.SessionExpiresAt
+	if _, err = store.GetOperatorBySession(ctx, replacement.TokenHash, expired); !errors.Is(err, data.ErrUnauthorized) {
+		t.Fatal("read extended idle deadline")
+	}
+	if _, err = store.TouchOperatorSession(ctx, replacement.TokenHash, expired); !errors.Is(err, data.ErrUnauthorized) {
+		t.Fatal("resurrected expired session")
+	}
+	sessions, err = store.ListOperatorSessions(ctx, user.ID, "", expired)
+	if err != nil || len(sessions) != 0 {
+		t.Fatalf("idle sessions=%d err=%v", len(sessions), err)
 	}
 }
