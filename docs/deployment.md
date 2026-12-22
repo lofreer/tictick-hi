@@ -12,6 +12,33 @@
 - 复用已有 Docker Caddy，自动管理 HTTPS。仅 API 接入共享代理网络，使用上游 `tictick-hi-web:8080`。API 与数据库均未发布宿主机端口。Caddy 宿主机挂载文件由共享代理项目管理。更新代理时保留其他站点，先备份、校验，再热加载。仅合入当前站点片段 `releases/170f1304/site.caddy`，不要用历史整份配置覆盖其他站点。
 - 数据卷为 `tictick-hi_pgdata`。服务器 `private/app.env`、`private/postgres.env` 分别存放应用连接及加密密钥、数据库管理凭证。文件权限为 0600。初始管理员用一次性容器创建，常驻服务无需初始密码。恢复数据库时须保留对应的加密密钥。
 
+## 生产磁盘与目录
+
+2026-12-22 核验 100 GB 数据盘 `/dev/vdb` 挂载在 `/data`。服务器上的访问路径保持不变。Compose 文件与 `private/` 配置仍在系统盘。
+
+| 原访问路径 | 数据盘目录 | 用途 |
+| --- | --- | --- |
+| `/var/lib/docker` | `/data/docker` | Docker 数据，包含 PostgreSQL 卷 `tictick-hi_pgdata` |
+| `/var/lib/containerd` | `/data/containerd` | 容器镜像与快照 |
+| `~/tictick-hi/backups` | `/data/tictick-hi/backups` | 数据库备份、校验文件和代理配置备份 |
+| `~/tictick-hi/releases` | `/data/tictick-hi/releases` | 发布包与构建目录 |
+
+备份和发布目录通过 systemd 绑定挂载，依赖 `data.mount`，均已启用开机挂载。重启后或发布前，在部署账号下执行以下检查。若任一检查失败，先修复挂载再写入文件。
+
+```sh
+(
+  set -eu
+  cd ~/tictick-hi
+  mountpoint -q /data
+  for dir in backups releases; do
+    mountpoint -q "$dir"
+    test "$dir" -ef "/data/tictick-hi/$dir"
+    findmnt -T "$dir" -o SOURCE,TARGET,FSTYPE
+  done
+  df -h / /data
+)
+```
+
 ## 发布与回退
 
 GitHub Actions 检查代码。生产发布为手动操作。用通过检查的提交构建 Linux amd64 静态程序及前端，排除源码映射、本机凭据和数据。核验发布包校验和，在 `releases/<版本>/image` 构建带版本号的非 root 运行镜像。保留上一版镜像和配置。
@@ -30,4 +57,4 @@ curl -fsS https://hi.tictick.com/readyz
 
 回退时先检查数据库和登录方式是否兼容。已有账号启用双重验证后，禁止将 API 回退到不校验动态码的旧版，恢复时必须保留对应的 `ENCRYPTION_KEY`。若数据库兼容，回退版本号并重新创建相应应用容器。若不兼容，先将对应备份恢复至独立数据库并验证，再安排切换。禁止执行 `down -v`。
 
-首次部署已在服务器 `backups/` 生成自定义格式逻辑备份与校验和，并在一次性隔离 PostgreSQL 容器完成恢复验证。该备份与应用在同一台服务器，未配置定时异地备份。更多维护步骤见 [生产运行手册](production-runbook.md)。
+首次部署已在一次性隔离 PostgreSQL 容器完成首份逻辑备份的恢复验证。目录迁移后，首份备份和双重验证升级前的备份均从原路径通过 SHA-256 校验与 `pg_restore -f /dev/null` 完整读取检查。数据库与这些备份位于同一块磁盘，磁盘故障可能使两者同时丢失，目前未配置定时异地备份。更多维护步骤见 [生产运行手册](production-runbook.md)。
