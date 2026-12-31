@@ -6,6 +6,8 @@
 
 账号默认保持原登录方式。在[登录会话](https://hi.tictick.com/system/sessions)选择“绑定验证器”，确认当前密码后扫描二维码，保存仅展示一次的 8 个恢复码。10 分钟内提交 6 位动态码，验证成功才启用，并撤销其他会话。
 
+2026-12-31 发布 K 线可视窗口高低价标注，`api` 镜像为 `tictick-hi:bc6352b6`。已校验前端文件，后端程序与 `606ba8d2` 的 SHA-256 一致，数据库仍为 0057。升级前的 `backups/pre-prices-20261231T021455Z.dump` 通过校验和与完整读取检查。仅重建 API，其他服务和 Caddy 未重启。公网健康检查及概览、研究、回测详情、交易详情的页面资源比对通过。需要回退时将 `HI_VERSION` 改回 `606ba8d2` 并仅重建 `api`，无需还原数据库。
+
 ## 运行方式
 
 - 服务器的 `~/tictick-hi/compose.yaml` 管理独立 Docker Compose 项目 `tictick-hi`。常驻服务为 `postgres`、`api`、`sync`、`backtest` 和 `notify`。一次性 `migrate` 成功后退出。未部署 `trading`，反向代理拒绝交易和交易所账号写入。
