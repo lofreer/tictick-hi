@@ -8,6 +8,7 @@ import { formatChartPrice, formatChartVolume } from "./chartReadout";
 
 const chartMocks = vi.hoisted(() => ({
   addSeries: vi.fn(),
+  attachPrimitive: vi.fn(),
   applyOptions: vi.fn(),
   applyPriceScaleOptions: vi.fn(),
   createChart: vi.fn(),
@@ -40,7 +41,7 @@ function mockChartApi() {
     if (seriesType === "HistogramSeries") {
       return { setData: chartMocks.setVolumeData };
     }
-    return { setData: chartMocks.setCandleData };
+    return { setData: chartMocks.setCandleData, attachPrimitive: chartMocks.attachPrimitive };
   });
   chartMocks.createChart.mockReturnValue({
     addSeries: chartMocks.addSeries,
@@ -329,6 +330,7 @@ describe("TradingViewChart", () => {
       }),
       1,
     );
+    expect(chartMocks.attachPrimitive).toHaveBeenCalledTimes(1);
     expect(formatChartVolume(120_000)).toBe("120K");
     expect(formatChartVolume(1_250_000)).toBe("1.25M");
     expect(chartMocks.setVolumeData).toHaveBeenCalledWith([

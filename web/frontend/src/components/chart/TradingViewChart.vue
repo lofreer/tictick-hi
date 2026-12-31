@@ -40,6 +40,7 @@ import type { ResearchIndicators } from "./researchIndicators";
 import { chartCandleForTime, chartReadoutFromCandle, formatChartPrice, formatChartVolume, type ChartReadout } from "./chartReadout";
 import { movePointerCrosshair, pointerCrosshairOptions } from "./pointerCrosshair";
 import { observeHistoryEdge } from "./chartHistoryEdge";
+import { attachVisiblePriceLabels } from "./visiblePriceLabels";
 import { liveChartRange } from "./liveChartRange";
 import { positiveFloor, readClientHeight, readClientWidth, readPixelSize } from "./chartSizing";
 import "./TradingViewChart.css";
@@ -74,6 +75,7 @@ let chart: IChartApi | null = null;
 let indicatorSeries: ReturnType<typeof createChartIndicators> | null = null;
 const indicatorReadout = ref<ReturnType<ReturnType<typeof createChartIndicators>["at"]>>([]);
 let series: ISeriesApi<"Candlestick"> | null = null;
+let candleData: CandlestickData[] = [];
 let volumeSeries: ISeriesApi<"Histogram"> | null = null;
 let markerPlugin: ISeriesMarkersPluginApi<Time> | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -130,6 +132,7 @@ onMounted(() => {
   configurePriceScales();
   indicatorSeries = createChartIndicators(chart);
   markerPlugin = createSeriesMarkers(series, []);
+  attachVisiblePriceLabels(chart, series, rootRef.value, () => candleData);
 
   observedResizeHost = readResizeHost();
   if (observedResizeHost) {
@@ -187,12 +190,8 @@ function syncData(previous?: ChartCandle[]) {
   historyEdge?.reset();
   const timeScale = chart?.timeScale();
   const range = (props.live || props.historyPaging) && previous?.length ? timeScale?.getVisibleLogicalRange() : null;
-  const candleData: CandlestickData[] = props.data.map((item) => ({
-    time: item.time as Time,
-    open: item.open,
-    high: item.high,
-    low: item.low,
-    close: item.close,
+  candleData = props.data.map(({ time, open, high, low, close }) => ({
+    time: time as Time, open, high, low, close,
   }));
   const volumeData: HistogramData[] = props.data.map((item) => ({
     time: item.time as Time,

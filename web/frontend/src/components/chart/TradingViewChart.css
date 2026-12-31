@@ -80,6 +80,11 @@
   white-space: nowrap;
 }
 
+/* Leave one price label's height between the OHLC row and the MA controls. */
+.trading-chart__readout-prices + div {
+  padding-top: 18px;
+}
+
 .trading-chart__readout-toggle {
   display: inline-flex;
   align-items: center;

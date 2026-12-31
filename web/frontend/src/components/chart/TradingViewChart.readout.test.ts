@@ -37,7 +37,7 @@ describe("TradingViewChart readout", () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     crosshairHandler = null;
-    chartMocks.addSeries.mockReturnValue({ setData: chartMocks.setData });
+    chartMocks.addSeries.mockReturnValue({ setData: chartMocks.setData, attachPrimitive: vi.fn() });
     chartMocks.priceScale.mockReturnValue({ applyOptions: vi.fn() });
     chartMocks.subscribeCrosshairMove.mockImplementation((handler) => {
       crosshairHandler = handler;

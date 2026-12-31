@@ -40,7 +40,7 @@ describe("TradingViewChart canvas geometry recovery", () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     chartMocks.addSeries.mockImplementation((seriesType) =>
-      seriesType === "HistogramSeries" ? { setData: chartMocks.setVolumeData } : { setData: chartMocks.setCandleData },
+      seriesType === "HistogramSeries" ? { setData: chartMocks.setVolumeData } : { setData: chartMocks.setCandleData, attachPrimitive: vi.fn() },
     );
     chartMocks.createChart.mockReturnValue({
       addSeries: chartMocks.addSeries,
